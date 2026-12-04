@@ -1,5 +1,6 @@
 @page "/advanced"
 @model GridGate.Launcher.Pages.Advanced.IndexModel
+@inject Func<GridGate.Launcher.Core.Settings.LauncherSettings> Settings
 @{
     ViewData["Title"] = "Settings";
     ViewData["Wide"] = true;
@@ -10,6 +11,10 @@
         ("/advanced/database", "Database", "The database connection and its passwords.", "key"),
         ("/advanced/regions", "Region defaults", "The physics engine and scripts regions use unless you choose for them.", "land"),
     };
+    // The owner's, where there is a guest side: as the menu shows it (StaffMenu).
+    if (GridGate.Launcher.Security.StaffSignIn.RoleOf(User) == GridGate.Launcher.Core.Security.StaffRole.Owner
+        && GridGate.Launcher.Core.Security.AdminRule.HasStaffPages(Settings()))
+        items.Add(("/security/email", "Email server", "The mail account the grid sends its emails from.", "mail"));
     foreach (var module in Model.ModulePages)
         items.Add(("/advanced/module/" + Uri.EscapeDataString(module.ModuleId), module.Title, "", "gear"));
     items.Add(("/logs", "Logs", "What the launcher, Robust and your region wrote.", "news"));

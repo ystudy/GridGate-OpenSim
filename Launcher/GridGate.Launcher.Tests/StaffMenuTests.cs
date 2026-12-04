@@ -24,9 +24,9 @@ public sealed class StaffMenuTests
     {
         Assert.Equal(["Home", "World", "People", "Guest pages", "Security", "Settings", "You"], Top(StaffRole.Owner, plan, canApprove: true));
         Assert.Equal(["Regions", "Estates", "Hypergrid links", "OAR library", "Recently deleted"], Inside(StaffRole.Owner, plan, "World"));
-        Assert.Equal(["Find a person", "Sign-ups", "Tickets", "Groups", "Takedowns", "Staff"], Inside(StaffRole.Owner, plan, "People", canApprove: true));
-        Assert.Equal(["All guest pages", "Splash page", "Front page", "Legal pages", "Page wording", "Languages", "Sign-up and bots", "Inventory backups", "Starter avatars", "Email server", "Password reset"], Inside(StaffRole.Owner, plan, "Guest pages"));
-        Assert.Equal(["All settings", "Plan", "Network", "Database", "Region defaults", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
+        Assert.Equal(["Find a person", "Sign-ups", "Sign-up and bots", "Tickets", "Groups", "Takedowns", "Staff"], Inside(StaffRole.Owner, plan, "People", canApprove: true));
+        Assert.Equal(["All guest pages", "Splash page", "Front page", "Legal pages", "Page wording", "Languages", "Inventory backups", "Starter avatars", "Password reset"], Inside(StaffRole.Owner, plan, "Guest pages"));
+        Assert.Equal(["All settings", "Plan", "Network", "Database", "Region defaults", "Email server", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
         Assert.Equal(["Sessions", "Two-factor", "Email notices"], Inside(StaffRole.Owner, plan, "You"));
     }
 
@@ -120,7 +120,8 @@ public sealed class StaffMenuTests
     [InlineData("/estates/estate", "World")]
     [InlineData("/people/1234", "People")]
     [InlineData("/security/legal", "Guest pages")]
-    [InlineData("/security/email/wording", "Guest pages")]
+    [InlineData("/security/email/wording", "Settings")]
+    [InlineData("/security/bots", "People")]
     [InlineData("/advanced/password-reset", "Guest pages")]
     [InlineData("/security", "Security")]
     [InlineData("/advanced/plan", "Settings")]

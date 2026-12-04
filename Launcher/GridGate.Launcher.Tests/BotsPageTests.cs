@@ -418,16 +418,18 @@ public sealed class BotsPageTests
     }
 
     [Fact]
-    public async Task The_guest_pages_hub_links_to_the_bots_page()
+    public async Task The_people_hub_links_to_the_bots_page()
     {
         await using var f = Factory(OwnerPlan.GridAsset);
         var owner = await SignedInAsync(f);
 
         var security = new HtmlParser().ParseDocument(await owner.GetStringAsync("/security", Ct));
-        var hub = new HtmlParser().ParseDocument(await owner.GetStringAsync("/guest-pages", Ct));
+        var hub = new HtmlParser().ParseDocument(await owner.GetStringAsync("/people", Ct));
+        var bots = new HtmlParser().ParseDocument(await owner.GetStringAsync("/security/bots", Ct));
 
-        Assert.Equal("/guest-pages", security.QuerySelector("#guest-pages-link")!.GetAttribute("href"));
-        Assert.Equal("Sign-up and bots", hub.QuerySelector("main a[href='/security/bots']")!.TextContent.Trim());
+        Assert.Equal("/people", security.QuerySelector("#people-link")!.GetAttribute("href"));
+        Assert.Equal("Sign-up and bots", hub.QuerySelector("#hub-links a[href='/security/bots']")!.TextContent.Trim());
+        Assert.Equal("‹ People", bots.QuerySelector("main .back-link a[href='/people']")!.TextContent.Trim());
     }
 
     [Fact]

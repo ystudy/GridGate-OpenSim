@@ -79,6 +79,23 @@ public sealed class PublicLookTests
         Assert.Equal("Avalon", page.QuerySelector("header a#site-home .grid-name")!.TextContent.Trim());
     }
 
+    [Theory]
+    [InlineData("/home", null)] // the grid's name is the way home
+    [InlineData("/featured", "links-featured")]
+    [InlineData("/map", "links-map")]
+    [InlineData("/support", null)]
+    public async Task Top_bar_lists_the_main_places_and_marks_the_current_one(string path, string? current)
+    {
+        await using var f = Factory();
+        var page = await PageAsync(Client(f), path);
+
+        Assert.Equal(["/featured", "/map", "/residents", "/guest/connect"],
+            page.QuerySelectorAll("header nav#site-links a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(current, page.QuerySelector("header nav#site-links a[aria-current=page]")?.Id);
+        // The menu still has them all: on a narrow screen they are only there (guest.css hides the row below 1200px).
+        Assert.NotNull(page.QuerySelector("details#site-menu a#menu-featured"));
+    }
+
     [Fact]
     public async Task Register_shows_only_while_sign_up_is_open()
     {
