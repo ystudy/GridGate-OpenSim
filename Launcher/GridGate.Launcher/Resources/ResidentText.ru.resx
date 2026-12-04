@@ -764,4 +764,35 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Тату</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Физика</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Универсальный</value></data>
+  <data name="Layout.MenuStreaming" xml:space="preserve"><value>Музыкальные потоки</value></data>
+  <data name="Streaming.Title" xml:space="preserve"><value>Музыка и потоки</value></data>
+  <data name="Streaming.Intro" xml:space="preserve"><value>Клубы, диджеи и радиостанции играют здесь живую музыку. Вот как слушать и как транслировать свою.</value></data>
+  <data name="Streaming.HowTitle" xml:space="preserve"><value>Как это работает</value></data>
+  <data name="Streaming.How1Title" xml:space="preserve"><value>Диджей играет</value></data>
+  <data name="Streaming.How1" xml:space="preserve"><value>Диджей сводит музыку на своём компьютере и отправляет звук на потоковый сервер в интернете.</value></data>
+  <data name="Streaming.How2Title" xml:space="preserve"><value>Сервер раздаёт</value></data>
+  <data name="Streaming.How2" xml:space="preserve"><value>Потоковый сервер отправляет копию каждому слушателю. Домашнего подключения не хватит на целый клуб, поэтому диджеи арендуют поток.</value></data>
+  <data name="Streaming.How3Title" xml:space="preserve"><value>Ваш вьюер играет</value></data>
+  <data name="Streaming.How3" xml:space="preserve"><value>Музыкальный адрес участка указывает на поток. Ваш вьюер играет его, пока вы стоите на этом участке, даже если вы пришли из другого грида.</value></data>
+  <data name="Streaming.ListenTitle" xml:space="preserve"><value>Как слушать</value></data>
+  <data name="Streaming.Listen1" xml:space="preserve"><value>В настройках вьюера откройте «Звук и медиа» и включите потоковую музыку.</value></data>
+  <data name="Streaming.Listen2" xml:space="preserve"><value>Нажмите кнопку воспроизведения музыки во вьюере и прибавьте громкость музыки.</value></data>
+  <data name="Streaming.Listen3" xml:space="preserve"><value>Ничего не слышно? Проверьте, что вы стоите на участке с музыкой и что диджей сейчас в эфире.</value></data>
+  <data name="Streaming.DjTitle" xml:space="preserve"><value>Как транслировать свою музыку</value></data>
+  <data name="Streaming.Dj1" xml:space="preserve"><value>Арендуйте поток у одного из хостингов ниже или запустите SHOUTcast или Icecast на своём сервере.</value></data>
+  <data name="Streaming.Dj2" xml:space="preserve"><value>Отправляйте туда звук из диджейской программы с трансляцией, например VirtualDJ или Mixxx, или небольшим кодировщиком вроде BUTT.</value></data>
+  <data name="Streaming.Dj3" xml:space="preserve"><value>На своём участке откройте «О земле», затем вкладку «Звук», и вставьте прямой адрес потока в поле адреса музыки, например http://host:8000/stream. Ссылки на плейлисты .pls или .m3u не играют.</value></data>
+  <data name="Streaming.Dj4" xml:space="preserve"><value>Задать музыку может только владелец участка или участник группы с правом менять музыку. Диджейская панель в клубе может переключать её для каждого диджея.</value></data>
+  <data name="Streaming.Dj5" xml:space="preserve"><value>MP3 со скоростью 128–192 кбит/с играет в любом вьюере.</value></data>
+  <data name="Streaming.HostsTitle" xml:space="preserve"><value>Хостинги потоков</value></data>
+  <data name="Streaming.HostsIntro" xml:space="preserve"><value>Эти хостинги сдают потоки SHOUTcast и Icecast с панелью управления. У большинства есть AutoDJ, который играет музыку, пока никто не в эфире.</value></data>
+  <data name="Streaming.Visit" xml:space="preserve"><value>Открыть сайт</value></data>
+  <data name="Streaming.HostShoutcastNet" xml:space="preserve"><value>SHOUTcast и Icecast на любом тарифе, с бесплатным пробным периодом.</value></data>
+  <data name="Streaming.HostYesStreaming" xml:space="preserve"><value>Недорогие потоки с AutoDJ и защищёнными (https) ссылками.</value></data>
+  <data name="Streaming.HostShoutCheap" xml:space="preserve"><value>Панель Centova Cast, AutoDJ и защищённые ссылки.</value></data>
+  <data name="Streaming.HostStreamerr" xml:space="preserve"><value>Недорогие потоки для диджеев со своей программой, с бесплатным пробным периодом.</value></data>
+  <data name="Streaming.HostUcartz" xml:space="preserve"><value>SHOUTcast или Icecast с панелью Centova Cast и статистикой слушателей.</value></data>
+  <data name="Streaming.HostGeckoHost" xml:space="preserve"><value>Потоки Icecast с панелью Centova Cast, из Новой Зеландии.</value></data>
+  <data name="Streaming.HostsNote" xml:space="preserve"><value>{0} никак не связан с этими компаниями и ничего от них не получает. Цены и тарифы меняются, проверяйте их на сайте каждой компании.</value></data>
+  <data name="Streaming.Licence" xml:space="preserve"><value>Чтобы играть чужую музыку слушателям, может понадобиться музыкальная лицензия. Спросите у хостинга, что покрывают его тарифы.</value></data>
 </root>

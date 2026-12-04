@@ -764,4 +764,35 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Tatuagem</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Física</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Universal</value></data>
+  <data name="Layout.MenuStreaming" xml:space="preserve"><value>Streams de música</value></data>
+  <data name="Streaming.Title" xml:space="preserve"><value>Música e streams</value></data>
+  <data name="Streaming.Intro" xml:space="preserve"><value>Clubes, DJs e rádios tocam música ao vivo aqui. Veja como ouvir e como transmitir a sua.</value></data>
+  <data name="Streaming.HowTitle" xml:space="preserve"><value>Como funciona</value></data>
+  <data name="Streaming.How1Title" xml:space="preserve"><value>O DJ toca</value></data>
+  <data name="Streaming.How1" xml:space="preserve"><value>O DJ mixa a música no próprio computador e envia o som para um servidor de streaming na internet.</value></data>
+  <data name="Streaming.How2Title" xml:space="preserve"><value>O servidor distribui</value></data>
+  <data name="Streaming.How2" xml:space="preserve"><value>O servidor de streaming envia uma cópia para cada ouvinte. Uma conexão doméstica não dá conta de um clube inteiro, por isso os DJs alugam um stream.</value></data>
+  <data name="Streaming.How3Title" xml:space="preserve"><value>Seu visualizador toca</value></data>
+  <data name="Streaming.How3" xml:space="preserve"><value>O endereço de música do terreno aponta para o stream. Seu visualizador toca enquanto você está nesse terreno, também quando vem de outro grid.</value></data>
+  <data name="Streaming.ListenTitle" xml:space="preserve"><value>Ouvir</value></data>
+  <data name="Streaming.Listen1" xml:space="preserve"><value>Nas Preferências do seu visualizador, abra Som e mídia e ative a música por streaming.</value></data>
+  <data name="Streaming.Listen2" xml:space="preserve"><value>Aperte o botão de tocar música no visualizador e aumente o volume de Música.</value></data>
+  <data name="Streaming.Listen3" xml:space="preserve"><value>Não ouve nada? Confira se você está no terreno que toca a música e se o DJ está ao vivo.</value></data>
+  <data name="Streaming.DjTitle" xml:space="preserve"><value>Transmitir sua própria música</value></data>
+  <data name="Streaming.Dj1" xml:space="preserve"><value>Alugue um stream de um dos provedores abaixo, ou rode SHOUTcast ou Icecast no seu próprio servidor.</value></data>
+  <data name="Streaming.Dj2" xml:space="preserve"><value>Envie seu som para ele com um programa de DJ que transmita, como VirtualDJ ou Mixxx, ou com um codificador pequeno como o BUTT.</value></data>
+  <data name="Streaming.Dj3" xml:space="preserve"><value>No seu terreno, abra Sobre o terreno, depois a aba Som, e cole o endereço direto do stream em URL de música, por exemplo http://host:8000/stream. Links de playlist terminados em .pls ou .m3u não tocam.</value></data>
+  <data name="Streaming.Dj4" xml:space="preserve"><value>Só o dono do terreno, ou um membro do grupo com permissão para mudar a música, pode definir. Um painel de DJ no clube pode trocar para cada DJ.</value></data>
+  <data name="Streaming.Dj5" xml:space="preserve"><value>MP3 de 128 a 192 kbps toca em todos os visualizadores.</value></data>
+  <data name="Streaming.HostsTitle" xml:space="preserve"><value>Provedores de streaming</value></data>
+  <data name="Streaming.HostsIntro" xml:space="preserve"><value>Estes provedores alugam streams SHOUTcast e Icecast com painel de controle. A maioria inclui AutoDJ, que toca música quando ninguém está ao vivo.</value></data>
+  <data name="Streaming.Visit" xml:space="preserve"><value>Visitar site</value></data>
+  <data name="Streaming.HostShoutcastNet" xml:space="preserve"><value>SHOUTcast e Icecast em todos os planos, com teste grátis.</value></data>
+  <data name="Streaming.HostYesStreaming" xml:space="preserve"><value>Streams baratos com AutoDJ e links seguros (https).</value></data>
+  <data name="Streaming.HostShoutCheap" xml:space="preserve"><value>Painel Centova Cast, AutoDJ e links seguros.</value></data>
+  <data name="Streaming.HostStreamerr" xml:space="preserve"><value>Streams baratos para DJs que usam o próprio programa, com teste grátis.</value></data>
+  <data name="Streaming.HostUcartz" xml:space="preserve"><value>SHOUTcast ou Icecast com painel Centova Cast e estatísticas de ouvintes.</value></data>
+  <data name="Streaming.HostGeckoHost" xml:space="preserve"><value>Streams Icecast com painel Centova Cast, da Nova Zelândia.</value></data>
+  <data name="Streaming.HostsNote" xml:space="preserve"><value>{0} não tem ligação com estas empresas e não recebe nada delas. Preços e planos mudam, confira em cada site.</value></data>
+  <data name="Streaming.Licence" xml:space="preserve"><value>Tocar música de outras pessoas para ouvintes pode exigir uma licença musical. Pergunte ao seu provedor o que os planos cobrem.</value></data>
 </root>
