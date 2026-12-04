@@ -18,6 +18,9 @@
     var lang = culture.TwoLetterISOLanguageName is { Length: 2 } two ? two : "en";
     // The public look (guest.css) plus the page's width, if it asks for more room.
     var bodyClass = ViewData["Wide"] switch { true => "guest-site page-wide", "full" => "guest-site page-full", _ => "guest-site" };
+    // The page being shown, for marking its link in the top bar.
+    var here = Context.Request.Path.Value?.TrimEnd('/') ?? "";
+    string? Current(string href) => string.Equals(here, href, StringComparison.OrdinalIgnoreCase) ? "page" : null;
 }
 <!DOCTYPE html>
 @* Always dark (spec 2026-11-17-public-look-design): no theme.js here, and guest.css after site.css. *@
@@ -42,6 +45,14 @@
             }
             <span class="grid-name">@gridName</span>
         </a>
+        @* The main places, across the bar on a wide screen (guest.css shows it from 1200px); on a narrower one they are in the
+           menu only. The menu keeps the rest on a wide screen and hides these there. No Home: the grid's name is that link. *@
+        <nav id="site-links" class="site-links" aria-label="@gridName">
+            <a id="links-featured" href="/featured" aria-current="@Current("/featured")">@T["Layout.MenuFeatured"]</a>
+            <a id="links-map" href="/map" aria-current="@Current("/map")">@T["Layout.MenuMap"]</a>
+            <a id="links-residents" href="/residents" aria-current="@Current("/residents")">@T["Layout.MenuResidents"]</a>
+            <a id="links-connect" href="/guest/connect" aria-current="@Current("/guest/connect")">@T["Layout.MenuConnect"]</a>
+        </nav>
         <div class="guest-actions">
             @if (isStaff)
             {

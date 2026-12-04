@@ -54,6 +54,8 @@ public static class StaffMenu
             Add(groups, new("People", "/people", Items(
                 (true, new("Find a person", "/people", "/people")),
                 (canApprove, new("Sign-ups", "/people/sign-ups", "/people/sign-ups", Badge: !admin)),
+                // Who may sign up and how bots are kept out: beside the sign-ups it decides, not with the guest pages' looks.
+                (owner, new("Sign-up and bots", "/security/bots", "/security/bots")),
                 (true, new("Tickets", "/people/tickets", "/people/tickets")),
                 (admin, new("Groups", "/groups", "/groups")),
                 (admin, new("Takedowns", "/people/takedowns", "/people/takedowns")),
@@ -67,10 +69,8 @@ public static class StaffMenu
                 (owner, new("Legal pages", "/security/legal", "/security/legal")),
                 (owner, new("Page wording", "/security/wording", "/security/wording")),
                 (owner, new("Languages", "/security/languages", "/security/languages")),
-                (owner, new("Sign-up and bots", "/security/bots", "/security/bots")),
                 (owner, new("Inventory backups", "/security/iar", "/security/iar")),
                 (owner, new("Starter avatars", "/security/starter-avatars", "/security/starter-avatars")),
-                (owner, new("Email server", "/security/email", "/security/email")),
                 (owner, new("Password reset", "/advanced/password-reset", "/advanced/password-reset")))));
         }
 
@@ -83,6 +83,8 @@ public static class StaffMenu
             (admin, new("Network", "/advanced/network", "/advanced/network")),
             (admin, new("Database", "/advanced/database", "/advanced/database")),
             (admin, new("Region defaults", "/advanced/regions", "/advanced/regions")),
+            // The mail account the grid sends from: server plumbing, so with the other settings. Only where there is a guest side.
+            (owner && staffPlans, new("Email server", "/security/email", "/security/email")),
             (staffPlans, new("Money", "/money", "/money")),
             // A Region Server pairs with its grid's money here (money plan 3).
             (admin && s.Plan == OwnerPlan.RegionServer, new("Money", "/advanced/money", "/advanced/money")),

@@ -27,7 +27,7 @@ public sealed class GuestPagesHubTests
     {
         await using var f = Factory();
         var page = await PageAsync(await StaffAsync(f, "owner"), "/guest-pages");
-        Assert.Equal(["/splash", "/front-page", "/security/legal", "/security/wording", "/security/languages", "/security/bots", "/security/iar", "/security/starter-avatars", "/security/email", "/advanced/password-reset"],
+        Assert.Equal(["/splash", "/front-page", "/security/legal", "/security/wording", "/security/languages", "/security/iar", "/security/starter-avatars", "/advanced/password-reset"],
             page.QuerySelectorAll("main .list-group a").Select(a => a.GetAttribute("href")));
     }
 
@@ -62,14 +62,22 @@ public sealed class GuestPagesHubTests
 
     [Theory]
     [InlineData("/security/legal")]
-    [InlineData("/security/bots")]
-    [InlineData("/security/email")]
     [InlineData("/advanced/password-reset")]
     public async Task Moved_pages_link_back_to_guest_pages(string url)
     {
         await using var f = Factory();
         var page = await PageAsync(await StaffAsync(f, "owner"), url);
         Assert.Equal("‹ Guest pages", page.QuerySelector("main .back-link a[href='/guest-pages']")!.TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("/security/bots", "/people", "‹ People")]
+    [InlineData("/security/email", "/advanced", "‹ Settings")]
+    public async Task Pages_moved_out_of_guest_pages_link_back_to_their_group(string url, string hub, string text)
+    {
+        await using var f = Factory();
+        var page = await PageAsync(await StaffAsync(f, "owner"), url);
+        Assert.Equal(text, page.QuerySelector($"main .back-link a[href='{hub}']")!.TextContent.Trim());
     }
 
     [Fact]
@@ -107,7 +115,7 @@ public sealed class GuestPagesHubTests
         var owner = await StaffAsync(f, "owner");
         Assert.Equal(["/estates", "/hypergrid"],
             (await PageAsync(owner, "/regions")).QuerySelectorAll("#hub-links a").Select(a => a.GetAttribute("href")));
-        Assert.Equal(["/people/sign-ups", "/people/tickets", "/groups", "/people/takedowns", "/staff"],
+        Assert.Equal(["/people/sign-ups", "/security/bots", "/people/tickets", "/groups", "/people/takedowns", "/staff"],
             (await PageAsync(owner, "/people")).QuerySelectorAll("#hub-links a").Select(a => a.GetAttribute("href")));
     }
 
