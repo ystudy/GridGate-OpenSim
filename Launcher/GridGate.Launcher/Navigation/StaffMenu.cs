@@ -60,6 +60,8 @@ public static class StaffMenu
                 (owner, new("Staff", "/staff", "/staff")))));
 
             Add(groups, new("Guest pages", "/guest-pages", Items(
+                // The hub page first: with scripts on, the group's heading only opens its dropdown (Bootstrap), so this is its way in.
+                (admin, new("All guest pages", "/guest-pages", "/guest-pages")),
                 (admin, new("Splash page", "/splash", "/splash")),
                 (admin, new("Front page", "/front-page", "/front-page")),
                 (owner, new("Legal pages", "/security/legal", "/security/legal")),
@@ -75,6 +77,8 @@ public static class StaffMenu
         if (owner) groups.Add(new("Security", "/security", [new("Security", "/security", "/security")]));
 
         Add(groups, new("Settings", "/advanced", Items(
+            // As Guest pages: the hub, which also lists the add-on modules' settings pages, which have no menu item of their own.
+            (admin, new("All settings", "/advanced", "/advanced")),
             (admin, new("Plan", "/advanced/plan", "/advanced/plan")),
             (admin, new("Network", "/advanced/network", "/advanced/network")),
             (admin, new("Database", "/advanced/database", "/advanced/database")),

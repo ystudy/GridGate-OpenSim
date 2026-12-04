@@ -729,8 +729,6 @@
   <data name="Avatar.TabAvatar" xml:space="preserve"><value>Аватар</value></data>
   <data name="Avatar.TabMap" xml:space="preserve"><value>Карта мира</value></data>
   <data name="Avatar.TabInventory" xml:space="preserve"><value>Инвентарь</value></data>
-  <data name="Avatar.TabProfile" xml:space="preserve"><value>Профиль</value></data>
-  <data name="Avatar.TabDownload" xml:space="preserve"><value>Скачать</value></data>
   <data name="Avatar.NoPicture" xml:space="preserve"><value>Выберите фото профиля в профиле вашего вьюера, и оно появится здесь.</value></data>
   <data name="Avatar.InWorldIn" xml:space="preserve"><value>Сейчас в мире: {0}</value></data>
   <data name="Avatar.InWorld" xml:space="preserve"><value>Сейчас в мире</value></data>

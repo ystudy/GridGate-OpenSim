@@ -109,6 +109,7 @@
 .guest-site .site-menu-panel nav { display: flex; flex-direction: column; }
 .guest-site .site-menu-panel nav a { display: flex; align-items: center; padding: .5rem .75rem; color: var(--gg-text); text-decoration: none; border-radius: .5rem; font-weight: 600; }
 .guest-site .site-menu-panel nav a:hover, .guest-site .site-menu-panel nav a:focus-visible { background: var(--gg-bg); color: #fff; }
+.guest-site .site-menu-panel nav a[aria-current="page"] { background: var(--gg-bg); color: var(--gg-yellow); }
 .guest-site .site-menu-panel .language-picker { margin-top: .5rem; padding: .5rem .75rem 0; border-top: 1px solid var(--gg-border); }
 
 /* The footer: full width and black, the legal pages on one wrapping row, then the copyright and the staff door. */

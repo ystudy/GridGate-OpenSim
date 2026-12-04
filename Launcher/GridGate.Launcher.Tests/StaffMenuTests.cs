@@ -25,8 +25,8 @@ public sealed class StaffMenuTests
         Assert.Equal(["Home", "World", "People", "Guest pages", "Security", "Settings", "You"], Top(StaffRole.Owner, plan, canApprove: true));
         Assert.Equal(["Regions", "Estates", "Hypergrid links", "OAR library", "Recently deleted"], Inside(StaffRole.Owner, plan, "World"));
         Assert.Equal(["Find a person", "Sign-ups", "Tickets", "Groups", "Takedowns", "Staff"], Inside(StaffRole.Owner, plan, "People", canApprove: true));
-        Assert.Equal(["Splash page", "Front page", "Legal pages", "Page wording", "Languages", "Sign-up and bots", "Inventory backups", "Starter avatars", "Email server", "Password reset"], Inside(StaffRole.Owner, plan, "Guest pages"));
-        Assert.Equal(["Plan", "Network", "Database", "Region defaults", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
+        Assert.Equal(["All guest pages", "Splash page", "Front page", "Legal pages", "Page wording", "Languages", "Sign-up and bots", "Inventory backups", "Starter avatars", "Email server", "Password reset"], Inside(StaffRole.Owner, plan, "Guest pages"));
+        Assert.Equal(["All settings", "Plan", "Network", "Database", "Region defaults", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
         Assert.Equal(["Sessions", "Two-factor", "Email notices"], Inside(StaffRole.Owner, plan, "You"));
     }
 
@@ -34,7 +34,7 @@ public sealed class StaffMenuTests
     public void Admin_on_a_grid_plan()
     {
         Assert.Equal(["Home", "World", "People", "Guest pages", "Settings", "You"], Top(StaffRole.Admin, OwnerPlan.Local, canApprove: true));
-        Assert.Equal(["Splash page", "Front page"], Inside(StaffRole.Admin, OwnerPlan.Local, "Guest pages"));
+        Assert.Equal(["All guest pages", "Splash page", "Front page"], Inside(StaffRole.Admin, OwnerPlan.Local, "Guest pages"));
         Assert.Equal(["Find a person", "Sign-ups", "Tickets", "Groups", "Takedowns"], Inside(StaffRole.Admin, OwnerPlan.Local, "People", canApprove: true));
         Assert.Equal(["Find a person", "Tickets", "Groups", "Takedowns"], Inside(StaffRole.Admin, OwnerPlan.Local, "People"));
     }
@@ -65,6 +65,20 @@ public sealed class StaffMenuTests
         Assert.Equal(["Regions", "OAR library", "Recently deleted"], Inside(StaffRole.Owner, plan, "World"));
         Assert.Equal(["Sessions", "Two-factor"], Inside(StaffRole.Owner, plan, "You"));
         Assert.False(StaffMenu.For(StaffRole.Owner, On(plan), true)[0].Items[0].Badge);
+    }
+
+    [Theory]
+    [InlineData(StaffRole.Owner)]
+    [InlineData(StaffRole.Admin)]
+    [InlineData(StaffRole.Supervisor)]
+    public void Every_dropdown_lists_its_own_hub_page(StaffRole role)
+    {
+        // With scripts on, a dropdown's heading only opens it (Bootstrap's data-bs-toggle stops the link), so the hub page the
+        // heading points at must also be an item, or the menu has no way to it.
+        foreach (var plan in Enum.GetValues<OwnerPlan>())
+            foreach (var canApprove in new[] { false, true })
+                foreach (var g in StaffMenu.For(role, On(plan), canApprove).Where(g => !g.IsSingle))
+                    Assert.True(g.Items.Any(i => i.Href == g.Href), $"{role} on {plan}: {g.Text} has no item for {g.Href}");
     }
 
     [Fact]

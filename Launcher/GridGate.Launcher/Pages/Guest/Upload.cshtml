@@ -2,6 +2,8 @@
 @model GridGate.Launcher.Pages.Guest.UploadModel
 @{
     ViewData["Title"] = T["Upload.Title"].Value;
+    // Reached from the Avatar page's list of your things, so its tab stays marked (_AvatarTabs).
+    ViewData["AvatarTab"] = "avatar";
 }
 <h1>@T["Upload.Title"]</h1>
 <error-box text="@Model.Error" />
