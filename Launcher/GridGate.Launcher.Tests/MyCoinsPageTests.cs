@@ -77,6 +77,17 @@ public sealed class MyCoinsPageTests
     }
 
     [Fact]
+    public async Task Page_keeps_the_tab_bar_and_a_way_back()
+    {
+        await using var f = Make(new FakeBooks());
+
+        var page = await PageAsync(await GuestAsync(f));
+
+        Assert.Equal("avatar-tab-avatar", page.QuerySelector("#avatar-tabs a[aria-current=page]")?.Id);
+        Assert.NotNull(page.QuerySelector("main > p > a[href='/guest']")); // not the tab: the page's own link back
+    }
+
+    [Fact]
     public async Task Page_is_404_when_money_is_off()
     {
         await using var f = Make(new FakeBooks(), open: false);

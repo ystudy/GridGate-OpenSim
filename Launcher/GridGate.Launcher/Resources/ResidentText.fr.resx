@@ -729,8 +729,6 @@
   <data name="Avatar.TabAvatar" xml:space="preserve"><value>Avatar</value></data>
   <data name="Avatar.TabMap" xml:space="preserve"><value>Carte du monde</value></data>
   <data name="Avatar.TabInventory" xml:space="preserve"><value>Inventaire</value></data>
-  <data name="Avatar.TabProfile" xml:space="preserve"><value>Profil</value></data>
-  <data name="Avatar.TabDownload" xml:space="preserve"><value>Télécharger</value></data>
   <data name="Avatar.NoPicture" xml:space="preserve"><value>Choisissez une photo de profil dans le profil de votre viewer et elle s’affichera ici.</value></data>
   <data name="Avatar.InWorldIn" xml:space="preserve"><value>Dans le monde en ce moment, à {0}</value></data>
   <data name="Avatar.InWorld" xml:space="preserve"><value>Dans le monde en ce moment</value></data>

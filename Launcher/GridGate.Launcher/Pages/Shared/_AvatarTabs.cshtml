@@ -13,8 +13,8 @@
         ("map", "/map", "map-pin", "Avatar.TabMap"),
     };
     if (inventory) tabs.Add(("inventory", "/guest/inventory", "box", "Avatar.TabInventory"));
-    tabs.Add(("profile", "/guest/account", "id-card", "Avatar.TabProfile"));
-    tabs.Add(("download", "/guest/connect", "download", "Avatar.TabDownload"));
+    tabs.Add(("profile", "/guest/account", "id-card", "Account.Title"));
+    tabs.Add(("download", "/guest/connect", "link", "Common.HowToConnect"));
 }
 <nav id="avatar-tabs" class="avatar-tabs" aria-label="@T["Avatar.Title"]">
     @foreach (var tab in tabs)

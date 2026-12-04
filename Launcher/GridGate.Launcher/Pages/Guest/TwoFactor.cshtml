@@ -3,6 +3,8 @@
 @using GridGate.Launcher.Core.Security
 @{
     ViewData["Title"] = T["Common.TwoFactorSignIn"].Value;
+    // Reached from Account settings, so its tab stays marked (_AvatarTabs).
+    ViewData["AvatarTab"] = "profile";
 }
 <h1>@T["Common.TwoFactorSignIn"]</h1>
 <p>@T["TwoFactor.Intro"]</p>

@@ -246,6 +246,8 @@ public sealed class UploadPagesTests : IAsyncLifetime
         Assert.NotNull(doc.QuerySelector("form input[name=ItemName]"));
         Assert.NotNull(doc.QuerySelector("form input[name=__RequestVerificationToken]"));
         Assert.NotNull(doc.QuerySelector("a[href='/guest/upload/limits']"));
+        // Reached from the Avatar page, so the tab bar stays, with Avatar marked.
+        Assert.Equal("avatar-tab-avatar", doc.QuerySelector("#avatar-tabs a[aria-current=page]")?.Id);
     }
 
     // ---- the check and the report ----
