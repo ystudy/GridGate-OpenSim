@@ -1,0 +1,71 @@
+@page "/streaming"
+@model GridGate.Launcher.Pages.StreamingModel
+@{
+    Layout = "_GuestLayout";
+    ViewData["Title"] = T["Streaming.Title"].Value;
+    string[] how = ["1", "2", "3"];
+    string[] listen = ["Streaming.Listen1", "Streaming.Listen2", "Streaming.Listen3"];
+    string[] dj = ["Streaming.Dj1", "Streaming.Dj2", "Streaming.Dj3", "Streaming.Dj4", "Streaming.Dj5"];
+}
+@* The Music streams page: how streams work, listening, streaming your own, and stream hosts to rent from. *@
+<section class="featured-head">
+    <h1>@T["Streaming.Title"]</h1>
+    <p class="featured-intro">@T["Streaming.Intro"]</p>
+</section>
+
+<section id="streaming-how" class="front-section">
+    <h2>@T["Streaming.HowTitle"]</h2>
+    <div class="front-cards-grid">
+        @foreach (var n in how)
+        {
+            <article class="front-card card">
+                <div class="front-card-body">
+                    <span class="streaming-step" aria-hidden="true">@n</span>
+                    <h3 class="front-card-name">@T[$"Streaming.How{n}Title"]</h3>
+                    <p class="front-card-line">@T[$"Streaming.How{n}"]</p>
+                </div>
+            </article>
+        }
+    </div>
+</section>
+
+<div class="streaming-columns">
+    <section id="streaming-listen" class="front-section streaming-box">
+        <h2>@T["Streaming.ListenTitle"]</h2>
+        <ul>
+            @foreach (var key in listen)
+            {
+                <li>@T[key]</li>
+            }
+        </ul>
+    </section>
+
+    <section id="streaming-dj" class="front-section streaming-box">
+        <h2>@T["Streaming.DjTitle"]</h2>
+        <ol>
+            @foreach (var key in dj)
+            {
+                <li>@T[key]</li>
+            }
+        </ol>
+    </section>
+</div>
+
+<section id="streaming-hosts" class="front-section">
+    <h2>@T["Streaming.HostsTitle"]</h2>
+    <p class="streaming-hosts-intro">@T["Streaming.HostsIntro"]</p>
+    <div class="front-cards-grid">
+        @foreach (var h in StreamingModel.Hosts)
+        {
+            <article class="front-card card streaming-host">
+                <div class="front-card-body">
+                    <h3 class="front-card-name">@h.Name</h3>
+                    <p class="front-card-line">@T[h.Key]</p>
+                    <a class="btn btn-primary streaming-visit" href="@h.Url" target="_blank" rel="noopener noreferrer nofollow" icon="link">@T["Streaming.Visit"]</a>
+                </div>
+            </article>
+        }
+    </div>
+    <p id="streaming-note" class="featured-note">@T["Streaming.HostsNote", Model.GridName]</p>
+    <p id="streaming-licence" class="featured-note">@T["Streaming.Licence"]</p>
+</section>
