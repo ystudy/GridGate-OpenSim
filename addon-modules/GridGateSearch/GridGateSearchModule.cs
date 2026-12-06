@@ -18,8 +18,8 @@ namespace GridGate.Region.Search
     /// <summary>
     /// GridGate's region search feed (search design §6.2): about 10 minutes after the region is loaded, then every 10
     /// minutes, it sends the region's parcels and its "Show in search" objects to the launcher's search service, only when
-    /// they changed since the last send that arrived. On only when <c>[GridGateSearch] ServiceURI</c> and <c>RegionKey</c>
-    /// are both set (the launcher writes them).
+    /// they changed since the last send that arrived or that send is 6 hours old. On only when
+    /// <c>[GridGateSearch] ServiceURI</c> and <c>RegionKey</c> are both set (the launcher writes them).
     /// </summary>
     /// <remarks>
     /// The objects come from <see cref="FlaggedObjects"/>, kept from the scene's own events (objects loaded, added, arriving,
@@ -34,6 +34,9 @@ namespace GridGate.Region.Search
         private static readonly TimeSpan FirstWake = TimeSpan.FromMinutes(10);
         private static readonly TimeSpan FirstWakeSpread = TimeSpan.FromSeconds(60);
         private static readonly TimeSpan Period = TimeSpan.FromMinutes(10);
+
+        /// <summary>An unchanged copy is sent again this long after the last one that arrived, in case the service lost it.</summary>
+        internal static readonly TimeSpan ResendUnchangedAfter = TimeSpan.FromHours(6);
         private const uint AccessLimitedFlags = (uint)(ParcelFlags.UseAccessList | ParcelFlags.UseAccessGroup);
 
         private readonly FlaggedObjects _flagged = new FlaggedObjects();
@@ -41,6 +44,7 @@ namespace GridGate.Region.Search
         private ITimer? _timer;
         private string _regionName = "";
         private string? _lastSent;
+        private DateTimeOffset _lastSentAt;
         private int _busy;
         private bool _warnedCounts;
         private bool _warnedSize;
@@ -139,7 +143,10 @@ namespace GridGate.Region.Search
             }
         }
 
-        /// <summary>Builds the region's copy and sends it when it differs from the last one that arrived.</summary>
+        /// <summary>
+        /// Builds the region's copy and sends it when it differs from the last one that arrived, or when that one arrived
+        /// <see cref="ResendUnchangedAfter"/> ago or more.
+        /// </summary>
         internal async Task WakeAsync()
         {
             var scene = _scene;
@@ -151,8 +158,13 @@ namespace GridGate.Region.Search
             {
                 var feed = Fitted(Build(scene));
                 var checksum = FeedChecksum.Of(feed);
-                if (checksum == _lastSent) return;
-                if (await sender.SendAsync(feed, CancellationToken.None).ConfigureAwait(false)) _lastSent = checksum;
+                var now = Time.GetUtcNow();
+                if (checksum == _lastSent && now - _lastSentAt < ResendUnchangedAfter) return;
+                if (await sender.SendAsync(feed, CancellationToken.None).ConfigureAwait(false))
+                {
+                    _lastSent = checksum;
+                    _lastSentAt = now;
+                }
             }
             finally
             {

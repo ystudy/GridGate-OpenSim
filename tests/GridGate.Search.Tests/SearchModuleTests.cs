@@ -223,6 +223,29 @@ public sealed class SearchModuleTests
         Assert.Single(r.Sender.Sent);
     }
 
+    /// <summary>A service that lost its copy gets it back within 6 hours, even when nothing in the region changed.</summary>
+    [Fact]
+    public void Unchanged_copy_is_resent_after_six_hours()
+    {
+        var r = Build();
+        Add(r, "Lamp", 0x41);
+        r.Time.Advance(FirstWake);
+        Assert.Single(r.Sender.Sent);
+
+        for (var wake = 1; wake < 36; wake++) // 10-minute wakes up to 5 h 50 min after the send
+        {
+            r.Time.Advance(Period);
+            Assert.Single(r.Sender.Sent);
+        }
+
+        r.Time.Advance(Period); // 6 h after the last send that arrived
+        Assert.Equal(2, r.Sender.Sent.Count);
+        Assert.Equal(FeedChecksum.Of(r.Sender.Sent[0]), FeedChecksum.Of(r.Sender.Sent[1]));
+
+        r.Time.Advance(Period);
+        Assert.Equal(2, r.Sender.Sent.Count);
+    }
+
     [Fact]
     public void Changed_parcel_name_sends_again()
     {
