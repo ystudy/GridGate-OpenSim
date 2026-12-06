@@ -453,6 +453,10 @@ builder.Services.AddSingleton<SetupProgress>();
 builder.Services.AddSingleton<SetupRunner>();
 builder.Services.AddSingleton<RegionJob>();
 builder.Services.AddSingleton<OarLibrary>();
+// Search: the in-memory index and the regions' stored copies (search design); the feed endpoint writes to both.
+builder.Services.AddSingleton<GridGate.Launcher.Core.Search.SearchIndex>();
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<GridGate.Launcher.Core.Search.ISearchStore>(sp => sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchStore>());
 builder.Services.AddSingleton<UploadPartFiles>();
 // The add-region form's memory advice; tests swap it.
 builder.Services.AddSingleton<Func<long?>>(_ => SystemMemory.AvailableBytes);
@@ -580,6 +584,7 @@ FeaturedApi.Map(app);
 ResidentsApi.Map(app);
 AvatarPictureApi.Map(app);
 EconomyApi.Map(app);
+GridGate.Launcher.Search.SearchFeedApi.Map(app);
 app.MapRazorPages();
 
 app.Lifetime.ApplicationStarted.Register(() =>
