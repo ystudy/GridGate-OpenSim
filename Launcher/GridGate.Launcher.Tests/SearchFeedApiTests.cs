@@ -243,4 +243,21 @@ public sealed class SearchFeedApiTests
         Assert.Empty(store.Saved);
         Assert.Equal(0, Hits(f, "pub"));
     }
+
+    [Fact]
+    public async Task Two_regions_sending_the_same_parcel_id_are_both_indexed()
+    {
+        var (f, store) = Rig();
+        await using var _ = f;
+        var same = Parcel(Guid.NewGuid());
+        var client = f.CreateClient();
+
+        using var first = await client.SendAsync(Post(Feed(Mine, same)), Ct);
+        using var second = await client.SendAsync(Post(Feed(Theirs, same), OtherKey), Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
+        Assert.Equal(2, Hits(f, "pub"));
+        Assert.Equal(2, store.Saved.Count);
+    }
 }

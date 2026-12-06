@@ -144,7 +144,7 @@ public sealed class SearchIndex
         matches.Sort((a, b) =>
         {
             var c = key(a, b);
-            if (c == 0) c = ByName(a.Name, a.Hit.Name, a.Hit.ParcelId, b.Name, b.Hit.Name, b.Hit.ParcelId);
+            if (c == 0) c = ByName(a.Name, a.Hit.Name, a.Hit.ParcelId, a.Hit.RegionId, b.Name, b.Hit.Name, b.Hit.ParcelId, b.Hit.RegionId);
             return asc ? c : -c;
         });
         return matches.Skip(start).Take(PageRows).Select(l => l.Hit).ToList();
@@ -175,11 +175,13 @@ public sealed class SearchIndex
         return (q, SearchText.Words(q));
     }
 
-    private static int ByName(string foldedA, string nameA, Guid idA, string foldedB, string nameB, Guid idB)
+    private static int ByName(string foldedA, string nameA, Guid idA, Guid regionA, string foldedB, string nameB, Guid idB, Guid regionB)
     {
         var c = string.CompareOrdinal(foldedA, foldedB);
         if (c == 0) c = string.CompareOrdinal(nameA, nameB);
-        return c != 0 ? c : idA.CompareTo(idB);
+        if (c == 0) c = idA.CompareTo(idB);
+        // Two regions loaded from one OAR share parcel IDs.
+        return c != 0 ? c : regionA.CompareTo(regionB);
     }
 
     private static RegionData Build(Guid regionId, RegionFeed feed)
@@ -225,7 +227,7 @@ public sealed class SearchIndex
             places.AddRange(data.Places);
             land.AddRange(data.Land);
         }
-        places.Sort((a, b) => ByName(a.Name, a.Hit.Name, a.Hit.ParcelId, b.Name, b.Hit.Name, b.Hit.ParcelId));
+        places.Sort((a, b) => ByName(a.Name, a.Hit.Name, a.Hit.ParcelId, a.Hit.RegionId, b.Name, b.Hit.Name, b.Hit.ParcelId, b.Hit.RegionId));
         _snapshot = _snapshot with { Places = [.. places], Land = [.. land] };
     }
 }

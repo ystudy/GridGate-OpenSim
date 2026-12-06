@@ -83,9 +83,9 @@ public sealed class SearchStoreTests(MoneyMariaDb maria) : IClassFixture<MoneyMa
         var (store, _) = await StartAsync();
         await store.SaveRegionAsync("p1", Region(A, [Parcel(1)]), "c1", Ct);
 
-        // Another region already holds parcel 1, so the second insert breaks: nothing of the new copy may stay.
-        await store.SaveRegionAsync("p2", Region(B, [Parcel(9)]), "cb", Ct);
-        await Assert.ThrowsAnyAsync<Exception>(() => store.SaveRegionAsync("p1", Region(A, [Parcel(2), Parcel(9)]), "c2", Ct));
+        // The second parcel's name is too long for its column, so the insert breaks after the old copy was already deleted: the delete must roll back.
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            store.SaveRegionAsync("p1", Region(A, [Parcel(2), Parcel(3, new string('x', 400))]), "c2", Ct));
 
         var all = (await store.LoadAllAsync(Ct)).ToDictionary(r => r.Feed.RegionId, r => r.Feed);
         Assert.Equal([Parcel(1)], all[A].Parcels);
@@ -110,5 +110,33 @@ public sealed class SearchStoreTests(MoneyMariaDb maria) : IClassFixture<MoneyMa
         var (left, _) = Assert.Single(await store.LoadAllAsync(Ct));
         Assert.Equal(A, left.RegionId);
         Assert.Equal([Parcel(1)], left.Parcels);
+    }
+
+    [Fact]
+    public async Task Two_regions_may_store_the_same_parcel_id()
+    {
+        var (store, _) = await StartAsync();
+
+        // Two regions loaded from the same OAR keep its parcel IDs.
+        await store.SaveRegionAsync("p1", Region(A, [Parcel(1)]), "ca", Ct);
+        await store.SaveRegionAsync("p2", Region(B, [Parcel(1)]), "cb", Ct);
+
+        var all = (await store.LoadAllAsync(Ct)).ToDictionary(r => r.Feed.RegionId, r => r.Feed);
+        Assert.Equal([Parcel(1)], all[A].Parcels);
+        Assert.Equal([Parcel(1)], all[B].Parcels);
+    }
+
+    [Fact]
+    public async Task Two_regions_may_store_the_same_object_id()
+    {
+        var (store, _) = await StartAsync();
+
+        // A flagged object that moved from one region to another is in both copies until the first one resends.
+        await store.SaveRegionAsync("p1", Region(A, [Parcel(1)], [Obj(1, Parcel(1).ParcelId)]), "ca", Ct);
+        await store.SaveRegionAsync("p2", Region(B, [Parcel(2)], [Obj(1, Parcel(2).ParcelId)]), "cb", Ct);
+
+        var all = (await store.LoadAllAsync(Ct)).ToDictionary(r => r.Feed.RegionId, r => r.Feed);
+        Assert.Equal([Obj(1, Parcel(1).ParcelId)], all[A].Objects);
+        Assert.Equal([Obj(1, Parcel(2).ParcelId)], all[B].Objects);
     }
 }

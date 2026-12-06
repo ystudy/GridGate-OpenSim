@@ -18,15 +18,15 @@ public static class SearchSchema
           received_at BIGINT NOT NULL, last_online BIGINT NOT NULL)
           ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         CREATE TABLE IF NOT EXISTS search_parcels (
-          parcel_id CHAR(36) PRIMARY KEY, region_id CHAR(36) NOT NULL, name VARCHAR(255), description VARCHAR(255),
+          parcel_id CHAR(36) NOT NULL, region_id CHAR(36) NOT NULL, name VARCHAR(255), description VARCHAR(255),
           flags INT UNSIGNED, category INT, area INT, sale_price INT, auth_buyer_id CHAR(36), owner_id CHAR(36), group_id CHAR(36),
           is_group_owned TINYINT, landing_x FLOAT, landing_y FLOAT, landing_z FLOAT, snapshot_id CHAR(36), access_limited TINYINT,
-          KEY region_id (region_id))
+          PRIMARY KEY (region_id, parcel_id))
           ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         CREATE TABLE IF NOT EXISTS search_objects (
-          object_id CHAR(36) PRIMARY KEY, region_id CHAR(36) NOT NULL, parcel_id CHAR(36), name VARCHAR(255), description VARCHAR(255),
+          object_id CHAR(36) NOT NULL, region_id CHAR(36) NOT NULL, parcel_id CHAR(36), name VARCHAR(255), description VARCHAR(255),
           owner_id CHAR(36), pos_x FLOAT, pos_y FLOAT, pos_z FLOAT, sale_price INT,
-          KEY region_id (region_id))
+          PRIMARY KEY (region_id, object_id))
           ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         CREATE TABLE IF NOT EXISTS state (name VARCHAR(40) PRIMARY KEY, value VARCHAR(255)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         INSERT IGNORE INTO state (name, value) VALUES ('schema_version', '1');
