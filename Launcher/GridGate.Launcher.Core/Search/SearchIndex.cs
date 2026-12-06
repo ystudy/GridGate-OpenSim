@@ -57,6 +57,21 @@ public sealed class SearchIndex
         }
     }
 
+    /// <summary>
+    /// Adds a region's stored copy when the index holds none for it (the restore at start); a region that has already sent keeps
+    /// its newer copy. Checked and set under the writer lock, so a send can't land in between. Returns whether it was added.
+    /// </summary>
+    public bool AddRegionIfAbsent(Guid regionId, RegionFeed feed)
+    {
+        var data = Build(regionId, feed);
+        lock (_gate)
+        {
+            if (!_regions.TryAdd(regionId, data)) return false;
+            RebuildRegions();
+            return true;
+        }
+    }
+
     public void RemoveRegion(Guid regionId)
     {
         lock (_gate)

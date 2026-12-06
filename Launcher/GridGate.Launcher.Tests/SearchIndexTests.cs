@@ -35,6 +35,19 @@ public sealed class SearchIndexTests
     private static string[] Names(IEnumerable<PlaceHit> hits) => hits.Select(h => h.Name).ToArray();
 
     [Fact]
+    public void Restore_does_not_overwrite_a_region_that_has_sent()
+    {
+        var index = new SearchIndex();
+        index.ReplaceRegion(R1, Region(R1, Parcel("New")));
+        index.SetOnline(new HashSet<Guid> { R1, R2 });
+
+        Assert.False(index.AddRegionIfAbsent(R1, Region(R1, Parcel("Old"))));
+        Assert.True(index.AddRegionIfAbsent(R2, Region(R2, Parcel("Other"))));
+
+        Assert.Equal(["New", "Other"], Names(index.Places("", All, -1, 0)).Order().ToArray());
+    }
+
+    [Fact]
     public void Exact_name_ranks_first()
     {
         var index = IndexWith(Region(R1,

@@ -55,7 +55,7 @@ public sealed class SearchMaintenance(ISearchStore store, SearchIndex index, IGr
     public async Task RestoreAsync(CancellationToken ct)
     {
         foreach (var (feed, _) in await store.LoadAllAsync(ct))
-            index.ReplaceRegion(feed.RegionId, feed);
+            index.AddRegionIfAbsent(feed.RegionId, feed); // a region that has sent since keeps its newer copy
     }
 
     /// <summary>One tick (the loop's work; tests call it directly). Nothing runs on a plan without Robust.</summary>

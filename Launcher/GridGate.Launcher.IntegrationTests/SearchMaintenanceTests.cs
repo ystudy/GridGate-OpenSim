@@ -42,6 +42,23 @@ public sealed class SearchMaintenanceTests(MoneyMariaDb maria) : IClassFixture<M
         return new Rig(store, index, regions, service, db);
     }
 
+    /// <summary>A store whose LoadAllAsync reads the stored copies, then waits for the test before returning them.</summary>
+    private sealed class GatedStore(ISearchStore inner) : ISearchStore
+    {
+        public TaskCompletionSource Read { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task SaveRegionAsync(string keyId, RegionFeed feed, string checksum, CancellationToken ct) => inner.SaveRegionAsync(keyId, feed, checksum, ct);
+        public async Task<IReadOnlyList<(RegionFeed Feed, long LastOnline)>> LoadAllAsync(CancellationToken ct)
+        {
+            var all = await inner.LoadAllAsync(ct);
+            Read.SetResult();
+            await Release.Task;
+            return all;
+        }
+        public Task MarkOnlineAsync(IReadOnlyCollection<Guid> online, CancellationToken ct) => inner.MarkOnlineAsync(online, ct);
+        public Task<IReadOnlyList<Guid>> DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct) => inner.DropRegionsOfflineSinceAsync(cutoffUnix, ct);
+    }
+
     private static RegionFeed Region(Guid id, string parcel) =>
         new(id, "Region " + id.ToString()[..2], 1, false, true,
             [new ParcelFeed(Guid.Parse("30000000-0000-0000-0000-000000000001"), parcel, "", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(),
@@ -163,5 +180,27 @@ public sealed class SearchMaintenanceTests(MoneyMariaDb maria) : IClassFixture<M
         Assert.Equal(["Alpha"], Names(r.Index));
         Assert.Single(await r.Store.LoadAllAsync(Ct));
         Assert.Equal(["Live ad"], r.Index.Classifieds("", 0xFFFFFFFF, -1, 0).Select(c => c.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task A_send_that_lands_during_the_restore_is_kept()
+    {
+        var r = await StartAsync();
+        await r.Store.SaveRegionAsync("k", Region(A, "Old"), "c1", Ct);
+        var gated = new GatedStore(r.Store);
+        var service = new SearchMaintenance(gated, r.Index, r.Regions, new ClassifiedsReader(() => r.Db.Settings, _clock), _clock,
+            NullLogger<SearchMaintenance>.Instance);
+
+        var restore = service.RestoreAsync(Ct);
+        await gated.Read.Task; // the restore holds A's old copy
+        // A's send arrives now: stored and indexed, as the feed endpoint does.
+        await r.Store.SaveRegionAsync("k", Region(A, "New"), "c2", Ct);
+        r.Index.ReplaceRegion(A, Region(A, "New"));
+        gated.Release.SetResult();
+        await restore;
+
+        r.Regions.Rows.Add(Row(A));
+        await service.OnceAsync(Ct);
+        Assert.Equal(["New"], Names(r.Index));
     }
 }
