@@ -51,6 +51,25 @@ public sealed class WorldMapPageTests
     }
 
     [Fact]
+    public async Task Region_names_stay_over_their_own_square()
+    {
+        await using var rig = SignUpsTests.Factory(open: true);
+        var css = await SiteCss.GetAsync(rig.F, Ct);
+
+        // A name wider than its square ends in "…" instead of running over the next region's name (both maps use map-core.js).
+        var name = SiteCss.Rule(css, ".map-marker-name");
+        Assert.Contains("max-width: calc(100% + 4px)", name);
+        Assert.Contains("overflow: hidden", name);
+        Assert.Contains("text-overflow: ellipsis", name);
+        // The whole name comes back on the square under the pointer, and on the picked one, drawn over its neighbours.
+        Assert.Contains("z-index: 3", SiteCss.Rule(css, ".map-marker:hover"));
+        Assert.Contains("max-width: none", SiteCss.Rule(css, ".map-marker:hover .map-marker-name, .map-marker.selected .map-marker-name"));
+        // A square too small for any of its name shows none; its tooltip still names it.
+        Assert.Contains("container-type: inline-size", SiteCss.Rule(css, ".map-marker"));
+        Assert.Matches(@"@container \(max-width: 28px\) \{\s*\.map-marker-name \{ display: none; \}", css);
+    }
+
+    [Fact]
     public async Task No_join_while_sign_up_is_closed()
     {
         await using var rig = SignUpsTests.Factory(open: false);
