@@ -1,5 +1,8 @@
 // The wire format of the search feed, shared by the region module (sender) and the
 // launcher (receiver). BCL types only: both projects compile this one file.
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
