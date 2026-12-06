@@ -1693,6 +1693,13 @@ public sealed partial class GridController(
             _settings = keyed;
             s = keyed;
         }
+        // Search keys depend on nothing but this computer running Robust, not on money.
+        if (SearchKeys.EnsureProgramKeys(s) is var searchKeyed && !ReferenceEquals(searchKeyed, s))
+        {
+            store.Save(searchKeyed);
+            _settings = searchKeyed;
+            s = searchKeyed;
+        }
         new GridConfigWriter(paths, _money).Write(s, _modules.Cast<IIniContributor>().ToList(), _held);
         _writtenGridName = s.GridName;
         _gloebitWritten = MoneyPlace.GloebitHere(s, _money);

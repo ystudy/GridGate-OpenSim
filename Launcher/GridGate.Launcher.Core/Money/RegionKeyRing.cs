@@ -39,6 +39,14 @@ public sealed class RegionKeyRing
                     p.FirstPort, NextFirstPort(s.Money.PairedServers!, p)))))
             .ToList());
 
+    /// <summary>One grant per search program key, covering that program's regions that aren't deleted.</summary>
+    public static RegionKeyRing ForSearch(LauncherSettings s) =>
+        new(s.Search.Keys
+            .Where(k => k.Value.Length > 0)
+            .Select(k => (Hash(k.Value), new RegionKeyGrant(k.Key,
+                s.Regions.Where(r => r.Instance == k.Key && r.DeletedAt is null).Select(r => r.Uuid).ToHashSet())))
+            .ToList());
+
     /// <summary>
     /// Where <paramref name="p"/>'s ports end: the next paired server's first port on the same address, or past the last
     /// port when there is none.

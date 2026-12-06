@@ -4,6 +4,7 @@ using GridGate.Launcher.Core.Grid;
 using GridGate.Launcher.Core.Ini;
 using GridGate.Launcher.Core.Money;
 using GridGate.Launcher.Core.Plans;
+using GridGate.Launcher.Core.Search;
 using GridGate.Launcher.Core.Security;
 using GridGate.Launcher.Core.Settings;
 
@@ -264,6 +265,24 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
     }
 
     /// <summary>
+    /// The program's search settings: OpenSimSearch pointed at the launcher's search service, with this program's key.
+    /// Only for a grid that runs Robust and isn't a preset grid, whose own <c>[Search]</c> stays as it is.
+    /// </summary>
+    private static Action<IniDocument>? SearchSection(LauncherSettings s, string instance)
+    {
+        if (!PlanCatalog.RunsRobust(s) || GridEndpoints.Preset(s) is not null) return null;
+        if (!s.Search.Keys.TryGetValue(instance, out var key) || string.IsNullOrEmpty(key)) return null;
+        return doc =>
+        {
+            doc.Set("Search", "Module", "OpenSimSearch");
+            doc.Set("Search", "SearchURL", $"http://127.0.0.1:{s.WebPort}/search/v1/query");
+            doc.Set("GridGateSearch", "ServiceURI", $"http://127.0.0.1:{s.WebPort}/search/v1/");
+            doc.Set("GridGateSearch", "RegionKey", key);
+            doc.Set("DataSnapshot", "index_sims", "false");
+        };
+    }
+
+    /// <summary>
     /// The program's OpenSim.ini and one region file per loadable region. Any other region file in its Region folder
     /// becomes <c>.off</c>, so OpenSim never loads a region the launcher holds back (parked, stopped or deleted).
     /// </summary>
@@ -323,6 +342,7 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
         SetSmartStart(os, s);
         os.Set("YEngine", "ScriptEnginesPath", Fwd(paths.ScriptEngines));
         var moneySection = MoneySection(s, instance, money);
+        var searchSection = SearchSection(s, instance);
         // Gloebit's module merges <ConfigDirectory>/Gloebit.ini over the program's settings before it reads them, and
         // when there is none it copies its example there and stops the program. Every program has its own file, in every
         // mode: a Gloebit.dll left in the runtime outside Gloebit mode reads it too.
@@ -335,11 +355,16 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
             : "; Gloebit isn't this grid's money now. GridGate keeps its module off, should its DLL still be here." + nl +
               "[Gloebit]" + nl + "Enabled=false" + nl);
         Finish(os, "region", extra, Path.Combine(regionDir, "OpenSim.ini"),
-            last: gloebit is not null ? GloebitSection(gloebit, regionDir) : doc =>
+            last: doc =>
             {
-                moneySection?.Invoke(doc);
-                GloebitOff(doc);
-                doc.Set("Startup", "ConfigDirectory", Fwd(regionDir));
+                if (gloebit is not null) GloebitSection(gloebit, regionDir)(doc);
+                else
+                {
+                    moneySection?.Invoke(doc);
+                    GloebitOff(doc);
+                    doc.Set("Startup", "ConfigDirectory", Fwd(regionDir));
+                }
+                searchSection?.Invoke(doc);
             });
 
         // 5. region definition files. Every other region file goes off first, by its exact name: after a rename that

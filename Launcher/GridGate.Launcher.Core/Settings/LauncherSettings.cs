@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using GridGate.Launcher.Core.Money;
+using GridGate.Launcher.Core.Search;
 
 namespace GridGate.Launcher.Core.Settings;
 
@@ -404,6 +405,12 @@ public sealed record LauncherSettings
     /// <summary>The grid's money settings; a missing or null value reads as the defaults (money Off).</summary>
     [AllowNull]
     public MoneySettings Money { get => _money; init => _money = value ?? new(); }
+
+    private readonly SearchSettings _search = new();
+
+    /// <summary>The grid's search settings; a missing or null value reads as the defaults.</summary>
+    [AllowNull]
+    public SearchSettings Search { get => _search; init => _search = value ?? new(); }
 
     public Dictionary<string, Dictionary<string, string>> Modules { get; init; } = new();
     public List<IniOverride> Overrides { get; init; } = new();

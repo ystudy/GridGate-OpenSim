@@ -969,6 +969,32 @@ public sealed class GridConfigWriterTests : IDisposable
         Assert.Equal("http://search.osgrid.org/v2/query.php", r.Get("Search", "SearchURL"));
     }
 
+    [Fact]
+    public void Search_section_points_at_the_launcher()
+    {
+        var s = Make() with { Search = new Core.Search.SearchSettings(new() { ["Region1"] = "search-key-region-one" }) };
+        Write(s);
+
+        var r = Region();
+        Assert.Equal("OpenSimSearch", r.Get("Search", "Module"));
+        Assert.Equal("http://127.0.0.1:8001/search/v1/query", r.Get("Search", "SearchURL"));
+        Assert.Equal("http://127.0.0.1:8001/search/v1/", r.Get("GridGateSearch", "ServiceURI"));
+        Assert.Equal("search-key-region-one", r.Get("GridGateSearch", "RegionKey"));
+        Assert.Equal("false", r.Get("DataSnapshot", "index_sims"));
+    }
+
+    [Fact]
+    public void Connected_server_keeps_the_presets_search()
+    {
+        var s = Connected(OsGrid) with { Search = new Core.Search.SearchSettings(new() { ["Region1"] = "search-key-region-one" }) };
+        Write(s);
+
+        var r = Region();
+        Assert.Equal("http://search.osgrid.org/v2/query.php", r.Get("Search", "SearchURL"));
+        Assert.Null(r.Get("GridGateSearch", "ServiceURI"));
+        Assert.Null(r.Get("GridGateSearch", "RegionKey"));
+    }
+
     public static TheoryData<string, OwnerPlan, string, bool> SnapshotCases => new()
     {
         { "local", OwnerPlan.Local, "192.168.1.50", false },
@@ -984,7 +1010,11 @@ public sealed class GridConfigWriterTests : IDisposable
     [MemberData(nameof(SnapshotCases))]
     public void Single_machine_plans_write_what_they_did_before(string name, OwnerPlan plan, string host, bool hypergrid)
     {
-        Write(Make(plan: plan, hypergrid: hypergrid, hostname: host, owner: true));
+        // The launcher gives every program a search key before it writes; a fixed one keeps the snapshot stable.
+        Write(Make(plan: plan, hypergrid: hypergrid, hostname: host, owner: true) with
+        {
+            Search = new Core.Search.SearchSettings(new() { ["Region1"] = "snapshot-search-key" }),
+        });
 
         var files = new Dictionary<string, string>
         {
