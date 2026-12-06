@@ -346,6 +346,26 @@ public sealed class SearchModuleTests
         Assert.Empty(Assert.Single(r.Sender.Sent).Objects);
     }
 
+    /// <summary>
+    /// Temporary objects are never listed: one rezzed temporary with "Show in search" kept, and one made temporary later
+    /// (a script does that without any event the module hears).
+    /// </summary>
+    [Fact]
+    public void Temporary_object_is_not_sent()
+    {
+        var r = Build();
+        var bubble = SceneHelpers.CreateSceneObject(1, Owner, "Bubble", 0x45);
+        bubble.RootPart.AddFlag(PrimFlags.JointWheel);
+        bubble.RootPart.AddFlag(PrimFlags.TemporaryOnRez);
+        r.Scene.AddNewSceneObject(bubble, false);
+        var lamp = Add(r, "Lamp", 0x41);
+
+        lamp.RootPart.AddFlag(PrimFlags.TemporaryOnRez);
+        r.Time.Advance(FirstWake);
+
+        Assert.Empty(Assert.Single(r.Sender.Sent).Objects);
+    }
+
     [Fact]
     public void Long_text_is_trimmed_to_the_limits()
     {

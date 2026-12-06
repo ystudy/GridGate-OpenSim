@@ -15,9 +15,10 @@ namespace GridGate.Region.Search
 
         public int Count => _groups.Count;
 
-        /// <summary>Whether a group belongs in search: in the scene, not worn, and its root part flagged.</summary>
+        /// <summary>Whether a group belongs in search: in the scene, not worn, not temporary, and its root part flagged.</summary>
+        /// <remarks>Checked again at every wake, so an object made temporary later (by a script, with no event) drops out too.</remarks>
         public static bool IsFlagged(SceneObjectGroup? group) =>
-            group is { IsDeleted: false, IsAttachment: false, RootPart: { } root } && (root.Flags & PrimFlags.JointWheel) != 0;
+            group is { IsDeleted: false, IsAttachment: false, RootPart: { } root, IsTemporary: false } && (root.Flags & PrimFlags.JointWheel) != 0;
 
         /// <summary>Adds the group when it is flagged, and drops it when it isn't (any more).</summary>
         public void Check(SceneObjectGroup? group)
