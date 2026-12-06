@@ -12,6 +12,7 @@ using GridGate.Launcher.Core.OpenSim;
 using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Processes;
 using GridGate.Launcher.Core.Runtime;
+using GridGate.Launcher.Core.Search;
 using GridGate.Launcher.Core.Settings;
 using GridGate.Launcher.Core.Setup;
 using Microsoft.Extensions.Logging;
@@ -1781,6 +1782,9 @@ public sealed partial class GridController(
         // Only where the ledger runs: a Region Server's leftover money settings never make a money database (money plan 3).
         await MoneyStartup.TryPrepareAsync(s, change => UpdateSettings(change, writeConfig: false),
             MoneyPlace.ServiceHere(s, _money) ? MoneyPlace.GridMode(s, _money) : MoneyMode.Off,
+            _log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct);
+        // The search database, on any plan that runs Robust; it needs neither money nor its password.
+        await SearchStartup.TryPrepareAsync(s, change => UpdateSettings(change, writeConfig: false),
             _log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct);
     }
 

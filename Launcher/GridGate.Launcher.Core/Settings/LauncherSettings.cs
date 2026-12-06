@@ -4,8 +4,8 @@ using GridGate.Launcher.Core.Money;
 
 namespace GridGate.Launcher.Core.Settings;
 
-/// <summary><paramref name="MoneyPassword"/> is empty until money is first turned on (money design §7.1).</summary>
-public sealed record DatabaseSecrets(string RootPassword, string RobustPassword, string OpensimPassword, string MoneyPassword = "")
+/// <summary><paramref name="MoneyPassword"/> is empty until money is first turned on (money design §7.1); <paramref name="SearchPassword"/> likewise until a plan that runs Robust first starts.</summary>
+public sealed record DatabaseSecrets(string RootPassword, string RobustPassword, string OpensimPassword, string MoneyPassword = "", string SearchPassword = "")
 {
     // What this record holds is never printed, so a log line or an exception that shows it can't leak it.
     private bool PrintMembers(System.Text.StringBuilder sb)

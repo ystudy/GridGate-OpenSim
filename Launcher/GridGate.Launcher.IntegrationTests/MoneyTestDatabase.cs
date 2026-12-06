@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using GridGate.Launcher.Core;
 using GridGate.Launcher.Core.Database;
 using GridGate.Launcher.Core.Money;
+using GridGate.Launcher.Core.Search;
 using GridGate.Launcher.Core.Settings;
 using MySqlConnector;
 using Xunit;
@@ -31,7 +32,7 @@ public sealed class MoneyMariaDb : IAsyncLifetime
         paths.EnsureCreated();
         Settings = new LauncherSettings
         {
-            Db = new DatabaseSecrets(Password(), Password(), Password(), Password()),
+            Db = new DatabaseSecrets(Password(), Password(), Password(), Password(), Password()),
             Console = new ConsoleSecrets("u", Password()),
             MachineId = "test",
             MariaDbPort = FreePort(),
@@ -59,6 +60,7 @@ public sealed class MoneyMariaDb : IAsyncLifetime
         var db = new MoneyTestDatabase(Settings);
         await db.Sql("""
             DROP DATABASE IF EXISTS `money`; CREATE DATABASE `money` CHARACTER SET utf8mb4;
+            DROP DATABASE IF EXISTS `search`; CREATE DATABASE `search` CHARACTER SET utf8mb4;
             DROP DATABASE IF EXISTS `robust`; CREATE DATABASE `robust` CHARACTER SET utf8mb4;
             CREATE TABLE `robust`.`Presence` (
               `UserID` varchar(255) NOT NULL,
@@ -152,6 +154,16 @@ public sealed class MoneyTestDatabase(LauncherSettings settings)
 
     /// <summary>Opens <c>money</c> as moneyuser, the way the launcher does.</summary>
     public Task<MySqlConnection> OpenMoney(CancellationToken ct) => GridDb.OpenMoneyAsync(Settings, 10, ct);
+
+    /// <summary>Opens <c>search</c> as searchuser, the way the launcher does.</summary>
+    public Task<MySqlConnection> OpenSearch(CancellationToken ct) => GridDb.OpenSearchAsync(Settings, 10, ct);
+
+    /// <summary>Creates the search schema and searchuser's grants, as root, the way the launcher does.</summary>
+    public async Task EnsureSearchSchemaAsync()
+    {
+        await using var conn = await GridDb.OpenSearchAsRootAsync(Settings, 10, Ct);
+        await SearchSchema.EnsureAsync(conn, Ct);
+    }
 
     /// <summary>Opens <c>robust</c> as robustuser, the way the launcher does.</summary>
     public Task<MySqlConnection> OpenRobust(CancellationToken ct) => GridDb.OpenRobustAsync(Settings, 10, ct);

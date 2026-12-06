@@ -23,6 +23,9 @@ public sealed class DatabaseProvisioner(LauncherSettings s)
         // exist (money review 2026-11-15, L-9). An earlier version's ALL is taken back.
         if (s.Db.MoneyPassword != "")
             await Provision(conn, "money", "moneyuser", s.Db.MoneyPassword, grantAll: false, ct);
+        // The search database, likewise: searchuser gets table grants from SearchSchema, no database-wide ones.
+        if (s.Db.SearchPassword != "")
+            await Provision(conn, "search", "searchuser", s.Db.SearchPassword, grantAll: false, ct);
     }
 
     private static async Task Provision(MySqlConnection conn, string database, string user, string password, bool grantAll, CancellationToken ct)
