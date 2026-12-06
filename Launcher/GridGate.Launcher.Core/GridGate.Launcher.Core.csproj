@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Shared with the region module: BCL types only. -->
+    <Compile Include="..\..\addon-modules\GridGateSearch\SearchFeedWire.cs" Link="Search\SearchFeedWire.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="GridGate.Launcher.Tests" />
     <InternalsVisibleTo Include="GridGate.Launcher.IntegrationTests" />
   </ItemGroup>
