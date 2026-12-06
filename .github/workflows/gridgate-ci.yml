@@ -94,6 +94,9 @@ jobs:
       - name: Traffic module tests
         run: dotnet test --project tests/GridGate.Traffic.Tests -c Release
 
+      - name: Search module tests
+        run: dotnet test --project tests/GridGate.Search.Tests -c Release
+
       - name: Robust snapshot converter tests
         run: dotnet test --project tests/GridGate.Snapshots.Tests -c Release
 
@@ -189,6 +192,9 @@ jobs:
 
       - name: Traffic module tests
         run: dotnet test --project tests/GridGate.Traffic.Tests -c Release
+
+      - name: Search module tests
+        run: dotnet test --project tests/GridGate.Search.Tests -c Release
 
       - name: Robust snapshot converter tests
         run: dotnet test --project tests/GridGate.Snapshots.Tests -c Release
