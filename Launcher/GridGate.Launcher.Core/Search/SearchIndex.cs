@@ -197,8 +197,8 @@ public sealed class SearchIndex
                 if ((p.Flags & DirFlags.ShowInSearch) != 0 && !p.AccessLimited)
                     places.Add(new PlaceEntry(new PlaceHit(p.ParcelId, regionId, p.Name, forSale, false), p.Category, rating,
                         name, SearchText.Words(name), SearchText.Words(SearchText.Fold(p.Description))));
-                // Land for sale needs no "Show in search", as in Second Life.
-                if (forSale && p.AuthBuyerId == Guid.Empty)
+                // Land for sale needs no "Show in search", as in Second Life, but must still be open to everyone.
+                if (forSale && p.AuthBuyerId == Guid.Empty && !p.AccessLimited)
                     land.Add(new LandEntry(
                         new LandHit(p.ParcelId, regionId, p.Name, true, false, p.SalePrice, p.Area, p.LandingX, p.LandingY, p.LandingZ),
                         rating, name, p.Area > 0 ? (double)p.SalePrice / p.Area : double.MaxValue));

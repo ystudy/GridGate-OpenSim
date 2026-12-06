@@ -206,6 +206,16 @@ public sealed class SearchIndexTests
     }
 
     [Fact]
+    public void Land_hidden_when_access_limited()
+    {
+        var index = IndexWith(Region(R1,
+            Parcel("Open plot", flags: ForSale, price: 10),
+            Parcel("Members plot", flags: ForSale, price: 10, accessLimited: true)));
+
+        Assert.Equal("Open plot", Assert.Single(index.Land(All, AnyType, 0, 0, 0)).Name);
+    }
+
+    [Fact]
     public void Land_filtered_by_price_and_area()
     {
         var index = IndexWith(Region(R1,
