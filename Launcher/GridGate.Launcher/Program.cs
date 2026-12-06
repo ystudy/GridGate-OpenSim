@@ -458,6 +458,7 @@ builder.Services.AddSingleton<GridGate.Launcher.Core.Search.SearchIndex>();
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<GridGate.Launcher.Core.Search.ISearchStore>(sp => sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchStore>());
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchRateLimiter(sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.ClassifiedsReader(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<UploadPartFiles>();
 // The add-region form's memory advice; tests swap it.
 builder.Services.AddSingleton<Func<long?>>(_ => SystemMemory.AvailableBytes);
@@ -519,6 +520,10 @@ builder.Services.AddHostedService(sp => new MoneyMaintenance(sp.GetRequiredServi
 builder.Services.AddHostedService<GridHostedService>();
 // Moves regions into their owner's estate and back while they run; registered after GridHostedService, so it stops first.
 builder.Services.AddHostedService<RegionEstateSync>();
+// Search upkeep: restores the index at start, hides regions that left the map, refreshes classifieds (only where Robust runs).
+builder.Services.AddHostedService(sp => new GridGate.Launcher.Search.SearchMaintenance(sp.GetRequiredService<GridGate.Launcher.Core.Search.ISearchStore>(),
+    sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(), sp.GetRequiredService<IGridRegions>(), sp.GetRequiredService<GridGate.Launcher.Core.Search.ClassifiedsReader>(),
+    sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<GridGate.Launcher.Search.SearchMaintenance>>(), sp.GetRequiredService<Func<LauncherSettings>>()));
 // Deletes sign-ups nobody confirmed; after GridHostedService too.
 builder.Services.AddSingleton<SignUpCleanup>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SignUpCleanup>());

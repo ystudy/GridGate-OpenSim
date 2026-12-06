@@ -38,7 +38,7 @@ public sealed class SearchFeedApiTests
 
         public Task MarkOnlineAsync(IReadOnlyCollection<Guid> online, CancellationToken ct) => Task.CompletedTask;
 
-        public Task DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<Guid>> DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct) => Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
     private static (LauncherFactory F, FakeSearchStore Store) Rig(OwnerPlan? plan = null)

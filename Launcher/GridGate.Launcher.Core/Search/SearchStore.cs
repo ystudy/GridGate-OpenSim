@@ -14,7 +14,8 @@ public interface ISearchStore
 
     Task MarkOnlineAsync(IReadOnlyCollection<Guid> online, CancellationToken ct);
 
-    Task DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct);
+    /// <summary>Deletes the regions last online before the cutoff; returns their ids so the index can let them go too.</summary>
+    Task<IReadOnlyList<Guid>> DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct);
 }
 
 /// <summary>
@@ -137,15 +138,23 @@ public sealed class SearchStore(Func<LauncherSettings> settings, TimeProvider ti
         }
     }
 
-    public async Task DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct)
+    public async Task<IReadOnlyList<Guid>> DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct)
     {
         await using var conn = await OpenAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
+        var dropped = new List<Guid>();
+        await using (var cmd = new MySqlCommand("SELECT region_id FROM search_regions WHERE last_online < @c", conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@c", cutoffUnix);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct)) dropped.Add(r.GetGuid(0));
+        }
         const string gone = "(SELECT region_id FROM search_regions WHERE last_online < @c)";
         await Run(conn, tx, $"DELETE FROM search_parcels WHERE region_id IN {gone}", ct, ("@c", cutoffUnix));
         await Run(conn, tx, $"DELETE FROM search_objects WHERE region_id IN {gone}", ct, ("@c", cutoffUnix));
         await Run(conn, tx, "DELETE FROM search_regions WHERE last_online < @c", ct, ("@c", cutoffUnix));
         await tx.CommitAsync(ct);
+        return dropped;
     }
 
     private static string Str(MySqlDataReader r, int i) => r.IsDBNull(i) ? "" : r.GetString(i);
