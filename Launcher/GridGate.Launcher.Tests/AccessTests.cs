@@ -303,6 +303,9 @@ public sealed class AccessTests
             // A region program's whole-region copy for search: the program's own search key is checked in the endpoint, and the
             // feed answers 404 on a plan without Robust.
             "route /search/v1/feed",
+            // The region modules' places, land and classifieds questions (XML-RPC): open like the module's old web service, limited per
+            // address, and 404 on a plan without Robust.
+            "route /search/v1/query",
             // The world map's regions and pictures (spec 2026-11-20-public-map-design): 401 unless a resident or staff member is
             // signed in (WorldMapAccess), 404 where there is no guest side.
             "route /world/regions",

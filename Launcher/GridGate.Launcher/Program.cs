@@ -457,6 +457,7 @@ builder.Services.AddSingleton<OarLibrary>();
 builder.Services.AddSingleton<GridGate.Launcher.Core.Search.SearchIndex>();
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<GridGate.Launcher.Core.Search.ISearchStore>(sp => sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchStore>());
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchRateLimiter(sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<UploadPartFiles>();
 // The add-region form's memory advice; tests swap it.
 builder.Services.AddSingleton<Func<long?>>(_ => SystemMemory.AvailableBytes);
@@ -585,6 +586,7 @@ ResidentsApi.Map(app);
 AvatarPictureApi.Map(app);
 EconomyApi.Map(app);
 GridGate.Launcher.Search.SearchFeedApi.Map(app);
+GridGate.Launcher.Search.SearchQueryApi.Map(app);
 app.MapRazorPages();
 
 app.Lifetime.ApplicationStarted.Register(() =>

@@ -132,7 +132,7 @@ public static class XmlRpc
 
     /// <summary>
     /// <c>methodResponse/params/param/value/struct</c> with <paramref name="members"/>. Values may be bool, int, long (in
-    /// the int range), string, or a nested list of members.
+    /// the int range), double, string, a nested list of members, or a list of such lists (written as an array of structs).
     /// </summary>
     public static string Response(IEnumerable<(string Name, object Value)> members)
     {
@@ -168,11 +168,24 @@ public static class XmlRpc
                 case long l:
                     sb.Append("<int>").Append(checked((int)l).ToString(CultureInfo.InvariantCulture)).Append("</int>");
                     break;
+                case double d when double.IsFinite(d):
+                    sb.Append("<double>").Append(d.ToString("R", CultureInfo.InvariantCulture)).Append("</double>");
+                    break;
                 case string s:
                     sb.Append("<string>").Append(SecurityElement.Escape(s)).Append("</string>");
                     break;
                 case IEnumerable<(string, object)> nested:
                     WriteStruct(sb, nested);
+                    break;
+                case IEnumerable<IEnumerable<(string, object)>> rows:
+                    sb.Append("<array><data>");
+                    foreach (var row in rows)
+                    {
+                        sb.Append("<value>");
+                        WriteStruct(sb, row);
+                        sb.Append("</value>");
+                    }
+                    sb.Append("</data></array>");
                     break;
                 default:
                     throw new ArgumentException($"XML-RPC can't write a {value?.GetType().Name ?? "null"}.", nameof(members));
