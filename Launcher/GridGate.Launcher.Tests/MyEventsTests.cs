@@ -387,6 +387,12 @@ public sealed class MyEventsTests : IAsyncLifetime
         Assert.Equal("2030-12-12T02:00:00Z", time.GetAttribute("datetime"));
         Assert.Contains("2030-12-11 18:00", time.TextContent);
         Assert.Contains(doc.QuerySelectorAll("script"), s => s.GetAttribute("src")!.StartsWith("/js/local-time.js", StringComparison.Ordinal));
+        // The "grid time" words belong to the grid time, so the script puts "your time" after them, not between the two.
+        var label = time.NextElementSibling!;
+        Assert.Equal("grid time", label.TextContent.Trim());
+        Assert.True(label.ClassList.Contains("grid-time-label"));
+        var script = await client.GetStringAsync("/js/local-time.js", Ct);
+        Assert.Contains("grid-time-label", script);
     }
 
     [Fact]
@@ -427,6 +433,24 @@ public sealed class MyEventsTests : IAsyncLifetime
         // Saving it posts a new event; it does not change the old one.
         using var save = await PostAsync(client, "/guest/events/edit", Token(doc), Form(f => f["Date"] = "2030-12-18"));
         Assert.Equal(2, _store.Rows.Count);
+    }
+
+    [Fact]
+    public async Task Copy_forward_of_an_event_weeks_ago_fills_the_next_week_still_to_come()
+    {
+        // 6 pm grid time on 12 November: four weeks on is 6 pm on 10 December, later today (it is noon).
+        var old = _store.Seed(Mine("Weekly", start: new DateTimeOffset(2030, 11, 13, 2, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds()));
+        // 11 am grid time on 3 December: a week on is 11 am today, already past, so it is the week after.
+        var morning = _store.Seed(Mine("Morning", start: new DateTimeOffset(2030, 12, 3, 19, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds()));
+        using var client = await GuestAsync();
+
+        var a = await DocAsync(client, "/guest/events/edit?copy=" + old.Id);
+        var b = await DocAsync(client, "/guest/events/edit?copy=" + morning.Id);
+
+        Assert.Equal("2030-12-10", a.QuerySelector("input[name=Date]")!.GetAttribute("value"));
+        Assert.Equal("18:00", a.QuerySelector("select[name=Time] option[selected]")!.GetAttribute("value"));
+        Assert.Equal("2030-12-17", b.QuerySelector("input[name=Date]")!.GetAttribute("value"));
+        Assert.Equal("11:00", b.QuerySelector("select[name=Time] option[selected]")!.GetAttribute("value"));
     }
 
     [Fact]
@@ -475,7 +499,9 @@ public sealed class MyEventsTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
         _store.Down = null;
-        Assert.Contains("Events can't be reached right now.", (await DocAsync(client, "/guest/events")).Body!.TextContent);
+        var doc = await DocAsync(client, "/guest/events");
+        Assert.Contains("Events can't be reached right now.", doc.QuerySelector(".error-box")?.TextContent ?? "");
+        Assert.Null(doc.QuerySelector(".notice"));
     }
 
     [Fact]

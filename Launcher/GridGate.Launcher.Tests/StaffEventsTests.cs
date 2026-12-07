@@ -110,7 +110,10 @@ public sealed class StaffEventsTests : IAsyncLifetime
         Assert.Equal("Not allowed here", after.TakenDownReason);
         Assert.Equal(0, Listed());
         var entry = Assert.Single(Audit("takedown-event"));
-        Assert.Equal($"event {row.Id} \"Dance night\"", entry.GetProperty("target").GetString());
+        // Named like the other entries about a person, so it shows in the poster's history on their People page.
+        var target = entry.GetProperty("target").GetString();
+        Assert.Equal($"Pat Poster: event {row.Id} \"Dance night\"", target);
+        Assert.True(GridGate.Launcher.Pages.People.PersonModel.IsAbout(target, "Pat Poster"));
         Assert.Equal("Not allowed here", entry.GetProperty("result").GetString());
         Assert.Contains("Taken down", (await DocAsync(admin, "/people/events")).Body!.TextContent);
     }
@@ -202,6 +205,23 @@ public sealed class StaffEventsTests : IAsyncLifetime
         using var r = await admin.GetAsync("/people/events", Ct);
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Contains("search database unreachable", await r.Content.ReadAsStringAsync(Ct));
+        Assert.Contains("The search database can't be reached", await r.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Names_are_asked_once_when_the_people_database_is_down()
+    {
+        _f.Robust.Add("Sam", "Second", 0, "pass-word1", Guid.Parse("07000000-0000-0000-0000-0000000000cc"), email: "sam@example.com");
+        _store.Seed(Event("First"));
+        _store.Seed(Event("Second") with { PosterId = Guid.Parse("07000000-0000-0000-0000-0000000000cc") });
+        _store.Seed(Event("Third") with { PosterId = Guid.Parse("07000000-0000-0000-0000-0000000000dd") });
+        using var admin = await SignedInAsync("admin");
+        _f.People.Down = true;
+        var before = _f.People.GetCalls;
+
+        var doc = await DocAsync(admin, "/people/events");
+
+        Assert.Equal(1, _f.People.GetCalls - before);
+        Assert.Equal(3, doc.QuerySelectorAll("#staff-events tbody tr").Count(tr => tr.Children[1].TextContent == "(name unavailable)"));
     }
 }

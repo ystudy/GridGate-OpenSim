@@ -783,7 +783,7 @@
   <data name="Events.Cancel" xml:space="preserve"><value>Veranstaltung absagen</value></data>
   <data name="Events.CopyForward" xml:space="preserve"><value>Auf nächste Woche kopieren</value></data>
   <data name="Events.Cancelled" xml:space="preserve"><value>„{0}“ wurde abgesagt.</value></data>
-  <data name="Events.Saved" xml:space="preserve"><value>„{0}“ wurde gespeichert. Es steht jetzt in der Suche.</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>„{0}“ wurde gespeichert. Es erscheint innerhalb einer Minute in der Suche.</value></data>
   <data name="Events.EditTitle" xml:space="preserve"><value>Veranstaltung bearbeiten</value></data>
   <data name="Events.NewTitle" xml:space="preserve"><value>Veranstaltung eintragen</value></data>
   <data name="Events.GroupsDown" xml:space="preserve"><value>Ihre Gruppen konnten gerade nicht geprüft werden, daher wird nur Ihr eigenes Land angezeigt. Versuchen Sie es in einer Minute erneut, um Gruppenland zu sehen.</value></data>

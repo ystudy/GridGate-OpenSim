@@ -19,8 +19,8 @@ public sealed record MyEventRow(uint Id, string Title, string Kind, DateTimeOffs
 public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<LauncherSettings> settings, TimeProvider time, ILogger<MyEventsModel> log,
     IStringLocalizer<ResidentText> t) : PageModel
 {
-    /// <summary>How long the poster's list keeps an event after it ended.</summary>
-    public static readonly TimeSpan KeepEnded = TimeSpan.FromDays(30);
+    /// <summary>How long the poster's list keeps an event after it ended: until search maintenance deletes it.</summary>
+    public static readonly TimeSpan KeepEnded = SearchMaintenance.KeepEvents;
 
     public IReadOnlyList<MyEventRow> Upcoming { get; private set; } = [];
     public IReadOnlyList<MyEventRow> Ended { get; private set; } = [];
@@ -33,6 +33,9 @@ public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<
     public bool Unavailable { get; private set; }
 
     [TempData] public string? Notice { get; set; }
+
+    /// <summary>Why the last cancel or copy did not happen, shown as an error.</summary>
+    [TempData] public string? Problem { get; set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
@@ -81,7 +84,7 @@ public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<
         catch (Exception e) when (SearchDown.Is(e) && !ct.IsCancellationRequested)
         {
             log.LogWarning(e, "An event could not be cancelled.");
-            Notice = t["Events.Unavailable"];
+            Problem = t["Events.Unavailable"];
         }
         return Redirect("/guest/events");
     }
@@ -97,7 +100,7 @@ public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<
         catch (Exception e) when (SearchDown.Is(e) && !ct.IsCancellationRequested)
         {
             log.LogWarning(e, "An event could not be read to copy.");
-            Notice = t["Events.Unavailable"];
+            Problem = t["Events.Unavailable"];
             return Redirect("/guest/events");
         }
         return Redirect("/guest/events/edit?copy=" + id);

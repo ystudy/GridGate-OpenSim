@@ -783,7 +783,7 @@
   <data name="Events.Cancel" xml:space="preserve"><value>Cancel event</value></data>
   <data name="Events.CopyForward" xml:space="preserve"><value>Copy to next week</value></data>
   <data name="Events.Cancelled" xml:space="preserve"><value>Cancelled "{0}".</value></data>
-  <data name="Events.Saved" xml:space="preserve"><value>Saved "{0}". It is in search now.</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>Saved "{0}". It shows in search within a minute.</value></data>
   <data name="Events.EditTitle" xml:space="preserve"><value>Edit event</value></data>
   <data name="Events.NewTitle" xml:space="preserve"><value>Post an event</value></data>
   <data name="Events.GroupsDown" xml:space="preserve"><value>Your groups could not be checked just now, so only land you own is listed. Try again in a minute for group land.</value></data>

@@ -15,7 +15,7 @@
 <error-box text="@Model.Error" />
 @if (Model.Unavailable)
 {
-    <div id="events-unavailable" class="error-box error alert alert-danger" role="alert">The search database unreachable, so the events can't be shown or taken down now. Check that the database is running, then try again.</div>
+    <div id="events-unavailable" class="error-box error alert alert-danger" role="alert">The search database can't be reached, so the events can't be shown or taken down now. Check that the database is running, then try again.</div>
 }
 else if (Model.Lines.Count == 0)
 {

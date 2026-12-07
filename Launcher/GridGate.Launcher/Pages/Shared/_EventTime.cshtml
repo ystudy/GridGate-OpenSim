@@ -1,5 +1,5 @@
 @using System.Globalization
 @using GridGate.Launcher.Core.Search
 @model DateTimeOffset
-@* A time in grid time. local-time.js adds the visitor's own time after it, in the words of data-local-label. *@
-<time datetime="@Model.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)" data-local data-local-label="@T["Events.YourTime"]">@GridTime.ToGrid(Model).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</time>
+@* A time in grid time, then the words "grid time". local-time.js adds the visitor's own time after those words, in the words of data-local-label. *@
+<time datetime="@Model.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)" data-local data-local-label="@T["Events.YourTime"]">@GridTime.ToGrid(Model).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</time> <span class="grid-time-label text-body-secondary">@T["Events.GridTime"]</span>

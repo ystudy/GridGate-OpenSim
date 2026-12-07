@@ -783,7 +783,7 @@
   <data name="Events.Cancel" xml:space="preserve"><value>Cancelar evento</value></data>
   <data name="Events.CopyForward" xml:space="preserve"><value>Copiar a la semana siguiente</value></data>
   <data name="Events.Cancelled" xml:space="preserve"><value>Se canceló «{0}».</value></data>
-  <data name="Events.Saved" xml:space="preserve"><value>Se guardó «{0}». Ya aparece en la búsqueda.</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>Se guardó «{0}». Aparece en la búsqueda en menos de un minuto.</value></data>
   <data name="Events.EditTitle" xml:space="preserve"><value>Editar evento</value></data>
   <data name="Events.NewTitle" xml:space="preserve"><value>Publicar un evento</value></data>
   <data name="Events.GroupsDown" xml:space="preserve"><value>No se pudieron comprobar sus grupos en este momento, así que solo se muestran los terrenos suyos. Inténtelo de nuevo en un minuto para ver los terrenos de grupo.</value></data>

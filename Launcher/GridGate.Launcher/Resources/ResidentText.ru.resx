@@ -783,7 +783,7 @@
   <data name="Events.Cancel" xml:space="preserve"><value>Отменить событие</value></data>
   <data name="Events.CopyForward" xml:space="preserve"><value>Копировать на следующую неделю</value></data>
   <data name="Events.Cancelled" xml:space="preserve"><value>Событие «{0}» отменено.</value></data>
-  <data name="Events.Saved" xml:space="preserve"><value>Событие «{0}» сохранено. Теперь оно есть в поиске.</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>Событие «{0}» сохранено. Оно появится в поиске в течение минуты.</value></data>
   <data name="Events.EditTitle" xml:space="preserve"><value>Изменить событие</value></data>
   <data name="Events.NewTitle" xml:space="preserve"><value>Опубликовать событие</value></data>
   <data name="Events.GroupsDown" xml:space="preserve"><value>Сейчас не удалось проверить ваши группы, поэтому показана только ваша собственная земля. Повторите через минуту, чтобы увидеть землю групп.</value></data>

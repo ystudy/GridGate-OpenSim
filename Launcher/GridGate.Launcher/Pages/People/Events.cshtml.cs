@@ -65,8 +65,13 @@ public sealed class EventsModel(IEventStore store, IPeopleDirectory people, Even
             var (who, _, _) = AuditActor.Of(User);
             if (!await store.TakeDownAsync(row.Id, LogText.Clean(who, 80), reason, ct))
                 return await RefuseAsync("That event is already cancelled or taken down.", ct);
+            // "Name: ..." as other entries about a person, so it shows in the poster's history; their id when the name can't be read.
+            string? poster;
+            try { poster = await FullNameAsync(row.PosterId, ct); }
+            catch (PeopleDirectoryUnavailableException) { poster = null; }
+            poster ??= row.PosterId.ToString();
             audit.Write(User, HttpContext.Connection.RemoteIpAddress?.ToString(), "takedown-event",
-                $"event {row.Id} \"{LogText.Clean(row.Title, 60)}\"", LogText.Clean(reason, ReasonMax));
+                $"{LogText.Clean(poster, 80)}: event {row.Id} \"{LogText.Clean(row.Title, 60)}\"", LogText.Clean(reason, ReasonMax));
             await ReloadAsync(ct);
             Notice = $"\"{row.Title}\" is taken down.";
             return Redirect("/people/events");
@@ -101,8 +106,21 @@ public sealed class EventsModel(IEventStore store, IPeopleDirectory people, Even
         var now = time.GetUtcNow().ToUnixTimeSeconds();
         var rows = (await store.AllNotPurgedAsync(ct)).Where(r => r.EndUtc > now).OrderBy(r => r.StartUtc).ThenBy(r => r.Id).ToList();
         var names = new Dictionary<Guid, string>();
+        var peopleDown = false;
         foreach (var poster in rows.Select(r => r.PosterId).Distinct())
-            names[poster] = await NameAsync(poster, ct);
+        {
+            // Once the people database fails, the rest are not asked: each try would wait for it again.
+            if (!peopleDown)
+            {
+                try
+                {
+                    names[poster] = await FullNameAsync(poster, ct) ?? "(no longer a resident)";
+                    continue;
+                }
+                catch (PeopleDirectoryUnavailableException) { peopleDown = true; }
+            }
+            names[poster] = "(name unavailable)";
+        }
         var may = MayTakeDown;
         Lines = [.. rows.Select(r => new StaffEventLine(r.Id, r.Title, names[r.PosterId], r.ParcelName,
             GridTime.ToGrid(DateTimeOffset.FromUnixTimeSeconds(r.StartUtc)).ToString("ddd d MMM yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)
@@ -111,15 +129,6 @@ public sealed class EventsModel(IEventStore store, IPeopleDirectory people, Even
             may && r.Listed))];
     }
 
-    private async Task<string> NameAsync(Guid principal, CancellationToken ct)
-    {
-        try
-        {
-            return (await people.GetAsync(principal, ct))?.Account.FullName() ?? "(no longer a resident)";
-        }
-        catch (PeopleDirectoryUnavailableException)
-        {
-            return "(name unavailable)";
-        }
-    }
+    /// <summary>The resident's "First Last", or null when there is no such account; throws when the people database can't be asked.</summary>
+    private async Task<string?> FullNameAsync(Guid principal, CancellationToken ct) => (await people.GetAsync(principal, ct))?.Account.FullName();
 }

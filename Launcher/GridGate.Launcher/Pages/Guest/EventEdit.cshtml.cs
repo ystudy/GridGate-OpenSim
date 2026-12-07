@@ -99,7 +99,7 @@ public sealed class EventEditModel(IEventStore store, IGridGroups groups, EventR
                 return NotFound();
             // Only an event that is still coming up can be changed; the list says what became of the others.
             if (id is not null && (row.Cancelled || row.EndUtc <= now.ToUnixTimeSeconds())) return Redirect("/guest/events");
-            Fill(row, copy is not null);
+            Fill(row, copy is not null, now);
             if (id is not null) EditingId = row.Id;
             return Page();
         }
@@ -194,15 +194,24 @@ public sealed class EventEditModel(IEventStore store, IGridGroups groups, EventR
         Places = (await store.PlacesAsync(me, land, ct)).Where(p => index.IsOnline(p.RegionId)).ToList();
     }
 
-    /// <summary>Fills the form from an event; for a copy a week on, the same grid time of day.</summary>
-    private void Fill(EventRow row, bool weekLater)
+    /// <summary>
+    /// Fills the form from an event. A copy is a week on at the same grid time of day, and more weeks on when that has passed
+    /// (a copy of an event from weeks ago), so it starts still to come.
+    /// </summary>
+    private void Fill(EventRow row, bool weekLater, DateTimeOffset now)
     {
         var start = GridTime.ToGrid(DateTimeOffset.FromUnixTimeSeconds(row.StartUtc));
         var date = DateOnly.FromDateTime(start.DateTime);
-        if (weekLater) date = date.AddDays(7);
+        var at = new TimeOnly(start.Hour, start.Minute / StepMinutes * StepMinutes);
+        if (weekLater)
+        {
+            var gridNow = GridTime.ToGrid(now).DateTime;
+            do date = date.AddDays(7);
+            while (date.ToDateTime(at) <= gridNow);
+        }
         (Title, Description, Kind) = (row.Title, row.Description, row.Kind);
         Date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        Time = new TimeOnly(start.Hour, start.Minute / StepMinutes * StepMinutes).ToString("HH:mm", CultureInfo.InvariantCulture);
+        Time = at.ToString("HH:mm", CultureInfo.InvariantCulture);
         (Hours, Minutes) = (row.Minutes / 60, row.Minutes % 60);
         ParcelId = row.ParcelId;
     }
