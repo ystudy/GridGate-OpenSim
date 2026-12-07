@@ -51,8 +51,9 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
         try { Directory.Delete(_dir, true); } catch (IOException) { }
     }
 
-    private async Task<MoneyTestDatabase> StartAsync(OwnerPlan plan = OwnerPlan.GridAsset)
+    private async Task<MoneyTestDatabase> StartAsync(OwnerPlan plan = OwnerPlan.GridAsset, MoneyMode mode = MoneyMode.Play)
     {
+        _mode = mode;
         var db = await maria.FreshAsync();
         await db.EnsureSchemaAsync();
         await db.AddUser(A);
@@ -66,7 +67,7 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
             MoneyPort = port,
             Programs = [new ProgramSettings("p1", 8004, 8011)],
             Regions = [new RegionSettings("p1", "Own", Own, UdpPort: 8004)],
-            Money = new MoneySettings(Mode: MoneyMode.Play, ProgramKeys: new() { ["p1"] = OwnKey }),
+            Money = new MoneySettings(Mode: mode, ProgramKeys: new() { ["p1"] = OwnKey }),
         };
         var dbSettings = _settings;
         var time = TimeProvider.System;
@@ -81,7 +82,7 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
         var pins = _pins = new RegionPins(MoneyConnections.Money(() => _moneyDown ? dbSettings with { MariaDbPort = MoneyMariaDb.FreePort() } : dbSettings),
             new RegionHosts(MoneyConnections.Robust(() => dbSettings)), TimeProvider.System);
         var verification = new RegionVerification(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), pins, time);
-        _host = new MoneyServiceHost(ledger, presence, () => _settings, () => _mode, () => cert,
+        _host = new MoneyServiceHost(ledger, presence, () => _settings, () => _mode, () => MoneyPlace.LinkHere(_settings, MoneyGate.Open), () => cert,
             new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, new MoneyStatus(), _pairing,
             change => _saveFails ? throw new IOException("disk full") : _settings = change(_settings), pins, verification,
             new MoneyLocations(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), verification, presence, time), _alerts = new MoneyAlerts(db.OpenMoney, time));
@@ -330,18 +331,31 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
         Assert.Contains(_logs, l => l.Contains("couldn't be saved"));
     }
 
+    [Theory]
+    [InlineData(MoneyMode.Off)]
+    [InlineData(MoneyMode.Gloebit)]
+    public async Task Pairing_works_with_money_off(MoneyMode mode)
+    {
+        // The link serves search as well as money: a Grid Asset Server pairs its Region Servers whatever its money mode.
+        await StartAsync(mode: mode);
+
+        var key = await PairAsync(confirm: false);
+
+        var server = _settings.Money.PairedServers!.Single();
+        Assert.Equal(PairedServer.HashOf(key), server.KeyHash);
+        Assert.Equal(ServerHost, server.Host);
+        Assert.Equal([Theirs], await _pins.WaitingAsync(server.Id, Ct));
+    }
+
     [Fact]
-    public async Task Money_turned_off_since_the_start_refuses_pairing()
+    public async Task Money_turned_off_since_the_start_still_pairs()
     {
         await StartAsync();
-        var (code, _) = _pairing.Issue();
-        var nonce = NewNonce();
         _mode = MoneyMode.Off;
 
-        var body = (await Post("pair", new { host = ServerHost, firstPort = 9000, nonce, proof = PairingProof.Client(code, _fingerprint, nonce, ServerHost) })).Body;
+        await PairAsync(confirm: false);
 
-        Assert.Equal("refused", (string?)body!["code"]);
-        Assert.Null(_settings.Money.PairedServers);
+        Assert.Single(_settings.Money.PairedServers!);
     }
 
     [Fact]

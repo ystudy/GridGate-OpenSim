@@ -3,6 +3,7 @@ using GridGate.Launcher.Core.Config;
 using GridGate.Launcher.Core.Ini;
 using GridGate.Launcher.Core.Money;
 using GridGate.Launcher.Core.Settings;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace GridGate.Launcher.Tests;
@@ -88,14 +89,98 @@ public sealed class MoneyServerConfigTests : IDisposable
     }
 
     [Fact]
-    public void Grid_info_says_off_and_nothing_else_when_off()
+    public void Grid_info_says_off_when_off()
     {
         Write(GridAsset(MoneyMode.Play), open: false);
+
+        // The link's port and fingerprint are still published on a Grid Asset Server (GridConfigWriterTests).
+        Assert.Equal("off", Robust().Get("GridInfoService", "gridgate_money"));
+    }
+
+    [Fact]
+    public void Grid_info_publishes_nothing_but_off_on_a_simple_public_grid_with_money_off()
+    {
+        Write(GridAsset(MoneyMode.Play) with { Plan = OwnerPlan.SimplePublic }, open: false);
 
         var r = Robust();
         Assert.Equal("off", r.Get("GridInfoService", "gridgate_money"));
         Assert.DoesNotContain(r.ActiveEntries(), e => e.Key is "gridgate_money_port" or "gridgate_money_fingerprint");
         Assert.False(File.Exists(Path.Combine(_paths.Security, MoneyCertificate.FileName)));
+    }
+
+    [Fact]
+    public async Task Link_runs_with_money_off_on_grid_asset()
+    {
+        // Money Off on a Grid Asset Server: the link runs for its Region Servers, on every address.
+        var (running, logs) = await StartHostAsync(GridAsset(MoneyMode.Off));
+        Assert.True(running);
+        Assert.Contains(logs, l => l.Contains("The grid link is listening on every address", StringComparison.Ordinal));
+
+        // A Local grid with money Off has no Region Servers: nothing starts.
+        (running, logs) = await StartHostAsync(GridAsset(MoneyMode.Off) with { Plan = OwnerPlan.Local });
+        Assert.False(running);
+        Assert.Empty(logs);
+
+        // Gloebit on a Grid Asset Server: the link runs, and money's own endpoints see Off.
+        (running, logs) = await StartHostAsync(GridAsset(MoneyMode.Gloebit));
+        Assert.True(running);
+        Assert.Contains(logs, l => l.Contains("The grid link is listening on every address", StringComparison.Ordinal));
+
+        // Play keeps today's words.
+        (running, logs) = await StartHostAsync(GridAsset(MoneyMode.Play));
+        Assert.True(running);
+        Assert.Contains(logs, l => l.Contains("The money service is listening on every address", StringComparison.Ordinal));
+    }
+
+    /// <summary>Starts and stops a money service host as Program.cs wires it, for <paramref name="s"/>: whether it ran, and what it logged.</summary>
+    private async Task<(bool Running, List<string> Logs)> StartHostAsync(LauncherSettings s)
+    {
+        var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        l.Start();
+        var port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+        l.Stop();
+        s = s with { MoneyPort = port };
+        var gate = new MoneyGate(() => s, MoneyGate.Open);
+        var logs = new List<string>();
+        using var loggers = LoggerFactory.Create(b => b.AddProvider(new ListLoggerProvider(logs)));
+        var status = new GridGate.Launcher.Money.MoneyStatus();
+        var open = MoneyConnections.Money(() => s);
+        var presence = new PresenceCheck(MoneyConnections.Robust(() => s));
+        var ledger = new MoneyLedger(open, () => s.Money, gate.ServiceMode, presence.IsLocalUserAsync, presence.IsKnownVisitorAsync, TimeProvider.System);
+        Directory.CreateDirectory(_paths.Security);
+        var host = new GridGate.Launcher.Money.MoneyServiceHost(ledger, presence, () => s, gate.ServiceMode, () => gate.LinkHere,
+            () => MoneyCertificate.LoadOrCreate(Path.Combine(_paths.Security, MoneyCertificate.FileName), TimeProvider.System),
+            new GridGate.Launcher.Money.MoneyAuthFailures(TimeProvider.System, loggers.CreateLogger<GridGate.Launcher.Money.MoneyAuthFailures>()),
+            loggers, status);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        var running = status.ServiceRunning;
+        if (running)
+        {
+            using var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync(System.Net.IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+        }
+        await host.StopAsync(CancellationToken.None);
+        lock (logs) return (running, logs.ToList());
+    }
+
+    private sealed class ListLoggerProvider(List<string> sink) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new ListLogger(sink);
+
+        public void Dispose() { }
+
+        private sealed class ListLogger(List<string> sink) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
+                Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                lock (sink) sink.Add(formatter(state, exception));
+            }
+        }
     }
 
     [Fact]

@@ -1785,8 +1785,9 @@ public sealed partial class GridController(
             await new MariaDbServer(mariaBin, paths, s).InitializeAsync(ct);
         await StartComponentAsync(_db!, ct);
         await new DatabaseProvisioner(s).EnsureAsync(ct);
-        // The money database, once money is approved and turned on (money design §7.1); nothing while it is Off.
-        // Only where the ledger runs: a Region Server's leftover money settings never make a money database (money plan 3).
+        // The money database, once money is approved and turned on (money design §7.1), and on a Grid Asset Server whatever
+        // its money mode, for the Region Server link (MoneyStartup decides from the plan). Never on a Region Server: its
+        // leftover money settings never make a money database (money plan 3).
         await MoneyStartup.TryPrepareAsync(s, change => UpdateSettings(change, writeConfig: false),
             MoneyPlace.ServiceHere(s, _money) ? MoneyPlace.GridMode(s, _money) : MoneyMode.Off,
             _log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct);

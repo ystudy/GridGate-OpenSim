@@ -10,9 +10,10 @@ public static class MoneyStartup
     public const int PasswordLength = 48;
 
     /// <summary>
-    /// When money is on: gives moneyuser a password the first time (saved through <paramref name="update"/>), creates the
-    /// money database and its user, and creates or updates its tables. When money is Off it does nothing and returns
-    /// <paramref name="s"/>.
+    /// When money is on, or on a Grid Asset Server whatever its money mode (the Region Server link keeps its pins there;
+    /// <see cref="MoneyPlace.LinkHere"/>): gives moneyuser a password the first time (saved through <paramref name="update"/>),
+    /// creates the money database and its user, and creates or updates its tables. Otherwise, with money Off, it does
+    /// nothing and returns <paramref name="s"/>.
     /// </summary>
     public static async Task<LauncherSettings> PrepareAsync(
         LauncherSettings s, Func<Func<LauncherSettings, LauncherSettings>, LauncherSettings> update, MoneyMode effective, CancellationToken ct)
@@ -26,7 +27,7 @@ public static class MoneyStartup
                     PairedServers = x.Money.PairedServers?.Select(p => HoldsRawMachineId(p) ? p with { MachineId = null } : p).ToList(),
                 },
             });
-        if (effective == MoneyMode.Off) return s;
+        if (effective == MoneyMode.Off && s.Plan != OwnerPlan.GridAsset) return s;
         if (s.Db.MoneyPassword == "")
             s = update(x => x.Db.MoneyPassword == "" ? x with { Db = x.Db with { MoneyPassword = Secrets.NewPassword(PasswordLength) } } : x);
         await new DatabaseProvisioner(s).EnsureAsync(ct);

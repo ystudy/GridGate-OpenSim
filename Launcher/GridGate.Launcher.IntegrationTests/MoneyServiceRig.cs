@@ -125,7 +125,7 @@ internal sealed class MoneyServiceRig : IAsyncDisposable
         Verification = new RegionVerification(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), pins, VerifyClock);
         Locations = new MoneyLocations(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), Verification, presence, LocationClock);
         var status = new MoneyStatus();
-        _host = new MoneyServiceHost(Ledger, presence, () => Settings, () => Mode, () => cert,
+        _host = new MoneyServiceHost(Ledger, presence, () => Settings, () => Mode, () => true, () => cert,
             Failures, loggers, status, Pairing, change => Settings = change(Settings), pins, Verification, Locations, Alerts);
         await _host.StartAsync(Ct);
         // A free port can be taken by another test before the service binds it, and the host only logs a failed start:

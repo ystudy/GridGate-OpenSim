@@ -275,8 +275,8 @@ internal static class MoneyApi
         {
             var b = await Read<PairBody>(http, ct);
             var (host, nonce, proof) = ((b.Host ?? "").Trim(), b.Nonce ?? "", b.Proof ?? "");
-            // Money still on (it may have been turned off since the service started), on a Grid Asset Server.
-            if (c.Pairing is { } pairing && c.Update is { } update && c.Mode?.Invoke() is MoneyMode.Play or MoneyMode.Real
+            // On a Grid Asset Server, whatever its money mode: one pairing serves money and search (search plan 2).
+            if (c.Pairing is { } pairing && c.Update is { } update
                 && c.Settings().Plan == OwnerPlan.GridAsset && c.Fingerprint.Length > 0
                 && host.Length is > 0 and <= 255 && SettingsValidator.HostnameError(host) is null && IsNonce(nonce) && proof.Length == 64
                 && b.FirstPort is { } firstPort and >= 1 and <= 65535 && (b.MachineId ?? "").Length <= 64)

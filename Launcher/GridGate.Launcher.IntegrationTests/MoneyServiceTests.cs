@@ -83,7 +83,7 @@ public sealed class MoneyServiceTests(MoneyMariaDb maria) : IClassFixture<MoneyM
         var verification = new RegionVerification(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings),
             new RegionPins(MoneyConnections.Money(() => dbSettings), new RegionHosts(MoneyConnections.Robust(() => dbSettings)), time), time);
         var locations = new MoneyLocations(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), verification, presence, time);
-        _host = new MoneyServiceHost(ledger, presence, () => settings, () => _mode, certificate ?? (() => cert), new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, _status,
+        _host = new MoneyServiceHost(ledger, presence, () => settings, () => _mode, () => MoneyPlace.LinkHere(settings, MoneyGate.Open), certificate ?? (() => cert), new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, _status,
             verification: verification, locations: locations);
         await _host.StartAsync(Ct);
         _http = new HttpClient(new SocketsHttpHandler
@@ -697,6 +697,22 @@ public sealed class MoneyServiceTests(MoneyMariaDb maria) : IClassFixture<MoneyM
 
         using var tcp = new TcpClient();
         await Assert.ThrowsAnyAsync<SocketException>(async () => await tcp.ConnectAsync(IPAddress.Loopback, _port, Ct));
+    }
+
+    [Theory]
+    [InlineData(MoneyMode.Off)]
+    [InlineData(MoneyMode.Gloebit)]
+    public async Task Payment_with_money_off_answers_off(MoneyMode mode)
+    {
+        // A Grid Asset Server runs the link for its Region Servers whatever its money mode; money itself stays off.
+        await StartAsync(mode, plan: OwnerPlan.GridAsset);
+        Assert.True(_status.ServiceRunning);
+
+        var (status, answer, _) = await Post("transfer", new { txnId = Guid.NewGuid(), type = "pay_avatar", from = WhoA(), to = new { agentId = B, home = "" }, amount = 10, regionId = Here });
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("unavailable", (string?)answer!["code"]);
+        Assert.True((bool?)(await Post("health", new { }))!.Body!["ok"]);
     }
 
     [Fact]

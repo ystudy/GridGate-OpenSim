@@ -105,13 +105,17 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
         // The economy helper, in every mode: with money Off it still tells Firestorm free land costs nothing (money design §8.4).
         if (moneyHere) robust.Set("GridInfoService", "economy", WebsiteAddress.Economy(s));
         // What a Region Server's regions need to follow this grid's money and to pair with it (money plan 3). No secret.
+        // The link's port and fingerprint wherever it runs: with money on, and on a Grid Asset Server whatever its money
+        // mode (search plan 2).
         if (moneyHere)
         {
             robust.Set("GridInfoService", GridInfoKeys.Money, MoneyPlace.GridMode(s, gate).ToString().ToLowerInvariant());
-            if (money is { Fingerprint: not null })
+            var linkFingerprint = money is { Fingerprint: not null } ? money.Fingerprint
+                : MoneyPlace.LinkHere(s, gate) ? LinkFingerprint() : null;
+            if (linkFingerprint is not null)
             {
                 robust.Set("GridInfoService", GridInfoKeys.MoneyPort, s.MoneyPort.ToString(CultureInfo.InvariantCulture));
-                robust.Set("GridInfoService", GridInfoKeys.MoneyFingerprint, money.Fingerprint);
+                robust.Set("GridInfoService", GridInfoKeys.MoneyFingerprint, linkFingerprint);
             }
         }
         // Re-checked here as well as on the Money page: a hand-edited settings file must not break Robust's INI line.
@@ -181,10 +185,14 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
         }
     }
 
-    private MoneyIni MoneyFor(LauncherSettings s)
+    private MoneyIni MoneyFor(LauncherSettings s) =>
+        new($"https://127.0.0.1:{s.MoneyPort}/money/v1/", LinkFingerprint(), WebsiteAddress.Economy(s));
+
+    /// <summary>The fingerprint of the link's certificate (money's), made the first time it is needed.</summary>
+    private string LinkFingerprint()
     {
         using var cert = MoneyCertificate.LoadOrCreate(Path.Combine(paths.Security, MoneyCertificate.FileName), TimeProvider.System);
-        return new MoneyIni($"https://127.0.0.1:{s.MoneyPort}/money/v1/", MoneyCertificate.Fingerprint(cert), WebsiteAddress.Economy(s));
+        return MoneyCertificate.Fingerprint(cert);
     }
 
     /// <summary>The file Gloebit's module merges from its config directory (money plan 4).</summary>

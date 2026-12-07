@@ -28,4 +28,12 @@ public static class MoneyPlace
     /// <summary>Whether GridGate's own ledger and money service run on this computer: Play or Real coins, where Robust runs.</summary>
     public static bool ServiceHere(LauncherSettings s, Func<MoneySettings, MoneyMode> gate) =>
         PlanCatalog.RunsRobust(s) && GridMode(s, gate) is MoneyMode.Play or MoneyMode.Real;
+
+    /// <summary>
+    /// Whether the Region Server link runs on this computer: money's HTTPS host, its database and pairing (search plan 2).
+    /// Where the money service runs, and on every Grid Asset Server whatever its money mode, because its Region Servers
+    /// pair and send search data over it.
+    /// </summary>
+    public static bool LinkHere(LauncherSettings s, Func<MoneySettings, MoneyMode> gate) =>
+        ServiceHere(s, gate) || s.Plan == OwnerPlan.GridAsset;
 }

@@ -51,7 +51,7 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
         _fingerprint = MoneyCertificate.Fingerprint(cert);
         _pairing = new MoneyPairing(TimeProvider.System);
         _pins = new RegionPins(MoneyConnections.Money(() => dbSettings), new RegionHosts(MoneyConnections.Robust(() => dbSettings)), TimeProvider.System);
-        _host = new MoneyServiceHost(ledger, presence, () => _grid, () => MoneyMode.Play, () => cert,
+        _host = new MoneyServiceHost(ledger, presence, () => _grid, () => MoneyMode.Play, () => true, () => cert,
             new MoneyAuthFailures(TimeProvider.System, NullLogger<MoneyAuthFailures>.Instance), NullLoggerFactory.Instance, new MoneyStatus(), _pairing,
             change => _grid = change(_grid), _pins);
         await _host.StartAsync(Ct);
