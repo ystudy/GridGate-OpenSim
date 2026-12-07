@@ -7,7 +7,7 @@ using GridGate.Launcher.Economy;
 namespace GridGate.Launcher.Search;
 
 /// <summary>
-/// <c>POST /search/v1/query</c>: the region's OpenSimSearch module asks for places, land and classifieds as XML-RPC and gets the
+/// <c>POST /search/v1/query</c>: the region's OpenSimSearch module asks for places, land, classifieds and events as XML-RPC and gets the
 /// answers from the in-memory index (search design §6.4). Open to everyone, like the module's old web service, but limited per
 /// address. Odd input never faults: a bad number counts as 0 and the answer is simply empty.
 /// </summary>
@@ -76,8 +76,17 @@ public static class SearchQueryApi
                     ("creation_date", h.CreationDate), ("expiration_date", h.ExpirationDate), ("priceforlisting", h.PriceForListing),
                 ]),
             "classifieds_info_query" => ClassifiedInfo(index, Text(p, "classifiedID")),
-            // Popular places come later, and events with plan 3; the module copes with an empty answer.
-            "dir_popular_query" or "dir_events_query" or "event_info_query" => Rows<int>([], _ => []),
+            "dir_events_query" => Rows(index.Events(Text(p, "text"), Flags(p, "flags"), time.GetUtcNow().ToUnixTimeSeconds(), Start(p)),
+                h =>
+                [
+                    ("owner_id", h.PosterId.ToString()), ("name", h.Name), ("event_id", checked((int)h.Id)),
+                    ("date", GridTime.ViewerDate(h.StartUtc)), ("unix_time", h.StartUtc), ("event_flags", h.Flags),
+                    // The map's event markers split this on commas (the places answers use slashes), whole metres.
+                    ("landing_point", $"{Whole(h.GlobalX)},{Whole(h.GlobalY)},{Whole(h.GlobalZ)}"),
+                ]),
+            "event_info_query" => EventInfo(index, Text(p, "eventID"), time.GetUtcNow().ToUnixTimeSeconds()),
+            // Popular places come later; the module copes with an empty answer.
+            "dir_popular_query" => Rows<int>([], _ => []),
             _ => null,
         };
 
@@ -118,6 +127,26 @@ public static class SearchQueryApi
             },
         ];
     }
+
+    private static List<IEnumerable<(string, object)>> EventInfo(SearchIndex index, string id, long now)
+    {
+        if (!uint.TryParse(id.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var number) || index.Event(number, now) is not { } e) return [];
+        var r = e.Row;
+        return
+        [
+            new (string, object)[]
+            {
+                ("event_id", checked((int)r.Id)), ("creator", r.PosterId.ToString()), ("name", r.Title), ("category", e.CategoryName),
+                ("description", r.Description), ("date", GridTime.ViewerDate(r.StartUtc)), ("dateUTC", r.StartUtc), ("duration", r.Minutes),
+                // No cover charge in the first release.
+                ("covercharge", 0), ("coveramount", 0), ("simname", e.RegionName),
+                ("globalposition", $"<{Coord(e.GlobalX)}, {Coord(e.GlobalY)}, {Coord(e.GlobalZ)}>"), ("eventflags", e.Flags),
+            },
+        ];
+    }
+
+    /// <summary>Metres cut to a whole number: the viewer reads the marker's point as unsigned integers.</summary>
+    private static long Whole(float v) => (long)Math.Max(0, Math.Truncate(v));
 
     private static string Coord(float v) => v.ToString("0.######", CultureInfo.InvariantCulture);
 

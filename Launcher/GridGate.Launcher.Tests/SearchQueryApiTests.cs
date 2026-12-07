@@ -61,8 +61,18 @@ public sealed class SearchQueryApiTests
             new ClassifiedEntry(AdId, Guid.Parse("50000000-0000-0000-0000-000000000005"), 1700000000, 1800000000, 3, "Fresh Bread",
                 "Baked daily", PubId, 1, Guid.Parse("60000000-0000-0000-0000-000000000006"), "One", "<256012, 256034, 22>", "The Pub", 4, 50),
         ]);
+        index.ReplaceEvents(
+        [
+            new EventRow(7, EventPoster, "Barn <Dance>", "Fiddles & reels", "Club", 23, EventStart(f), 90, Region, PubId, "The Pub",
+                12.7f, 20.2f, 30.9f, 0, false, null, null),
+        ]);
         return f;
     }
+
+    /// <summary>The test event starts an hour after the test clock's now.</summary>
+    private static long EventStart(LauncherFactory f) => f.Time.GetUtcNow().ToUnixTimeSeconds() + 3600;
+
+    private static readonly Guid EventPoster = Guid.Parse("70000000-0000-0000-0000-000000000007");
 
     private static string Call(string method, params (string Name, string Value)[] members)
     {
@@ -192,9 +202,7 @@ public sealed class SearchQueryApiTests
 
     [Theory]
     [InlineData("dir_popular_query")]
-    [InlineData("dir_events_query")]
-    [InlineData("event_info_query")]
-    public async Task Popular_and_events_answer_empty(string method)
+    public async Task Popular_answers_empty(string method)
     {
         await using var f = Rig(Remote);
 
@@ -205,6 +213,105 @@ public sealed class SearchQueryApiTests
         Is(s, "success", "boolean", "1");
         Is(s, "errorMessage", "string", "");
         Assert.Empty(Rows(s));
+    }
+
+    [Fact]
+    public async Task Events_list_has_the_fields_the_module_reads()
+    {
+        await using var f = Rig(Remote);
+
+        var (r, xml) = await Post(f.CreateClient(), Call("dir_events_query", ("text", "u|0|"), ("flags", Maturity.ToString()), ("query_start", "0")));
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var s = Answer(xml);
+        Is(s, "success", "boolean", "1");
+        var row = Assert.Single(Rows(s));
+        Is(row, "owner_id", "string", EventPoster.ToString());
+        Is(row, "name", "string", "Barn <Dance>");
+        Is(row, "event_id", "int", "7");
+        Is(row, "date", "string", GridTime.ViewerDate(EventStart(f)));
+        Is(row, "unix_time", "int", EventStart(f).ToString());
+        Is(row, "event_flags", "int", "0");
+        Is(row, "landing_point", "string", "12,20,30");
+    }
+
+    [Fact]
+    public async Task Event_markers_get_a_comma_landing_point()
+    {
+        await using var f = Rig(Remote);
+
+        var (_, xml) = await Post(f.CreateClient(), Call("dir_events_query", ("text", "u|0"), ("flags", (0x1000000u | 163840u).ToString()), ("query_start", "0")));
+
+        var row = Assert.Single(Rows(Answer(xml)));
+        var point = Assert.Single(row.Elements("member"), m => m.Element("name")!.Value == "landing_point").Element("value")!.Value;
+        Assert.Equal(3, point.Split(',').Length);
+        Assert.All(point.Split(','), part => Assert.True(uint.TryParse(part, out _)));
+    }
+
+    [Fact]
+    public async Task Event_info_row()
+    {
+        await using var f = Rig(Remote);
+
+        var (_, xml) = await Post(f.CreateClient(), Call("event_info_query", ("eventID", "7")));
+
+        var s = Answer(xml);
+        Is(s, "success", "boolean", "1");
+        var row = Assert.Single(Rows(s));
+        Is(row, "event_id", "int", "7");
+        Is(row, "creator", "string", EventPoster.ToString());
+        Is(row, "name", "string", "Barn <Dance>");
+        Is(row, "category", "string", "Nightlife/Entertainment");
+        Is(row, "description", "string", "Fiddles & reels");
+        Is(row, "date", "string", GridTime.ViewerDate(EventStart(f)));
+        Is(row, "dateUTC", "int", EventStart(f).ToString());
+        Is(row, "duration", "int", "90");
+        Is(row, "covercharge", "int", "0");
+        Is(row, "coveramount", "int", "0");
+        Is(row, "simname", "string", "One");
+        Is(row, "globalposition", "string", "<12.7, 20.2, 30.9>");
+        Is(row, "eventflags", "int", "0");
+    }
+
+    [Theory]
+    [InlineData("8")]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData("-1")]
+    public async Task Unknown_event_is_empty(string id)
+    {
+        await using var f = Rig(Remote);
+
+        var (_, xml) = await Post(f.CreateClient(), Call("event_info_query", ("eventID", id)));
+
+        Is(Answer(xml), "success", "boolean", "1");
+        Assert.Empty(Rows(Answer(xml)));
+    }
+
+    [Fact]
+    public async Task Ended_event_is_empty()
+    {
+        await using var f = Rig(Remote);
+        f.Time.Advance(TimeSpan.FromHours(3));
+
+        var (_, xml) = await Post(f.CreateClient(), Call("event_info_query", ("eventID", "7")));
+
+        Assert.Empty(Rows(Answer(xml)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("x|y")]
+    [InlineData("|||")]
+    public async Task Odd_event_text_answers_empty_not_a_fault(string text)
+    {
+        await using var f = Rig(Remote);
+
+        var (r, xml) = await Post(f.CreateClient(), Call("dir_events_query", ("text", text), ("flags", "x"), ("query_start", "q")));
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Is(Answer(xml), "success", "boolean", "1");
+        _ = Rows(Answer(xml));
     }
 
     [Fact]
