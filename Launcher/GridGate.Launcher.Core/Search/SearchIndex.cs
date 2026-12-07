@@ -1,3 +1,4 @@
+using GridGate.Launcher.Core.Grid;
 using GridGate.Search.Wire;
 
 namespace GridGate.Launcher.Core.Search;
@@ -19,6 +20,12 @@ public sealed record LandHit(Guid ParcelId, Guid RegionId, string Name, bool For
 
 public sealed record ClassifiedHit(Guid Id, string Name, int Flags, int CreationDate, int ExpirationDate, int PriceForListing);
 
+/// <summary>An event in a search list; <see cref="Flags"/> is 0 General, 1 Mature, 2 Adult, and the global position is in metres on the grid.</summary>
+public sealed record EventHit(uint Id, Guid PosterId, string Name, long StartUtc, int Flags, float GlobalX, float GlobalY, float GlobalZ);
+
+/// <summary>An event's full details for its page in the viewer; <see cref="CategoryName"/> is the viewer category's English name.</summary>
+public sealed record EventInfo(EventRow Row, string RegionName, int Flags, string CategoryName, float GlobalX, float GlobalY, float GlobalZ);
+
 /// <summary>
 /// Every region's places, land for sale and objects, and the grid's classifieds, held in memory for the viewer's search.
 /// Writers build a new immutable snapshot under a lock and swap it in; queries read the current snapshot and never lock.
@@ -38,17 +45,25 @@ public sealed class SearchIndex
     private sealed record ObjectEntry(ObjectFeed Feed, string Name, string[] NameWords, string[] DescWords);
 
     /// <summary>One region's copy: its places and land already cut to what search may list, and all its objects.</summary>
-    private sealed record RegionData(PlaceEntry[] Places, LandEntry[] Land, ObjectEntry[] Objects);
+    private sealed record RegionData(PlaceEntry[] Places, LandEntry[] Land, ObjectEntry[] Objects, string Name, int Maturity);
 
     private sealed record ClassifiedData(ClassifiedEntry Entry, ClassifiedHit Hit, string Name, string[] NameWords, string[] DescWords);
 
+    private sealed record EventEntry(EventHit Hit, EventInfo Info, int Rating, string Name, string[] NameWords, string[] DescWords);
+
+    /// <summary>A region's name and map corner (in map squares) as Robust's map has them.</summary>
+    private sealed record Corner(string Name, int X, int Y);
+
     private sealed record Snapshot(PlaceEntry[] Places, LandEntry[] Land, ClassifiedData[] Classifieds,
-        IReadOnlyDictionary<Guid, ClassifiedEntry> ClassifiedsById);
+        IReadOnlyDictionary<Guid, ClassifiedEntry> ClassifiedsById, EventEntry[] Events, IReadOnlyDictionary<uint, EventEntry> EventsById);
 
     private readonly object _gate = new();
     private readonly Dictionary<Guid, RegionData> _regions = [];
     private HashSet<Guid> _online = [];
-    private volatile Snapshot _snapshot = new([], [], [], new Dictionary<Guid, ClassifiedEntry>());
+    private Dictionary<Guid, Corner> _corners = [];
+    private IReadOnlyList<EventRow> _eventRows = [];
+    private IReadOnlyList<EventKind> _kinds = SearchSettings.DefaultKinds;
+    private volatile Snapshot _snapshot = new([], [], [], new Dictionary<Guid, ClassifiedEntry>(), [], new Dictionary<uint, EventEntry>());
 
     /// <summary>A region's new copy replaces its old one completely.</summary>
     public void ReplaceRegion(Guid regionId, RegionFeed feed)
@@ -90,6 +105,40 @@ public sealed class SearchIndex
         lock (_gate)
         {
             _online = [.. online];
+            RebuildRegions();
+        }
+    }
+
+    /// <summary>
+    /// The same, and each region's name and map corner too (the corner places its events on the grid). A region that Robust's map
+    /// no longer lists loses its corner.
+    /// </summary>
+    public void SetOnline(IReadOnlyCollection<GridRegion> online)
+    {
+        lock (_gate)
+        {
+            _online = [.. online.Select(r => r.Id)];
+            _corners = online.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => new Corner(g.First().Name, g.First().X, g.First().Y));
+            RebuildRegions();
+        }
+    }
+
+    /// <summary>Whether the region is on Robust's map right now.</summary>
+    public bool IsOnline(Guid regionId)
+    {
+        lock (_gate) return _online.Contains(regionId);
+    }
+
+    /// <summary>
+    /// The events that have not ended and were not cancelled or taken down. <paramref name="kinds"/> gives each event's viewer
+    /// category its name (the default kinds when null).
+    /// </summary>
+    public void ReplaceEvents(IReadOnlyList<EventRow> current, IReadOnlyList<EventKind>? kinds = null)
+    {
+        lock (_gate)
+        {
+            _eventRows = current;
+            _kinds = kinds ?? SearchSettings.DefaultKinds;
             RebuildRegions();
         }
     }
@@ -189,6 +238,37 @@ public sealed class SearchIndex
         return hits.Skip(start).ToList();
     }
 
+    /// <summary>
+    /// Events matching the viewer's <c>"day|category|words"</c> text, soonest first. The day is <c>u</c> (in progress or still to
+    /// come) or a number of grid days from today; a category of 0 is any; the words match title or description.
+    /// </summary>
+    public IReadOnlyList<EventHit> Events(string query, uint flags, long nowUnix, int start)
+    {
+        start = Math.Max(0, start);
+        var parts = (query ?? "").Split('|', 3);
+        long from = long.MinValue, to = long.MaxValue;
+        if (parts[0].Trim() is var day && day.Length > 0 && int.TryParse(day, out var offset))
+            (from, to) = GridTime.Day(DateTimeOffset.FromUnixTimeSeconds(nowUnix), offset);
+        var category = parts.Length > 1 && int.TryParse(parts[1], out var c) ? c : 0;
+        var (q, qWords) = Query(parts.Length > 2 ? parts[2] : "");
+        var hits = new List<EventHit>();
+        foreach (var e in _snapshot.Events)
+        {
+            if (e.Info.Row.EndUtc <= nowUnix) continue;
+            if (e.Hit.StartUtc >= to || e.Info.Row.EndUtc <= from) continue;
+            if (category > 0 && e.Info.Row.Category != category) continue;
+            if (!DirFlags.Allows(flags, e.Rating)) continue;
+            if (SearchText.Rank(q, qWords, e.Name, e.NameWords, e.DescWords) is null) continue;
+            hits.Add(e.Hit);
+            if (hits.Count >= start + PageRows) break;
+        }
+        return hits.Skip(start).ToList();
+    }
+
+    /// <summary>One event's details, or null when it is not listed, has ended, or its region is offline.</summary>
+    public EventInfo? Event(uint id, long nowUnix) =>
+        _snapshot.EventsById.TryGetValue(id, out var e) && e.Info.Row.EndUtc > nowUnix ? e.Info : null;
+
     public ClassifiedEntry? Classified(Guid id) => _snapshot.ClassifiedsById.GetValueOrDefault(id);
 
     private static (string Folded, string[] Words) Query(string? text)
@@ -235,7 +315,7 @@ public sealed class SearchIndex
                 return new ObjectEntry(o, name, SearchText.Words(name), SearchText.Words(SearchText.Fold(o.Description)));
             })
             .ToArray();
-        return new RegionData([.. places], [.. land], objects);
+        return new RegionData([.. places], [.. land], objects, feed.Name, feed.Maturity);
     }
 
     /// <summary>Called under the lock: the online regions' places (in name order) and land go into a new snapshot.</summary>
@@ -250,6 +330,29 @@ public sealed class SearchIndex
             land.AddRange(data.Land);
         }
         places.Sort((a, b) => ByName(a.Name, a.Hit.Name, a.Hit.ParcelId, a.Hit.RegionId, b.Name, b.Hit.Name, b.Hit.ParcelId, b.Hit.RegionId));
-        _snapshot = _snapshot with { Places = [.. places], Land = [.. land] };
+        var (events, eventsById) = BuildEvents();
+        _snapshot = _snapshot with { Places = [.. places], Land = [.. land], Events = events, EventsById = eventsById };
+    }
+
+    /// <summary>Called under the lock: the listed events of online regions that have a stored copy, in list order.</summary>
+    private (EventEntry[], Dictionary<uint, EventEntry>) BuildEvents()
+    {
+        var list = new List<EventEntry>();
+        foreach (var e in _eventRows.OrderBy(e => e.StartUtc).ThenBy(e => e.PostedAt).ThenBy(e => e.Id))
+        {
+            if (!e.Listed || !_online.Contains(e.RegionId) || !_regions.TryGetValue(e.RegionId, out var region)) continue;
+            var corner = _corners.GetValueOrDefault(e.RegionId);
+            var rating = Math.Min(2, Math.Max(0, region.Maturity));
+            var gx = (corner?.X ?? 0) * 256f + e.X;
+            var gy = (corner?.Y ?? 0) * 256f + e.Y;
+            var categoryName = _kinds.FirstOrDefault(k => k.Category == e.Category)?.CategoryName ?? "Miscellaneous";
+            var name = SearchText.Fold(e.Title);
+            list.Add(new EventEntry(new EventHit(e.Id, e.PosterId, e.Title, e.StartUtc, rating, gx, gy, e.Z),
+                new EventInfo(e, corner?.Name ?? region.Name, rating, categoryName, gx, gy, e.Z), rating,
+                name, SearchText.Words(name), SearchText.Words(SearchText.Fold(e.Description))));
+        }
+        var byId = new Dictionary<uint, EventEntry>();
+        foreach (var e in list) byId[e.Info.Row.Id] = e;
+        return ([.. list], byId);
     }
 }

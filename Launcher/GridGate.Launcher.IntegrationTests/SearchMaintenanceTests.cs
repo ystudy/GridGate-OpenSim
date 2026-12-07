@@ -27,7 +27,8 @@ public sealed class SearchMaintenanceTests(MoneyMariaDb maria) : IClassFixture<M
             Task.FromResult(Available ? new GridRegionList([.. Rows], true) : GridRegionList.Unavailable);
     }
 
-    private sealed record Rig(SearchStore Store, SearchIndex Index, FakeRegions Regions, SearchMaintenance Service, MoneyTestDatabase Db);
+    private sealed record Rig(SearchStore Store, SearchIndex Index, FakeRegions Regions, SearchMaintenance Service, MoneyTestDatabase Db,
+        EventStore Events);
 
     private async Task<Rig> StartAsync()
     {
@@ -37,9 +38,10 @@ public sealed class SearchMaintenanceTests(MoneyMariaDb maria) : IClassFixture<M
         var store = new SearchStore(() => db.Settings, _clock);
         var index = new SearchIndex();
         var regions = new FakeRegions();
+        var events = new EventStore(() => db.Settings, _clock);
         var service = new SearchMaintenance(store, index, regions, new ClassifiedsReader(() => db.Settings, _clock), _clock,
-            NullLogger<SearchMaintenance>.Instance);
-        return new Rig(store, index, regions, service, db);
+            NullLogger<SearchMaintenance>.Instance, null, new EventReloads(events, index, _clock), events);
+        return new Rig(store, index, regions, service, db, events);
     }
 
     /// <summary>A store whose LoadAllAsync reads the stored copies, then waits for the test before returning them.</summary>
@@ -202,5 +204,60 @@ public sealed class SearchMaintenanceTests(MoneyMariaDb maria) : IClassFixture<M
         r.Regions.Rows.Add(Row(A));
         await service.OnceAsync(Ct);
         Assert.Equal(["New"], Names(r.Index));
+    }
+
+    private EventRow EventAt(Guid region, long start, int minutes) =>
+        new(0, A, "Dance night", "", "Club", 23, start, minutes, region, Guid.NewGuid(), "Ballroom", 10f, 20f, 30f, 0, false, null, null);
+
+    [Fact]
+    public async Task Tick_reloads_events()
+    {
+        var r = await StartAsync();
+        var now = _clock.GetUtcNow().ToUnixTimeSeconds();
+        await r.Store.SaveRegionAsync("k", Region(A, "Alpha"), "c", Ct);
+        await r.Service.RestoreAsync(Ct);
+        r.Regions.Rows.Add(new GridRegion(A, "Alpha", 1000, 1001));
+        var id = await r.Events.AddAsync(EventAt(A, now + 3600, 60), Ct);
+
+        Assert.Empty(r.Index.Events("u||", All, now, 0));
+        await r.Service.OnceAsync(Ct);
+
+        var hit = Assert.Single(r.Index.Events("u||", All, now, 0));
+        Assert.Equal(id, hit.Id);
+        Assert.Equal(1000 * 256 + 10f, hit.GlobalX);
+        Assert.Equal("Nightlife/Entertainment", r.Index.Event(id, now)!.CategoryName);
+    }
+
+    [Fact]
+    public async Task Old_events_are_purged()
+    {
+        var r = await StartAsync();
+        var now = _clock.GetUtcNow().ToUnixTimeSeconds();
+        var old = await r.Events.AddAsync(EventAt(A, now - 31 * 86400, 60), Ct);
+        var recent = await r.Events.AddAsync(EventAt(A, now - 10 * 86400, 60), Ct);
+
+        await r.Service.OnceAsync(Ct);
+
+        Assert.Null(await r.Events.GetAsync(old, Ct));
+        Assert.NotNull(await r.Events.GetAsync(recent, Ct));
+    }
+
+    [Fact]
+    public async Task Failed_event_reload_keeps_the_events_and_the_tick_goes_on()
+    {
+        var r = await StartAsync();
+        var now = _clock.GetUtcNow().ToUnixTimeSeconds();
+        await r.Store.SaveRegionAsync("k", Region(A, "Alpha"), "c", Ct);
+        await r.Service.RestoreAsync(Ct);
+        r.Regions.Rows.Add(Row(A));
+        await r.Events.AddAsync(EventAt(A, now + 3600, 60), Ct);
+        await r.Service.OnceAsync(Ct);
+
+        var down = new EventStore(() => r.Db.Settings with { MariaDbPort = MoneyMariaDb.FreePort() }, _clock);
+        var blind = new SearchMaintenance(r.Store, r.Index, r.Regions, new ClassifiedsReader(() => r.Db.Settings, _clock), _clock,
+            NullLogger<SearchMaintenance>.Instance, null, new EventReloads(down, r.Index, _clock), down);
+        await blind.OnceAsync(Ct);
+
+        Assert.Single(r.Index.Events("u||", All, now, 0));
     }
 }

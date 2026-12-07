@@ -9,13 +9,22 @@ namespace GridGate.Launcher.Search;
 /// The search index's upkeep (search design §6.5). At start it loads the regions' stored copies into the index, before any
 /// region has sent. Every <see cref="Period"/> it asks Robust which regions are on the map: a region without a row is hidden
 /// from answers (still stored), and one offline for <see cref="DropAfter"/> is deleted. It also refreshes the classifieds from
-/// Robust's database. When Robust's database can't be read, that step is skipped and the index keeps what it has.
+/// Robust's database, and the events from the search database (<see cref="EventReloads"/>), and once an hour deletes events that
+/// ended more than <see cref="KeepEvents"/> ago. When Robust's database can't be read, that step is skipped and the index keeps what it has.
 /// </summary>
 public sealed class SearchMaintenance(ISearchStore store, SearchIndex index, IGridRegions regions, ClassifiedsReader classifieds,
-    TimeProvider time, ILogger<SearchMaintenance> log, Func<LauncherSettings>? settings = null) : BackgroundService
+    TimeProvider time, ILogger<SearchMaintenance> log, Func<LauncherSettings>? settings = null, EventReloads? events = null,
+    IEventStore? eventStore = null) : BackgroundService
 {
     public static readonly TimeSpan Period = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan DropAfter = TimeSpan.FromDays(30);
+
+    /// <summary>How long an ended event stays in its poster's list before the row is deleted.</summary>
+    public static readonly TimeSpan KeepEvents = TimeSpan.FromDays(30);
+
+    private static readonly TimeSpan PurgeEvery = TimeSpan.FromHours(1);
+
+    private DateTimeOffset _lastPurge = DateTimeOffset.MinValue;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -67,13 +76,36 @@ public sealed class SearchMaintenance(ISearchStore store, SearchIndex index, IGr
         if (list.Available)
         {
             // Hypergrid links are other grids' regions, not ours.
-            var online = list.Regions.Where(r => !r.IsLink).Select(r => r.Id).ToHashSet();
-            index.SetOnline(online);
+            var ours = list.Regions.Where(r => !r.IsLink).ToList();
+            var online = ours.Select(r => r.Id).ToHashSet();
+            index.SetOnline(ours);
             await store.MarkOnlineAsync(online, ct);
             foreach (var gone in await store.DropRegionsOfflineSinceAsync(time.GetUtcNow().Add(-DropAfter).ToUnixTimeSeconds(), ct))
                 index.RemoveRegion(gone);
         }
 
         if (await classifieds.ReadAsync(ct) is { } all) index.ReplaceClassifieds(all);
+
+        await EventsAsync(ct);
+    }
+
+    // A failed step is logged and the index keeps the events it has, as for the classifieds.
+    private async Task EventsAsync(CancellationToken ct)
+    {
+        if (events is null) return;
+        try
+        {
+            var now = time.GetUtcNow();
+            if (eventStore is not null && now - _lastPurge >= PurgeEvery)
+            {
+                await eventStore.PurgeEndedBeforeAsync(now.Add(-KeepEvents).ToUnixTimeSeconds(), ct);
+                _lastPurge = now;
+            }
+            await events.ReloadAsync(ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning("The events could not be refreshed; the index keeps the ones it has: {Message}", e.Message);
+        }
     }
 }
