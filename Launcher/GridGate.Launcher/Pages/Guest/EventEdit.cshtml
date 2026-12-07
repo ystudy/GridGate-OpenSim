@@ -1,0 +1,86 @@
+@page "/guest/events/edit/{id:int?}"
+@model GridGate.Launcher.Pages.Guest.EventEditModel
+@{
+    var editing = Model.EditingId is not null;
+    ViewData["Title"] = editing ? T["Events.EditTitle"].Value : T["Events.NewTitle"].Value;
+    ViewData["AvatarTab"] = "events";
+}
+<h1>@ViewData["Title"]</h1>
+@if (Model.Error is not null)
+{
+    <div id="event-error" class="error-box error alert alert-danger" role="alert">@Model.Error</div>
+}
+@if (Model.GroupsDown)
+{
+    <div id="event-groups-down" class="alert alert-warning" role="alert">@T["Events.GroupsDown"]</div>
+}
+@if (Model.Places.Count == 0)
+{
+    <p id="event-no-land">@T["Events.NoLand"]</p>
+}
+else
+{
+    <p class="text-body-secondary">@T["Events.GridTimeNote"]</p>
+    <form method="post" action="@(editing ? "/guest/events/edit/" + Model.EditingId : "/guest/events/edit")" asp-antiforgery="true">
+        <div class="mb-3">
+            <label class="form-label" for="event-title">@T["Events.FieldTitle"]</label>
+            <input class="form-control" id="event-title" type="text" name="Title" maxlength="@GridGate.Launcher.Core.Search.EventText.TitleMax" value="@Model.Title" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="event-description">@T["Events.FieldDescription"]</label>
+            <textarea class="form-control" id="event-description" name="Description" rows="5" maxlength="@GridGate.Launcher.Core.Search.EventText.DescriptionMax">@Model.Description</textarea>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="event-kind">@T["Events.FieldKind"]</label>
+            <select class="form-select" id="event-kind" name="Kind">
+                @foreach (var kind in Model.Kinds)
+                {
+                    <option value="@kind.Name" selected="@(kind.Name == Model.Kind)">@kind.Name</option>
+                }
+            </select>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label class="form-label" for="event-date">@T["Events.FieldDate"]</label>
+                <input class="form-control" id="event-date" type="date" name="Date" value="@Model.Date" required>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label class="form-label" for="event-time">@T["Events.FieldStart"]</label>
+                <select class="form-select" id="event-time" name="Time">
+                    @foreach (var step in GridGate.Launcher.Pages.Guest.EventEditModel.TimeSteps)
+                    {
+                        <option value="@step" selected="@(step == Model.Time)">@step</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-6 col-sm-3 mb-3">
+                <label class="form-label" for="event-hours">@T["Events.FieldHours"]</label>
+                <input class="form-control" id="event-hours" type="number" name="Hours" min="0" max="168" value="@Model.Hours" required>
+            </div>
+            <div class="col-6 col-sm-3 mb-3">
+                <label class="form-label" for="event-minutes">@T["Events.FieldMinutes"]</label>
+                <input class="form-control" id="event-minutes" type="number" name="Minutes" min="0" max="59" value="@Model.Minutes" required>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="event-place">@T["Events.FieldPlace"]</label>
+            <select class="form-select" id="event-place" name="ParcelId">
+                @if (Model.ParcelId is not { } chosen || Model.Places.All(p => p.ParcelId != chosen))
+                {
+                    @if (editing)
+                    {
+                        <option value="" selected disabled>@T["Events.PickPlace"]</option>
+                    }
+                }
+                @foreach (var place in Model.Places)
+                {
+                    <option value="@place.ParcelId" selected="@(place.ParcelId == Model.ParcelId)">@place.RegionName — @place.ParcelName</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">@T["Events.Save"]</button>
+    </form>
+}
+<p class="mt-3"><a href="/guest/events">@T["Events.BackToList"]</a></p>

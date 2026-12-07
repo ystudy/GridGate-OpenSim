@@ -105,7 +105,7 @@ public sealed class AvatarPageTests
         var page = await PageAsync(await WorldMapApiTests.ResidentAsync(f), url);
 
         var tabs = page.QuerySelectorAll("#avatar-tabs a").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal(["/guest", "/map", "/guest/account", "/guest/connect"], tabs); // no inventory backups here
+        Assert.Equal(["/guest", "/map", "/guest/events", "/guest/account", "/guest/connect"], tabs); // no inventory backups here
         var active = page.QuerySelector("#avatar-tabs a[aria-current=page]")!;
         Assert.Equal("avatar-tab-" + current, active.Id);
     }

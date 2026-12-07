@@ -762,4 +762,54 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Tatouage</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Physique</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Universel</value></data>
+  <data name="Avatar.TabEvents" xml:space="preserve"><value>Événements</value></data>
+  <data name="Events.Title" xml:space="preserve"><value>Mes événements</value></data>
+  <data name="Events.Intro" xml:space="preserve"><value>Les événements que vous publiez figurent dans la recherche du viewer, sous Événements, jusqu'à leur fin. Vous pouvez organiser un événement sur un terrain qui vous appartient ou sur celui de votre groupe.</value></data>
+  <data name="Events.UpcomingCount" xml:space="preserve"><value>{0} sur {1} événements à venir</value></data>
+  <data name="Events.PostNew" xml:space="preserve"><value>Publier un événement</value></data>
+  <data name="Events.None" xml:space="preserve"><value>Vous n'avez publié aucun événement.</value></data>
+  <data name="Events.ColEvent" xml:space="preserve"><value>Événement</value></data>
+  <data name="Events.ColWhen" xml:space="preserve"><value>Début</value></data>
+  <data name="Events.ColPlace" xml:space="preserve"><value>Lieu</value></data>
+  <data name="Events.ColState" xml:space="preserve"><value>État</value></data>
+  <data name="Events.ColActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Events.GridTime" xml:space="preserve"><value>heure de la grille</value></data>
+  <data name="Events.YourTime" xml:space="preserve"><value>votre heure</value></data>
+  <data name="Events.StateListed" xml:space="preserve"><value>Publié</value></data>
+  <data name="Events.StateCancelled" xml:space="preserve"><value>Annulé</value></data>
+  <data name="Events.StateTakenDown" xml:space="preserve"><value>Retiré par l'équipe</value></data>
+  <data name="Events.StateEnded" xml:space="preserve"><value>Terminé</value></data>
+  <data name="Events.Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="Events.Cancel" xml:space="preserve"><value>Annuler l'événement</value></data>
+  <data name="Events.CopyForward" xml:space="preserve"><value>Copier à la semaine suivante</value></data>
+  <data name="Events.Cancelled" xml:space="preserve"><value>« {0} » a été annulé.</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>« {0} » est enregistré. Il figure maintenant dans la recherche.</value></data>
+  <data name="Events.EditTitle" xml:space="preserve"><value>Modifier l'événement</value></data>
+  <data name="Events.NewTitle" xml:space="preserve"><value>Publier un événement</value></data>
+  <data name="Events.GroupsDown" xml:space="preserve"><value>Vos groupes n'ont pas pu être vérifiés à l'instant : seuls vos propres terrains sont affichés. Réessayez dans une minute pour voir les terrains de groupe.</value></data>
+  <data name="Events.NoLand" xml:space="preserve"><value>Vous n'avez aucun terrain où organiser un événement. Les événements ont lieu sur un terrain qui vous appartient, ou sur celui d'un groupe où votre rôle peut modifier le nom et les réglages de recherche du terrain.</value></data>
+  <data name="Events.GridTimeNote" xml:space="preserve"><value>Les heures sont en heure de la grille (heure du Pacifique des États-Unis). Votre heure locale figure à côté dans la liste.</value></data>
+  <data name="Events.FieldTitle" xml:space="preserve"><value>Titre</value></data>
+  <data name="Events.FieldDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="Events.FieldKind" xml:space="preserve"><value>Type</value></data>
+  <data name="Events.FieldDate" xml:space="preserve"><value>Date (heure de la grille)</value></data>
+  <data name="Events.FieldStart" xml:space="preserve"><value>Heure de début (heure de la grille)</value></data>
+  <data name="Events.FieldHours" xml:space="preserve"><value>Durée : heures</value></data>
+  <data name="Events.FieldMinutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Events.FieldPlace" xml:space="preserve"><value>Lieu</value></data>
+  <data name="Events.PickPlace" xml:space="preserve"><value>Choisissez un lieu</value></data>
+  <data name="Events.Save" xml:space="preserve"><value>Enregistrer l'événement</value></data>
+  <data name="Events.BackToList" xml:space="preserve"><value>Retour à mes événements</value></data>
+  <data name="Events.TitleShort" xml:space="preserve"><value>Le titre doit comporter au moins 3 caractères.</value></data>
+  <data name="Events.TitleLong" xml:space="preserve"><value>Le titre peut comporter au plus 60 caractères.</value></data>
+  <data name="Events.DescriptionLong" xml:space="preserve"><value>La description peut comporter au plus 1000 caractères.</value></data>
+  <data name="Events.BadCharacters" xml:space="preserve"><value>Le titre et la description ne peuvent pas contenir de caractères de contrôle. La description peut avoir des sauts de ligne.</value></data>
+  <data name="Events.BadKind" xml:space="preserve"><value>Choisissez un des types de la liste.</value></data>
+  <data name="Events.BadTime" xml:space="preserve"><value>Saisissez la date et une heure de début au quart d'heure.</value></data>
+  <data name="Events.NoSuchTime" xml:space="preserve"><value>Cette heure n'existe pas en heure de la grille (les horloges avancent alors). Choisissez une autre heure de début.</value></data>
+  <data name="Events.LengthRange" xml:space="preserve"><value>Un événement dure de 15 minutes à 7 jours.</value></data>
+  <data name="Events.StartPast" xml:space="preserve"><value>L'événement doit commencer dans le futur.</value></data>
+  <data name="Events.StartTooFar" xml:space="preserve"><value>L'événement peut commencer au plus tard dans un an.</value></data>
+  <data name="Events.PlaceGone" xml:space="preserve"><value>Vous ne pouvez plus organiser d'événements sur cette parcelle. Choisissez un autre lieu.</value></data>
+  <data name="Events.LimitReached" xml:space="preserve"><value>Vous avez déjà {0} événements à venir. Annulez-en un ou attendez qu'un événement se termine.</value></data>
 </root>

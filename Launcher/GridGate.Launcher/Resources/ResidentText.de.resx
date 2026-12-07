@@ -762,4 +762,54 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Tattoo</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Physik</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Universal</value></data>
+  <data name="Avatar.TabEvents" xml:space="preserve"><value>Veranstaltungen</value></data>
+  <data name="Events.Title" xml:space="preserve"><value>Meine Veranstaltungen</value></data>
+  <data name="Events.Intro" xml:space="preserve"><value>Veranstaltungen, die Sie eintragen, stehen in der Suche des Viewers unter „Veranstaltungen“, bis sie enden. Sie können eine Veranstaltung auf Ihrem eigenen Land oder dem Land Ihrer Gruppe abhalten.</value></data>
+  <data name="Events.UpcomingCount" xml:space="preserve"><value>{0} von {1} bevorstehenden Veranstaltungen</value></data>
+  <data name="Events.PostNew" xml:space="preserve"><value>Veranstaltung eintragen</value></data>
+  <data name="Events.None" xml:space="preserve"><value>Sie haben noch keine Veranstaltungen eingetragen.</value></data>
+  <data name="Events.ColEvent" xml:space="preserve"><value>Veranstaltung</value></data>
+  <data name="Events.ColWhen" xml:space="preserve"><value>Beginn</value></data>
+  <data name="Events.ColPlace" xml:space="preserve"><value>Ort</value></data>
+  <data name="Events.ColState" xml:space="preserve"><value>Status</value></data>
+  <data name="Events.ColActions" xml:space="preserve"><value>Aktionen</value></data>
+  <data name="Events.GridTime" xml:space="preserve"><value>Gitterzeit</value></data>
+  <data name="Events.YourTime" xml:space="preserve"><value>Ihre Zeit</value></data>
+  <data name="Events.StateListed" xml:space="preserve"><value>Eingetragen</value></data>
+  <data name="Events.StateCancelled" xml:space="preserve"><value>Abgesagt</value></data>
+  <data name="Events.StateTakenDown" xml:space="preserve"><value>Vom Team entfernt</value></data>
+  <data name="Events.StateEnded" xml:space="preserve"><value>Beendet</value></data>
+  <data name="Events.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Events.Cancel" xml:space="preserve"><value>Veranstaltung absagen</value></data>
+  <data name="Events.CopyForward" xml:space="preserve"><value>Auf nächste Woche kopieren</value></data>
+  <data name="Events.Cancelled" xml:space="preserve"><value>„{0}“ wurde abgesagt.</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>„{0}“ wurde gespeichert. Es steht jetzt in der Suche.</value></data>
+  <data name="Events.EditTitle" xml:space="preserve"><value>Veranstaltung bearbeiten</value></data>
+  <data name="Events.NewTitle" xml:space="preserve"><value>Veranstaltung eintragen</value></data>
+  <data name="Events.GroupsDown" xml:space="preserve"><value>Ihre Gruppen konnten gerade nicht geprüft werden, daher wird nur Ihr eigenes Land angezeigt. Versuchen Sie es in einer Minute erneut, um Gruppenland zu sehen.</value></data>
+  <data name="Events.NoLand" xml:space="preserve"><value>Sie haben kein Land, auf dem Sie eine Veranstaltung abhalten können. Veranstaltungen finden auf Land statt, das Ihnen gehört, oder auf dem Land einer Gruppe, in der Ihre Rolle Namen und Sucheinstellungen des Landes ändern darf.</value></data>
+  <data name="Events.GridTimeNote" xml:space="preserve"><value>Die Zeiten gelten in Gitterzeit (US-Pazifikzeit). In der Liste steht daneben Ihre eigene Zeit.</value></data>
+  <data name="Events.FieldTitle" xml:space="preserve"><value>Titel</value></data>
+  <data name="Events.FieldDescription" xml:space="preserve"><value>Beschreibung</value></data>
+  <data name="Events.FieldKind" xml:space="preserve"><value>Art</value></data>
+  <data name="Events.FieldDate" xml:space="preserve"><value>Datum (Gitterzeit)</value></data>
+  <data name="Events.FieldStart" xml:space="preserve"><value>Beginn (Gitterzeit)</value></data>
+  <data name="Events.FieldHours" xml:space="preserve"><value>Dauer: Stunden</value></data>
+  <data name="Events.FieldMinutes" xml:space="preserve"><value>Minuten</value></data>
+  <data name="Events.FieldPlace" xml:space="preserve"><value>Ort</value></data>
+  <data name="Events.PickPlace" xml:space="preserve"><value>Ort wählen</value></data>
+  <data name="Events.Save" xml:space="preserve"><value>Veranstaltung speichern</value></data>
+  <data name="Events.BackToList" xml:space="preserve"><value>Zurück zu meinen Veranstaltungen</value></data>
+  <data name="Events.TitleShort" xml:space="preserve"><value>Der Titel braucht mindestens 3 Zeichen.</value></data>
+  <data name="Events.TitleLong" xml:space="preserve"><value>Der Titel darf höchstens 60 Zeichen haben.</value></data>
+  <data name="Events.DescriptionLong" xml:space="preserve"><value>Die Beschreibung darf höchstens 1000 Zeichen haben.</value></data>
+  <data name="Events.BadCharacters" xml:space="preserve"><value>Titel und Beschreibung dürfen keine Steuerzeichen enthalten. Die Beschreibung darf Zeilenumbrüche haben.</value></data>
+  <data name="Events.BadKind" xml:space="preserve"><value>Wählen Sie eine Art aus der Liste.</value></data>
+  <data name="Events.BadTime" xml:space="preserve"><value>Geben Sie das Datum und eine Startzeit zur Viertelstunde ein.</value></data>
+  <data name="Events.NoSuchTime" xml:space="preserve"><value>Diese Uhrzeit gibt es in Gitterzeit nicht (die Uhren werden dann vorgestellt). Wählen Sie eine andere Startzeit.</value></data>
+  <data name="Events.LengthRange" xml:space="preserve"><value>Eine Veranstaltung dauert von 15 Minuten bis zu 7 Tagen.</value></data>
+  <data name="Events.StartPast" xml:space="preserve"><value>Die Veranstaltung muss in der Zukunft beginnen.</value></data>
+  <data name="Events.StartTooFar" xml:space="preserve"><value>Die Veranstaltung darf höchstens ein Jahr im Voraus beginnen.</value></data>
+  <data name="Events.PlaceGone" xml:space="preserve"><value>Sie können auf dieser Parzelle keine Veranstaltungen mehr abhalten. Wählen Sie einen anderen Ort.</value></data>
+  <data name="Events.LimitReached" xml:space="preserve"><value>Sie haben bereits {0} bevorstehende Veranstaltungen. Sagen Sie eine ab oder warten Sie, bis eine endet.</value></data>
 </root>

@@ -52,6 +52,26 @@ public interface IGridGroups
 
     /// <summary>Every account whose level is 0 or above.</summary>
     Task<IReadOnlyList<Guid>> ActiveResidentsAsync(CancellationToken ct);
+
+    /// <summary>
+    /// The groups in which one of the principal's roles may both change the land's name and description
+    /// (<see cref="GroupPowerBits.LandChangeIdentity"/>) and its search settings (<see cref="GroupPowerBits.FindPlaces"/>): the groups
+    /// whose land they may hold events on. Being a plain member is not enough.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> LandGroupsOfAsync(Guid principal, CancellationToken ct);
+}
+
+/// <summary>
+/// Group power bits (<c>os_groups_roles.Powers</c>), copied from OpenMetaverse's <c>GroupPowers</c> (bin/OpenMetaverse.dll); the
+/// launcher has no OpenMetaverse reference, so a test pins both values.
+/// </summary>
+public static class GroupPowerBits
+{
+    public const ulong LandChangeIdentity = 0x40000UL;
+    public const ulong FindPlaces = 0x20000UL;
+
+    /// <summary>Both at once: what a role needs for its members to hold events on the group's land.</summary>
+    public const ulong EventPosting = LandChangeIdentity | FindPlaces;
 }
 
 /// <summary>
@@ -191,6 +211,21 @@ public sealed class GridGroups(Func<LauncherSettings> settings) : IGridGroups
     {
         var list = new List<Guid>();
         await using var cmd = GridDb.Command(conn, null, "SELECT PrincipalID FROM UserAccounts WHERE UserLevel >= 0");
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+            if (Guid.TryParse(Text(r, 0), out var id)) list.Add(id);
+        return list;
+    });
+
+    public Task<IReadOnlyList<Guid>> LandGroupsOfAsync(Guid principal, CancellationToken ct) => RunAsync<IReadOnlyList<Guid>>(async conn =>
+    {
+        var list = new List<Guid>();
+        // A role counts when it holds both powers; the member holds the role through os_groups_rolemembership.
+        await using var cmd = GridDb.Command(conn, null,
+            "SELECT DISTINCT rm.GroupID FROM os_groups_rolemembership rm " +
+            "JOIN os_groups_roles r ON r.GroupID = rm.GroupID AND r.RoleID = rm.RoleID " +
+            "WHERE rm.PrincipalID = @p AND (r.Powers & @mask) = @mask",
+            ("@p", Id(principal)), ("@mask", GroupPowerBits.EventPosting));
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
             if (Guid.TryParse(Text(r, 0), out var id)) list.Add(id);
