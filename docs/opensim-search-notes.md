@@ -57,7 +57,7 @@ The work list's Later section already recommends that GridGate provide this serv
 
 ## Since plan 1
 
-- **What works now:** Places, Land for sale and Classifieds search work for regions that run on the Robust computer. Each region sends a copy of its listed parcels to the launcher's own search service, and the viewer's Search window asks that service. Nothing is collected by an outside website any more.
+- **What works now:** Places, Land for sale and Classifieds search work for regions that run on the Robust computer. Each region sends a copy of all its parcels, plus its objects marked "Show in search", to the launcher's own search service, and the viewer's Search window asks that service; no outside website is needed.
 - **How often regions send:** every 10 minutes when something changed, and every 6 hours regardless.
 - **Offline regions:** a region that is off disappears from results within about a minute, and its copy is removed after 30 days offline.
 - **Coming in plans 2 to 4:** regions on Region Servers, events, and the `/search` web page, the viewer's search tab and the Search settings in the admin pages. Paid listings come in a later money release.
