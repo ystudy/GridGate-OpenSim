@@ -1,0 +1,120 @@
+using System.Text.Json;
+using GridGate.Launcher.Core.Search;
+using Xunit;
+
+namespace GridGate.Launcher.Tests;
+
+public sealed class EventRulesTests
+{
+    [Fact]
+    public void Grid_time_is_pacific()
+    {
+        var grid = GridTime.ToGrid(new DateTimeOffset(2026, 7, 1, 12, 0, 0, TimeSpan.Zero));
+        Assert.Equal(new DateTime(2026, 7, 1, 5, 0, 0), grid.DateTime);
+        Assert.Equal(TimeSpan.FromHours(-7), grid.Offset);
+    }
+
+    [Fact]
+    public void Day_follows_grid_midnight_not_utc()
+    {
+        var now = new DateTimeOffset(2026, 12, 8, 3, 0, 0, TimeSpan.Zero);
+        var (start, end) = GridTime.Day(now, 0);
+        Assert.Equal(new DateTimeOffset(2026, 12, 7, 8, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds(), start);
+        Assert.Equal(start + 24 * 3600, end);
+        Assert.Equal(start + 24 * 3600, GridTime.Day(now, 1).StartUnix);
+    }
+
+    [Fact]
+    public void Day_on_the_november_change_is_25_hours()
+    {
+        var now = new DateTimeOffset(2026, 11, 1, 20, 0, 0, TimeSpan.Zero);
+        var (start, end) = GridTime.Day(now, 0);
+        Assert.Equal(25 * 3600, end - start);
+    }
+
+    [Fact]
+    public void Day_on_the_march_change_is_23_hours()
+    {
+        var now = new DateTimeOffset(2027, 3, 14, 20, 0, 0, TimeSpan.Zero);
+        var (start, end) = GridTime.Day(now, 0);
+        Assert.Equal(23 * 3600, end - start);
+    }
+
+    [Fact]
+    public void Missing_spring_time_is_refused()
+    {
+        Assert.Null(GridTime.FromGrid(new DateOnly(2027, 3, 14), new TimeOnly(2, 30)));
+        Assert.NotNull(GridTime.FromGrid(new DateOnly(2027, 3, 14), new TimeOnly(3, 30)));
+    }
+
+    [Fact]
+    public void Repeated_autumn_time_takes_daylight()
+    {
+        var t = GridTime.FromGrid(new DateOnly(2026, 11, 1), new TimeOnly(1, 30));
+        Assert.Equal(new DateTimeOffset(2026, 11, 1, 8, 30, 0, TimeSpan.Zero), t);
+    }
+
+    [Fact]
+    public void Viewer_date_format()
+    {
+        var unix = new DateTimeOffset(2026, 12, 8, 1, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+        Assert.Equal("12/07 05:00 PM", GridTime.ViewerDate(unix));
+    }
+
+    [Fact]
+    public void Default_kinds_are_the_spec_list()
+    {
+        var expected = new[]
+        {
+            ("Community", 18, "Discussion"), ("Club", 23, "Nightlife/Entertainment"), ("Fair", 27, "Arts and Culture"),
+            ("Sale", 22, "Commercial"), ("RPG", 24, "Games/Contests"), ("Meeting", 18, "Discussion"),
+            ("Open House", 22, "Commercial"), ("Class", 26, "Education"), ("Other", 29, "Miscellaneous"),
+        };
+        Assert.Equal(expected, SearchSettings.DefaultKinds.Select(k => (k.Name, k.Category, k.CategoryName)));
+    }
+
+    [Fact]
+    public void Settings_without_kinds_use_the_defaults()
+    {
+        Assert.Same(SearchSettings.DefaultKinds, new SearchSettings().Kinds);
+        Assert.Same(SearchSettings.DefaultKinds, new SearchSettings(EventKinds: new()).Kinds);
+        var own = new SearchSettings(EventKinds: new() { new EventKind("Party", 23, "Nightlife/Entertainment") });
+        Assert.Single(own.Kinds);
+        Assert.Equal(10, new SearchSettings().EventLimit);
+
+        // An old settings file without the new members still loads.
+        var old = JsonSerializer.Deserialize<SearchSettings>("""{"ProgramKeys":{"a":"b"}}""")!;
+        Assert.Equal(10, old.EventLimit);
+        Assert.Equal(9, old.Kinds.Count);
+        var round = JsonSerializer.Deserialize<SearchSettings>(JsonSerializer.Serialize(own))!;
+        Assert.Equal("Party", Assert.Single(round.Kinds).Name);
+        Assert.DoesNotContain("secret", new SearchSettings(new() { ["a"] = "secret" }).ToString());
+    }
+
+    [Fact]
+    public void Text_check_trims_and_limits()
+    {
+        var ok = EventText.Check("  Dance night ", "Line one\nLine two");
+        Assert.True(ok.Ok);
+        Assert.Equal("Dance night", ok.Title);
+        Assert.Equal("Line one\nLine two", ok.Description);
+        Assert.Null(ok.ErrorKey);
+
+        Assert.Equal("Events.TitleShort", EventText.Check("   ", "x").ErrorKey);
+        Assert.Equal("Events.TitleShort", EventText.Check(null, "x").ErrorKey);
+        Assert.Equal("Events.TitleLong", EventText.Check(new string('a', 61), "x").ErrorKey);
+        Assert.True(EventText.Check(new string('a', 60), "x").Ok);
+        Assert.Equal("Events.DescriptionLong", EventText.Check("t", new string('a', 1001)).ErrorKey);
+        Assert.True(EventText.Check("t", new string('a', 1000)).Ok);
+        Assert.Equal("Events.BadCharacters", EventText.Check("a\tb", "x").ErrorKey);
+        Assert.Equal("Events.BadCharacters", EventText.Check("t", "a\u0007b").ErrorKey);
+
+        var html = EventText.Check("<b>x</b>", "<i>y</i>");
+        Assert.True(html.Ok);
+        Assert.Equal("<b>x</b>", html.Title);
+
+        var none = EventText.Check("t", null);
+        Assert.True(none.Ok);
+        Assert.Equal("", none.Description);
+    }
+}
