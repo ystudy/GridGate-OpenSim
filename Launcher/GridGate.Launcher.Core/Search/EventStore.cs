@@ -18,7 +18,10 @@ public sealed record EventRow(uint Id, Guid PosterId, string Title, string Descr
     public bool Listed => !Cancelled && TakenDownBy is null;
 }
 
-/// <summary>A parcel a resident may hold an event on: their own, or land of a group they are in.</summary>
+/// <summary>
+/// A parcel a resident may hold an event on: their own, or land of a group they are in. X, Y, Z are where a visitor lands
+/// (<see cref="EventLanding.Point"/>).
+/// </summary>
 public sealed record EventPlace(Guid RegionId, string RegionName, Guid ParcelId, string ParcelName, float X, float Y, float Z,
     Guid OwnerId, Guid GroupId, bool GroupOwned);
 
@@ -151,7 +154,7 @@ public sealed class EventStore(Func<LauncherSettings> settings, TimeProvider tim
         await using var cmd = new MySqlCommand { Connection = conn };
         var groupTest = groups.Count == 0 ? "" :
             " OR (p.is_group_owned = 1 AND p.group_id IN (" + string.Join(",", groups.Select((_, i) => "@g" + i)) + "))";
-        cmd.CommandText = "SELECT p.region_id, r.name, p.parcel_id, p.name, p.landing_x, p.landing_y, p.landing_z, p.owner_id, p.group_id, p.is_group_owned " +
+        cmd.CommandText = "SELECT p.region_id, r.name, p.parcel_id, p.name, p.landing_x, p.landing_y, p.landing_z, p.owner_id, p.group_id, p.is_group_owned, p.info_id " +
             "FROM search_parcels p JOIN search_regions r ON r.region_id = p.region_id " +
             $"WHERE p.owner_id = @owner{groupTest} ORDER BY r.name, p.name, p.parcel_id";
         cmd.Parameters.AddWithValue("@owner", owner.ToString());
@@ -160,8 +163,11 @@ public sealed class EventStore(Func<LauncherSettings> settings, TimeProvider tim
         var places = new List<EventPlace>();
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
-            places.Add(new EventPlace(r.GetGuid(0), Str(r, 1), r.GetGuid(2), Str(r, 3), Float(r, 4), Float(r, 5), Float(r, 6),
-                r.GetGuid(7), r.GetGuid(8), !r.IsDBNull(9) && r.GetBoolean(9)));
+        {
+            var info = r.IsDBNull(10) ? Guid.Empty : r.GetGuid(10);
+            var (x, y, z) = EventLanding.Point(Float(r, 4), Float(r, 5), Float(r, 6), info);
+            places.Add(new EventPlace(r.GetGuid(0), Str(r, 1), r.GetGuid(2), Str(r, 3), x, y, z, r.GetGuid(7), r.GetGuid(8), !r.IsDBNull(9) && r.GetBoolean(9)));
+        }
         return places;
     }
 

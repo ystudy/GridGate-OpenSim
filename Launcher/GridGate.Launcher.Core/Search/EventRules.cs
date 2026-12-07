@@ -34,3 +34,24 @@ public static class EventText
         return new EventTextResult(error is null, t, d, error);
     }
 }
+
+/// <summary>Where a visitor lands when they teleport to an event.</summary>
+public static class EventLanding
+{
+    /// <summary>OpenSim's land cells are 4 m square.</summary>
+    private const int Cell = 4;
+
+    /// <summary>
+    /// The parcel's landing point; or, when the owner never set one (x and y both 0, which OpenSim sends then), the middle of the
+    /// land cell the parcel's info id names. OpenSim builds that id (Util.BuildFakeParcelID) from the region handle in bytes 0-7
+    /// and the corner of one of the parcel's cells, in metres, in bytes 8-9 (x) and 12-13 (y), low byte first; the id's hex
+    /// text has the bytes in that order. Z stays as it is: OpenSim lifts an avatar that arrives below the ground onto it.
+    /// </summary>
+    public static (float X, float Y, float Z) Point(float x, float y, float z, Guid infoId)
+    {
+        if (x != 0 || y != 0 || infoId == Guid.Empty) return (x, y, z);
+        var b = Convert.FromHexString(infoId.ToString("N"));
+        int cx = b[8] | b[9] << 8, cy = b[12] | b[13] << 8;
+        return (cx / Cell * Cell + Cell / 2, cy / Cell * Cell + Cell / 2, z);
+    }
+}

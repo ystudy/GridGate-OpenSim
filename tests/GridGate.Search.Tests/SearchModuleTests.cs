@@ -160,6 +160,14 @@ public sealed class SearchModuleTests
         Assert.True(Util.ParseFakeParcelID(info, out var handle, out var x, out var y));
         Assert.Equal(r.Scene.RegionInfo.RegionHandle, handle);
         Assert.Same(r.Parcel, r.Scene.LandChannel.GetLandObject((float)x, (float)y));
+        // The launcher reads the point back from the id's hex text (an event on a parcel with no landing point lands there):
+        // the hex digits are the id's bytes in order, x in bytes 8-9 and y in 12-13, low byte first, in metres.
+        var bytes = Convert.FromHexString(parcel.InfoId.ToString("N"));
+        Assert.Equal(info.GetBytes(), bytes);
+        Assert.Equal(x, (uint)(bytes[8] | bytes[9] << 8));
+        Assert.Equal(y, (uint)(bytes[12] | bytes[13] << 8));
+        Assert.Equal(0u, x % 4);
+        Assert.Equal(0u, y % 4);
     }
 
     [Fact]

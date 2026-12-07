@@ -61,6 +61,32 @@ public sealed class EventRulesTests
         Assert.Equal("12/07 05:00 PM", GridTime.ViewerDate(unix));
     }
 
+    /// <summary>
+    /// OpenSim's info id (Util.BuildFakeParcelID): bytes 0-7 the region handle, 8-9 x and 12-13 y in metres, low byte first.
+    /// LandObject puts the corner of a 4 m land cell of the parcel there.
+    /// </summary>
+    private static Guid InfoId(ulong handle, ushort x, ushort y)
+    {
+        var b = new byte[16];
+        BitConverter.TryWriteBytes(b.AsSpan(0, 8), handle);
+        (b[8], b[9], b[12], b[13]) = ((byte)x, (byte)(x >> 8), (byte)y, (byte)(y >> 8));
+        return Guid.ParseExact(Convert.ToHexString(b), "N");
+    }
+
+    [Fact]
+    public void A_parcel_without_a_landing_point_lands_in_the_middle_of_the_cell_its_info_id_names()
+    {
+        var info = InfoId((256000UL << 32) | 256256UL, 132, 252);
+
+        Assert.Equal((134f, 254f, 0f), EventLanding.Point(0, 0, 0, info));
+        Assert.Equal((134f, 254f, 40f), EventLanding.Point(0, 0, 40, info));
+        Assert.Equal((5f, 6f, 7f), EventLanding.Point(5, 6, 7, info));
+        Assert.Equal((0f, 9f, 7f), EventLanding.Point(0, 9, 7, info));
+        Assert.Equal((0f, 0f, 0f), EventLanding.Point(0, 0, 0, Guid.Empty));
+        // A big region: positions above 255 m use the second byte.
+        Assert.Equal((1022f, 770f, 0f), EventLanding.Point(0, 0, 0, InfoId(0, 1020, 768)));
+    }
+
     [Fact]
     public void Default_kinds_are_the_spec_list()
     {

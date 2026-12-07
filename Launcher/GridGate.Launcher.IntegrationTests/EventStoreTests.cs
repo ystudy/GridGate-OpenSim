@@ -182,4 +182,25 @@ public sealed class EventStoreTests(MoneyMariaDb maria) : IClassFixture<MoneyMar
         Assert.Equal(group, places[0].GroupId);
         Assert.Equal(["Mine", "Zeta mine"], (await store.PlacesAsync(Poster, [], Ct)).Select(p => p.ParcelName));
     }
+
+    /// <summary>
+    /// Most owners never set a landing point (OpenSim sends 0, 0, 0), so the place takes the point inside the parcel that its
+    /// info id names (here x 132, y 252 m: the 4 m cell's corner), moved to the middle of that cell.
+    /// </summary>
+    [Fact]
+    public async Task A_parcel_without_a_landing_point_gets_a_point_inside_it()
+    {
+        var (store, db) = await StartAsync();
+        const string info = "000000000000e803840000" + "00fc000000"; // bytes: region handle, x 0x84 = 132, y 0xfc = 252
+        await db.Sql("INSERT INTO `search`.`search_regions` (region_id, key_id, name, maturity, block_search, public_access, checksum, received_at, last_online) VALUES " +
+            $"('{Region}', 'k', 'Alpha', 1, 0, 1, 'c', 1, 1)");
+        await db.Sql("INSERT INTO `search`.`search_parcels` (parcel_id, region_id, name, owner_id, group_id, is_group_owned, landing_x, landing_y, landing_z, info_id) VALUES " +
+            $"(UUID(), '{Region}', 'No landing point', '{Poster}', '{Guid.Empty}', 0, 0, 0, 0, '{Guid.ParseExact(info, "N")}'), " +
+            $"(UUID(), '{Region}', 'With landing point', '{Poster}', '{Guid.Empty}', 0, 4, 5, 6, '{Guid.ParseExact(info, "N")}')");
+
+        var places = await store.PlacesAsync(Poster, [], Ct);
+
+        Assert.Equal((134f, 254f, 0f), (places[0].X, places[0].Y, places[0].Z));
+        Assert.Equal((4f, 5f, 6f), (places[1].X, places[1].Y, places[1].Z));
+    }
 }
