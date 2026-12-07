@@ -309,6 +309,25 @@ public sealed class SearchQueryApiTests
         Assert.False(limiter.Allow(a));
     }
 
+    /// <summary>One IPv6 home or server is given a whole /64, so every address in it shares one limit; IPv4 stays per address.</summary>
+    [Fact]
+    public void Limiter_counts_an_ipv6_slash_64_as_one_caller()
+    {
+        var limiter = new SearchRateLimiter(new FakeTimeProvider());
+        var one = IPAddress.Parse("2001:db8:1:2::1");
+        var sameNetwork = IPAddress.Parse("2001:db8:1:2:ffff:abcd:0:7");
+        var otherNetwork = IPAddress.Parse("2001:db8:1:3::1");
+
+        for (var i = 0; i < 100; i++) Assert.True(limiter.Allow(i % 2 == 0 ? one : IPAddress.Parse($"2001:db8:1:2::{i + 2:x}")));
+
+        Assert.False(limiter.Allow(one));
+        Assert.False(limiter.Allow(sameNetwork));
+        Assert.True(limiter.Allow(otherNetwork));
+        Assert.True(limiter.Allow(IPAddress.Parse("::ffff:198.18.0.9")));
+        Assert.True(limiter.Allow(IPAddress.IPv6Loopback));
+        Assert.Equal(3, limiter.Count);
+    }
+
     [Fact]
     public void Limiter_remembers_at_most_4096_addresses_dropping_the_oldest()
     {

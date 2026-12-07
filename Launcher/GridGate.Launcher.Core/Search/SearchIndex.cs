@@ -145,6 +145,9 @@ public sealed class SearchIndex
             return [];
         var byPrice = (flags & DirFlags.LimitByPrice) != 0;
         var byArea = (flags & DirFlags.LimitByArea) != 0;
+        // Every match is collected and sorted on each query, unlike places: land for sale is a small part of a grid's parcels
+        // (only those for sale to anyone), so this stays far inside the answer-time budget, and the sort order comes from the
+        // viewer's flags, so no one order could be kept ready.
         var matches = new List<LandEntry>();
         foreach (var l in _snapshot.Land)
         {

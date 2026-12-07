@@ -4,7 +4,8 @@ namespace GridGate.Launcher.Core.Search;
 
 /// <summary>
 /// How often one address may ask the search service: 50 calls a second, with a burst of 100. Loopback is never limited, because
-/// every region on this machine calls from 127.0.0.1. Memory is capped: past <see cref="MaxAddresses"/> addresses the oldest is
+/// every region on this machine calls from 127.0.0.1. An IPv6 caller counts by its /64, since one home or server is usually given
+/// a whole /64 and could otherwise take a fresh burst from each of its addresses. Memory is capped: past <see cref="MaxAddresses"/> addresses the oldest is
 /// forgotten (and then starts again with a full burst).
 /// </summary>
 public sealed class SearchRateLimiter(TimeProvider time)
@@ -30,8 +31,7 @@ public sealed class SearchRateLimiter(TimeProvider time)
     public bool Allow(IPAddress? from)
     {
         if (from is not null && IPAddress.IsLoopback(from)) return true;
-        // One key per machine: the same IPv4 address in its IPv6 form is the same caller.
-        var key = from is null ? IPAddress.None : from.IsIPv4MappedToIPv6 ? from.MapToIPv4() : from;
+        var key = Key(from);
         var now = time.GetTimestamp();
         lock (_gate)
         {
@@ -46,5 +46,18 @@ public sealed class SearchRateLimiter(TimeProvider time)
             _buckets[key] = (allowed ? tokens - 1 : tokens, now);
             return allowed;
         }
+    }
+
+    /// <summary>
+    /// One key per caller: an IPv4 address (also in its IPv6 form) as it is, an IPv6 address by its /64 network.
+    /// </summary>
+    private static IPAddress Key(IPAddress? from)
+    {
+        if (from is null) return IPAddress.None;
+        if (from.IsIPv4MappedToIPv6) return from.MapToIPv4();
+        if (from.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6) return from;
+        var bytes = from.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes);
     }
 }
