@@ -716,6 +716,34 @@ public sealed class MoneyServiceTests(MoneyMariaDb maria) : IClassFixture<MoneyM
     }
 
     [Fact]
+    public async Task Money_turned_on_after_the_link_started_waits_for_a_restart()
+    {
+        // The link started with money Off on a Grid Asset Server; Play chosen since then waits for the next start.
+        await StartAsync(MoneyMode.Off, plan: OwnerPlan.GridAsset);
+        _mode = MoneyMode.Play;
+
+        var (status, answer, _) = await Post("transfer", new { txnId = Guid.NewGuid(), type = "pay_avatar", from = WhoA(), to = new { agentId = B, home = "" }, amount = 10, regionId = Here });
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("unavailable", (string?)answer!["code"]);
+        Assert.Equal("unavailable", (string?)(await Post("balance", WhoA())).Body!["code"]);
+        Assert.Equal(MoneyMode.Off, _status.StartedMode);
+        Assert.True(_status.WaitingForRestart(MoneyMode.Play));
+    }
+
+    [Fact]
+    public async Task Money_turned_off_on_the_link_stops_payments_at_once()
+    {
+        await StartAsync(MoneyMode.Play, plan: OwnerPlan.GridAsset);
+        _mode = MoneyMode.Off;
+
+        var (_, answer, _) = await Post("transfer", new { txnId = Guid.NewGuid(), type = "pay_avatar", from = WhoA(), to = new { agentId = B, home = "" }, amount = 10, regionId = Here });
+
+        Assert.Equal("unavailable", (string?)answer!["code"]);
+        Assert.False(_status.WaitingForRestart(MoneyMode.Off));
+    }
+
+    [Fact]
     public async Task Off_mode_does_not_listen()
     {
         await StartAsync(MoneyMode.Off);

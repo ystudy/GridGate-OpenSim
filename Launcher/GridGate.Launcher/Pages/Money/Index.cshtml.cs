@@ -631,7 +631,7 @@ public sealed class IndexModel(IGridController grid, MoneyGate gate, IMoneyBooks
         PairingUntil = pairing.PendingUntil;
         // Turned on after GridGate started: the money database is made at the next start, so asking it now would
         // only report a fault that isn't one.
-        WaitingForRestart = status.WaitingForRestart;
+        WaitingForRestart = status.WaitingForRestart(gate.ServiceMode());
         if (WaitingForRestart) return;
         if (!string.IsNullOrWhiteSpace(Q))
             try

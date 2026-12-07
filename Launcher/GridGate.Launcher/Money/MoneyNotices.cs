@@ -24,7 +24,7 @@ public sealed class MoneyNotices(MoneyGate gate, IMoneyBooks books, MoneyStatus 
     {
         if (!gate.ServiceHere) return [];
         // Turned on after GridGate started: nothing has failed, the service and its database start with GridGate.
-        if (status.WaitingForRestart)
+        if (status.WaitingForRestart(gate.ServiceMode()))
             return [new("money-restart", MoneyPageRules.StartsOnRestart, Info: true)];
         var notices = new List<MoneyNotice>();
         if (status.ServiceError is not null)

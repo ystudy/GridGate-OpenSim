@@ -11,7 +11,8 @@ namespace GridGate.Launcher.Money;
 /// every address for its Region Servers and drops connections from outside this computer's network (money plan 3). It
 /// starts when <c>runs</c> says so at start-up (<see cref="MoneyPlace.LinkHere"/>): also on a Grid Asset Server whose
 /// money is Off or Gloebit, where it is the Region Server link for pairing and search (search plan 2), and the money
-/// endpoints answer as money Off. <c>extra</c> maps more endpoints on the same host, after money's.
+/// endpoints answer as money Off. The money endpoints use the mode it started with, or a lower one chosen since: turning
+/// money on needs a restart, turning it off takes effect at once. <c>extra</c> maps more endpoints on the same host, after money's.
 /// It has no logging providers of its own, so Kestrel writes no request lines; the endpoints log through the launcher's.
 /// </summary>
 public sealed class MoneyServiceHost(
@@ -44,16 +45,18 @@ public sealed class MoneyServiceHost(
         var port = settings().MoneyPort;
         var lan = settings().Plan == OwnerPlan.GridAsset;
         var where = lan ? $"every address (this network only), port {port}" : $"127.0.0.1:{port}";
-        // With money's own mode Off (or Gloebit) the host is only the Region Server link.
-        var name = effective() == MoneyMode.Off ? "grid link" : "money service";
+        // The money endpoints never run in a higher mode than this until the next start; with money's own mode Off (or
+        // Gloebit) the host is only the Region Server link.
+        var started = effective();
+        var name = started == MoneyMode.Off ? "grid link" : "money service";
         WebApplication? app = null;
         try
         {
             var cert = certificate();
-            app = Build(port, cert, lan);
+            app = Build(port, cert, lan, started);
             await app.StartAsync(cancellationToken);
             _app = app;
-            if (status is not null) (status.ServiceError, status.ServiceRunning) = (null, true);
+            status?.Started(started);
             _log.LogInformation("The {Name} is listening on {Where}.", name, where);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -67,7 +70,7 @@ public sealed class MoneyServiceHost(
         }
     }
 
-    private WebApplication Build(int port, X509Certificate2 cert, bool lan)
+    private WebApplication Build(int port, X509Certificate2 cert, bool lan, MoneyMode started)
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
         builder.WebHost.UseKestrelCore().ConfigureKestrel(o =>
@@ -87,7 +90,7 @@ public sealed class MoneyServiceHost(
         builder.Services.AddRoutingCore();
         var app = builder.Build();
         app.UseRouting();
-        MoneyApi.Map(app, new MoneyApi.Context(ledger, presence, settings, failures, _log, pairing, update, pins, MoneyCertificate.Fingerprint(cert), effective, verification, locations, alerts));
+        MoneyApi.Map(app, new MoneyApi.Context(ledger, presence, settings, failures, _log, pairing, update, pins, MoneyCertificate.Fingerprint(cert), () => MoneyStatus.Lower(started, effective()), verification, locations, alerts));
         extra?.Invoke(app);
         return app;
     }

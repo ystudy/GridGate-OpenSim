@@ -1278,7 +1278,7 @@ public sealed class MoneyPageTests
     public async Task Database_down_says_so()
     {
         await using var f = Make(new FakeBooks { Down = true });
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/money");
 
@@ -1313,7 +1313,7 @@ public sealed class MoneyPageTests
     public async Task Dashboard_shows_frozen_notice()
     {
         await using var f = Make(new FakeBooks { Frozen = (true, "test") });
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/dashboard");
 
@@ -1335,7 +1335,7 @@ public sealed class MoneyPageTests
         alerts.Open.Add(new MoneyAlert(9, AlertKind.RegionMoved, AlertLevel.Notice, "p1", region, null, 1, at, at));
         alerts.Open.Add(new MoneyAlert(10, AlertKind.UnhandedArrival, AlertLevel.Warning, "p2", region, Ann, 1, at, at, OtherKeyId: "p1"));
         await using var f = Make(new FakeBooks(), alerts: alerts);
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/dashboard");
 
@@ -1368,7 +1368,7 @@ public sealed class MoneyPageTests
         var at = new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc);
         alerts.Open.Add(new MoneyAlert(10, AlertKind.UnhandedArrival, AlertLevel.Warning, "p2", region, Ann, 1, at, at, OtherKeyId: "p1"));
         await using var f = Make(new FakeBooks(), alerts: alerts);
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
         var c = await SignedInAsync(f);
         f.Robust.OnFindAccountById = () => throw new IOException("The connection was reset.");
 
@@ -1388,6 +1388,24 @@ public sealed class MoneyPageTests
 
         Assert.Contains("The money service couldn't start, so payments are refused until GridGate restarts. The launcher log has the details.",
             doc.QuerySelector("#money-service")!.TextContent);
+    }
+
+    [Fact]
+    public async Task Link_started_with_money_off_says_money_starts_on_restart()
+    {
+        // A Grid Asset Server's link runs with money Off; Play chosen since then still waits for a restart.
+        var books = new FakeBooks { Down = true };
+        await using var f = Make(books);
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Off);
+        var client = await SignedInAsync(f);
+
+        foreach (var page in new[] { "/money", "/dashboard" })
+        {
+            var notice = (await PageAsync(client, page)).QuerySelector("#money-restart");
+            Assert.NotNull(notice);
+            Assert.DoesNotContain("alert-danger", notice!.ClassName);
+        }
+        Assert.Empty(books.Calls);
     }
 
     [Fact]
@@ -1415,7 +1433,7 @@ public sealed class MoneyPageTests
     public async Task Dashboard_shows_database_down()
     {
         await using var f = Make(new FakeBooks { Down = true });
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/dashboard");
 
