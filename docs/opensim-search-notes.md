@@ -60,7 +60,7 @@ The work list's Later section already recommends that GridGate provide this serv
 - **What works now:** Places, Land for sale and Classifieds search work for regions that run on the Robust computer. Each region sends a copy of all its parcels, plus its objects marked "Show in search", to the launcher's own search service, and the viewer's Search window asks that service; no outside website is needed.
 - **How often regions send:** every 10 minutes when something changed, and every 6 hours regardless.
 - **Offline regions:** a region that is off disappears from results within about a minute, and its copy is removed after 30 days offline.
-- **Coming in plans 3 and 4:** events, and the `/search` web page, the viewer's search tab and the Search settings in the admin pages. Paid listings come in a later money release.
+- **Coming in plan 4:** the `/search` web page, the viewer's search tab and the Search settings in the admin pages. Paid listings come in a later money release.
 
 ## Region Servers (plan 2)
 
@@ -68,3 +68,13 @@ The work list's Later section already recommends that GridGate provide this serv
 - **Which port the Region Server must reach:** the grid's money port (`MoneyPort`, shown on the grid's Region Servers page), over HTTPS. It is the same port money uses, and it is open on a Grid Asset Server in every money mode. As for money, only computers on the grid's own network can reach it. Each region sends its copy there with the pairing's key, and checks the grid's certificate against the one it saw when it paired. Viewers' searches go to the grid's web port, which the Region Server reads from the grid when it joins.
 - **Which regions count:** only regions the grid lists at that Region Server's address and ports. A region that is waiting for the owner's confirmation is already in search. A region that moved from another server stays out until the owner approves the move under **Waiting for you** on the Region Servers page.
 - **Odd parcels:** a parcel that has no id to open it by is left out of its region's copy, with one warning in the region's log, so the rest of the copy still arrives.
+
+## Since plan 3 (events)
+
+- **What residents can do:** a signed-in resident posts an event on the grid's website, under **Events** in their guest pages (`/guest/events`). They pick a kind (Community, Club, Fair, Sale, RPG, Meeting, Open House, Class or Other), a title, a description, a start in grid time (Pacific time) and a length, and the parcel it happens on. They can change an event that has not ended, cancel it, or copy it forward to a week later. Visitors from other grids cannot post.
+- **Where an event can be:** a parcel on one of this grid's regions that is online, that the poster owns, or group land where one of their roles in that group can both change the parcel's name and description and set its search settings. The teleport point is the parcel's landing point when the event was saved. The list of parcels comes from the regions' last copy, which can be up to 10 minutes old.
+- **Limits:** a title of 3 to 60 characters, a description up to 1000, a length from 15 minutes to 7 days, a start within one year, and at most 10 upcoming events per person. Start times are in steps of 15 minutes.
+- **What the viewer shows:** the Events tab lists events in progress and upcoming, and each day's events, with their details and a Teleport button. The world map's event markers show them too. An event takes its maturity from its region, so it is hidden when that maturity is not ticked in the viewer. An event stays in search until it ends. If its region goes offline, it is hidden until the region is back.
+- **What staff can do:** Owner and Admin open **People, Events** (`/people/events`), see every event that has not ended with its poster, place and grid time, and take one down with a reason of up to 255 characters. It leaves search at once, the poster sees "Taken down by staff" on their list, and the audit log gets a `takedown-event` entry. An event that is cancelled or already taken down cannot be taken down again; the first name and reason stay. Moderators can read the list but have no button. This is a lighter action than a takedown case, which is about inventory items.
+- **How long it is kept:** the poster's own list keeps an event for 30 days after it ends, then it is deleted.
+- **Not yet:** paid or featured listings (a later money release), and the Search settings page where the kinds and the 10-event limit will be edited (plan 4).

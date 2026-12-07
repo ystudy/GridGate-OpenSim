@@ -59,6 +59,8 @@ public static class StaffMenu
                 (true, new("Tickets", "/people/tickets", "/people/tickets")),
                 (admin, new("Groups", "/groups", "/groups")),
                 (admin, new("Takedowns", "/people/takedowns", "/people/takedowns")),
+                // Everyone on staff may read the list; only Owner and Admin get the button that takes an event down.
+                (true, new("Events", "/people/events", "/people/events")),
                 (owner, new("Staff", "/staff", "/staff")))));
 
             Add(groups, new("Guest pages", "/guest-pages", Items(

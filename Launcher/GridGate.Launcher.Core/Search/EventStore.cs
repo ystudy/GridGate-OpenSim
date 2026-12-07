@@ -34,6 +34,7 @@ public interface IEventStore
     /// <summary>Cancels the poster's own event; false if it is not theirs, or staff took it down.</summary>
     Task<bool> CancelAsync(uint id, Guid poster, CancellationToken ct);
 
+    /// <summary>Staff take an event down; false if there is no such event or staff already took it down (the first name and reason stay).</summary>
     Task<bool> TakeDownAsync(uint id, string by, string reason, CancellationToken ct);
 
     Task<EventRow?> GetAsync(uint id, CancellationToken ct);
@@ -109,7 +110,7 @@ public sealed class EventStore(Func<LauncherSettings> settings, TimeProvider tim
     {
         await using var conn = await OpenAsync(ct);
         await using var cmd = new MySqlCommand(
-            "UPDATE search_events SET taken_down_by = @by, taken_down_reason = @reason WHERE event_id = @id", conn);
+            "UPDATE search_events SET taken_down_by = @by, taken_down_reason = @reason WHERE event_id = @id AND taken_down_by IS NULL", conn);
         cmd.Parameters.AddWithValue("@id", id);
         cmd.Parameters.AddWithValue("@by", by);
         cmd.Parameters.AddWithValue("@reason", reason);

@@ -29,6 +29,8 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
     private WebApplication? _app;
     private readonly HttpClient _http = new();
     private int _port;
+    private EventStore? _events;
+    private EventReloads? _reloads;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -59,6 +61,8 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         var time = TimeProvider.System;
         var store = new SearchStore(() => settings, time);
         var index = new SearchIndex();
+        _events = new EventStore(() => settings, time);
+        _reloads = new EventReloads(_events, index, time, () => settings);
 
         var builder = WebApplication.CreateSlimBuilder();
         _port = MoneyMariaDb.FreePort();
@@ -97,6 +101,18 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         return await response.Content.ReadAsStringAsync(Ct);
     }
 
+    private async Task<string[]> EventNamesAsync()
+    {
+        var body = new StringBuilder("<?xml version=\"1.0\"?><methodCall><methodName>dir_events_query</methodName><params><param><value><struct>");
+        foreach (var (n, v) in new[] { ("text", "u|0|"), ("flags", DirFlags.IncludePG.ToString()), ("query_start", "0") })
+            body.Append($"<member><name>{n}</name><value><string>{System.Security.SecurityElement.Escape(v)}</string></value></member>");
+        body.Append("</struct></value></param></params></methodCall>");
+        using var response = await _http.PostAsync($"http://127.0.0.1:{_port}/search/v1/query", new StringContent(body.ToString(), Encoding.UTF8, "text/xml"), Ct);
+        Assert.True(response.IsSuccessStatusCode);
+        return [.. XDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).Descendants("member")
+            .Where(m => m.Element("name")!.Value == "name").Select(m => m.Element("value")!.Value.Trim())];
+    }
+
     private static string[] ParcelIds(string xml) =>
         [.. XDocument.Parse(xml).Descendants("member")
             .Where(m => m.Element("name")!.Value == "parcel_id")
@@ -125,5 +141,30 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
 
         Assert.Equal("HTTP 401", why);
         Assert.Empty(ParcelIds(await PlacesAsync("lighthouse")));
+    }
+
+    [Fact]
+    public async Task An_event_posted_on_the_website_is_found_in_the_viewer()
+    {
+        await StartAsync();
+        using var client = Client(Key);
+        var poster = Guid.NewGuid();
+        var feed = new RegionFeed(RegionId, "One", 0, false, true,
+            [new ParcelFeed(ParcelId, "Lighthouse Cafe", "good beer", 0x1000, 0, 512, 0, Guid.Empty, poster, Guid.Empty, false, 1, 2, 3, Guid.Empty, false, InfoId)], []);
+        Assert.True(await client.SendAsync(feed, Ct));
+
+        // The posting form lists the poster's own parcels from the region's feed; the page then stores the event and reloads search.
+        var place = Assert.Single(await _events!.PlacesAsync(poster, [], Ct));
+        Assert.Equal("Lighthouse Cafe", place.ParcelName);
+        var start = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
+        var id = await _events.AddAsync(new EventRow(0, poster, "Beer night", "Come along", "Club", 23, start, 60, place.RegionId,
+            place.ParcelId, place.ParcelName, place.X, place.Y, place.Z, 0, false, null, null), Ct);
+        await _reloads!.ReloadAsync(Ct);
+        Assert.Equal(["Beer night"], await EventNamesAsync());
+
+        // Staff take it down: the viewer's list no longer has it.
+        Assert.True(await _events.TakeDownAsync(id, "Test Admin", "not allowed", Ct));
+        await _reloads.ReloadAsync(Ct);
+        Assert.Empty(await EventNamesAsync());
     }
 }

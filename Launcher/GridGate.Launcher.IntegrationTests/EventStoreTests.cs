@@ -92,6 +92,20 @@ public sealed class EventStoreTests(MoneyMariaDb maria) : IClassFixture<MoneyMar
     }
 
     [Fact]
+    public async Task A_second_take_down_keeps_the_first_name_and_reason()
+    {
+        var (store, _) = await StartAsync();
+        var id = await store.AddAsync(Event(), Ct);
+
+        Assert.True(await store.TakeDownAsync(id, "first staff", "spam", Ct));
+        Assert.False(await store.TakeDownAsync(id, "second staff", "other words", Ct));
+
+        var row = (await store.GetAsync(id, Ct))!;
+        Assert.Equal("first staff", row.TakenDownBy);
+        Assert.Equal("spam", row.TakenDownReason);
+    }
+
+    [Fact]
     public async Task Cancelled_and_taken_down_events_are_not_current()
     {
         var (store, _) = await StartAsync();

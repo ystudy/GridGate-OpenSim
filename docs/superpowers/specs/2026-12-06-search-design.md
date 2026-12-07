@@ -205,6 +205,11 @@ Bidding comes in the second release (§8.3). Until then, events in the same hour
 - The poster can edit or cancel their event. Staff can take any event down, through the existing takedown flow, which is
   written to the audit log.
 
+> **Note (plan 3):** two decisions made while planning events replace wording above. There is no "resident-text scan" at run time, so
+> events get their own text check (title 3 to 60 characters, description up to 1000, no control characters). And the "takedown flow"
+> is built around inventory items, so events get a lighter staff action: Owner or Admin takes an event down on `/people/events` with a
+> reason, and the audit log gets `takedown-event`. Linking it to a takedown case later would be additive.
+
 ## 8. Fees and paid listings
 
 ### 8.1 What can cost money

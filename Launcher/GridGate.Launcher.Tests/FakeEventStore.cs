@@ -80,7 +80,7 @@ internal sealed class FakeEventStore(Func<DateTimeOffset> now) : IEventStore
         Check();
         lock (_gate)
         {
-            var i = _rows.FindIndex(r => r.Id == id);
+            var i = _rows.FindIndex(r => r.Id == id && r.TakenDownBy is null);
             if (i < 0) return Task.FromResult(false);
             _rows[i] = _rows[i] with { TakenDownBy = by, TakenDownReason = reason };
             return Task.FromResult(true);

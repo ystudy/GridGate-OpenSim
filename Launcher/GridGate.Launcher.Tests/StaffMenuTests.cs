@@ -24,7 +24,7 @@ public sealed class StaffMenuTests
     {
         Assert.Equal(["Home", "World", "People", "Guest pages", "Security", "Settings", "You"], Top(StaffRole.Owner, plan, canApprove: true));
         Assert.Equal(["Regions", "Estates", "Hypergrid links", "OAR library", "Recently deleted"], Inside(StaffRole.Owner, plan, "World"));
-        Assert.Equal(["Find a person", "Sign-ups", "Sign-up and bots", "Tickets", "Groups", "Takedowns", "Staff"], Inside(StaffRole.Owner, plan, "People", canApprove: true));
+        Assert.Equal(["Find a person", "Sign-ups", "Sign-up and bots", "Tickets", "Groups", "Takedowns", "Events", "Staff"], Inside(StaffRole.Owner, plan, "People", canApprove: true));
         Assert.Equal(["All guest pages", "Splash page", "Front page", "Legal pages", "Page wording", "Languages", "Inventory backups", "Starter avatars", "Password reset"], Inside(StaffRole.Owner, plan, "Guest pages"));
         // The Region Servers page is the Grid Asset Server's own (search plan 2): its pairing code and its waiting regions.
         Assert.Equal(plan == OwnerPlan.GridAsset
@@ -38,15 +38,15 @@ public sealed class StaffMenuTests
     {
         Assert.Equal(["Home", "World", "People", "Guest pages", "Settings", "You"], Top(StaffRole.Admin, OwnerPlan.Local, canApprove: true));
         Assert.Equal(["All guest pages", "Splash page", "Front page"], Inside(StaffRole.Admin, OwnerPlan.Local, "Guest pages"));
-        Assert.Equal(["Find a person", "Sign-ups", "Tickets", "Groups", "Takedowns"], Inside(StaffRole.Admin, OwnerPlan.Local, "People", canApprove: true));
-        Assert.Equal(["Find a person", "Tickets", "Groups", "Takedowns"], Inside(StaffRole.Admin, OwnerPlan.Local, "People"));
+        Assert.Equal(["Find a person", "Sign-ups", "Tickets", "Groups", "Takedowns", "Events"], Inside(StaffRole.Admin, OwnerPlan.Local, "People", canApprove: true));
+        Assert.Equal(["Find a person", "Tickets", "Groups", "Takedowns", "Events"], Inside(StaffRole.Admin, OwnerPlan.Local, "People"));
     }
 
     [Fact]
     public void Supervisor_who_cannot_approve_sees_Hypergrid_People_and_their_own_menu()
     {
         Assert.Equal(["Hypergrid links", "People", "Money", "You"], Top(StaffRole.Supervisor, OwnerPlan.Local));
-        Assert.Equal(["Find a person", "Tickets"], Inside(StaffRole.Supervisor, OwnerPlan.Local, "People"));
+        Assert.Equal(["Find a person", "Tickets", "Events"], Inside(StaffRole.Supervisor, OwnerPlan.Local, "People"));
         var world = StaffMenu.For(StaffRole.Supervisor, On(OwnerPlan.Local), false).Single(g => g.Text == "World");
         Assert.Equal("/hypergrid", world.SingleHref);
     }
@@ -54,7 +54,7 @@ public sealed class StaffMenuTests
     [Fact]
     public void Supervisor_who_may_approve_gets_a_People_dropdown()
     {
-        Assert.Equal(["Find a person", "Sign-ups", "Tickets"], Inside(StaffRole.Supervisor, OwnerPlan.Local, "People", canApprove: true));
+        Assert.Equal(["Find a person", "Sign-ups", "Tickets", "Events"], Inside(StaffRole.Supervisor, OwnerPlan.Local, "People", canApprove: true));
         var signUps = StaffMenu.For(StaffRole.Supervisor, On(OwnerPlan.Local), true).Single(g => g.Text == "People").Items[1];
         Assert.True(signUps.Badge);
     }
