@@ -39,6 +39,9 @@
   <ItemGroup>
     <!-- The region module's service client, tested against the real money service (money plan 2, task 3). -->
     <Compile Include="$(GgRoot)addon-modules/GridGateMoney/MoneyServiceClient.cs" Link="Money/MoneyServiceClient.cs" />
+    <!-- The region module's search feed client, tested against the real search service (search plan 1, task 9).
+         Its wire types come in through Launcher.Core, which already compiles SearchFeedWire.cs. -->
+    <Compile Include="$(GgRoot)addon-modules/GridGateSearch/SearchFeedClient.cs" Link="Search/SearchFeedClient.cs" />
   </ItemGroup>
 
 </Project>
