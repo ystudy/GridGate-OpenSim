@@ -14,7 +14,11 @@
 {
     <div id="event-groups-down" class="alert alert-warning" role="alert">@T["Events.GroupsDown"]</div>
 }
-@if (Model.Places.Count == 0)
+@if (Model.Unavailable)
+{
+    <div id="event-unavailable" class="error-box error alert alert-danger" role="alert">@T["Events.Unavailable"]</div>
+}
+else if (Model.Places.Count == 0)
 {
     <p id="event-no-land">@T["Events.NoLand"]</p>
 }
@@ -69,10 +73,8 @@ else
             <select class="form-select" id="event-place" name="ParcelId">
                 @if (Model.ParcelId is not { } chosen || Model.Places.All(p => p.ParcelId != chosen))
                 {
-                    @if (editing)
-                    {
+                    @* A place that is gone (a copy from sold land) leaves nothing chosen: the resident picks one. *@
                         <option value="" selected disabled>@T["Events.PickPlace"]</option>
-                    }
                 }
                 @foreach (var place in Model.Places)
                 {

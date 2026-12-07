@@ -430,6 +430,85 @@ public sealed class MyEventsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task List_says_so_when_the_search_database_is_down()
+    {
+        _store.Down = new TimeoutException("down");
+        using var client = await GuestAsync();
+
+        using var r = await client.GetAsync("/guest/events", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var doc = new HtmlParser().ParseDocument(await r.Content.ReadAsStringAsync(Ct));
+        Assert.Equal("Events can't be reached right now. Try again in a minute.", doc.QuerySelector("#events-unavailable")!.TextContent.Trim());
+        Assert.NotNull(doc.QuerySelector("#avatar-tabs"));
+    }
+
+    [Fact]
+    public async Task Form_says_so_when_the_search_database_is_down_on_open_and_on_save()
+    {
+        using var client = await GuestAsync();
+        var token = Token(await DocAsync(client, "/guest/events/edit"));
+        _store.Down = new TimeoutException("down");
+
+        using var open = await client.GetAsync("/guest/events/edit", Ct);
+        using var save = await PostAsync(client, "/guest/events/edit", token, Form());
+
+        foreach (var r in new[] { open, save })
+        {
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            var doc = new HtmlParser().ParseDocument(await r.Content.ReadAsStringAsync(Ct));
+            Assert.NotNull(doc.QuerySelector("#event-unavailable"));
+            Assert.Null(doc.QuerySelector("#event-title"));
+        }
+        Assert.Empty(_store.Rows);
+    }
+
+    [Fact]
+    public async Task Cancel_says_so_when_the_search_database_is_down()
+    {
+        var mine = _store.Seed(Mine());
+        using var client = await GuestAsync();
+        var token = Token(await DocAsync(client, "/guest/events"));
+        _store.Down = new TimeoutException("down");
+
+        using var r = await PostAsync(client, "/guest/events?handler=cancel", token, new() { ["id"] = mine.Id.ToString() });
+
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        _store.Down = null;
+        Assert.Contains("Events can't be reached right now.", (await DocAsync(client, "/guest/events")).Body!.TextContent);
+    }
+
+    [Fact]
+    public async Task A_save_whose_reload_fails_still_counts_as_saved()
+    {
+        using var client = await GuestAsync();
+        var token = Token(await DocAsync(client, "/guest/events/edit"));
+        _store.CurrentDown = new TimeoutException("down");
+
+        using var r = await PostAsync(client, "/guest/events/edit", token, Form());
+
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Equal("/guest/events", r.Headers.Location?.OriginalString);
+        Assert.Single(_store.Rows);
+    }
+
+    [Fact]
+    public async Task Copy_from_a_parcel_no_longer_held_makes_the_resident_pick_a_place()
+    {
+        var mine = _store.Seed(Mine());
+        _store.Parcels.RemoveAll(p => p.ParcelId == Cottage);
+        _store.Parcels.Add(new EventPlace(Rocky, "Rocky", Hall, "Club house", 1, 2, 3, Me, Guid.Empty, false));
+        using var client = await GuestAsync();
+
+        var doc = await DocAsync(client, "/guest/events/edit?copy=" + mine.Id);
+
+        var chosen = doc.QuerySelector("select[name=ParcelId] option[selected]")!;
+        Assert.Equal("", chosen.GetAttribute("value"));
+        Assert.True(chosen.HasAttribute("disabled"));
+        Assert.Equal(["Pick a place", "Rocky — Club house"], doc.QuerySelectorAll("select[name=ParcelId] option").Select(o => o.TextContent.Trim()));
+    }
+
+    [Fact]
     public async Task Markup_in_the_title_shows_as_text()
     {
         _store.Seed(Mine("<b>Bold</b> & <script>alert(1)</script>"));

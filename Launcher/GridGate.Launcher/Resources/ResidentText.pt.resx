@@ -812,4 +812,5 @@
   <data name="Events.StartTooFar" xml:space="preserve"><value>O evento pode começar no máximo daqui a um ano.</value></data>
   <data name="Events.PlaceGone" xml:space="preserve"><value>Você não pode mais realizar eventos nessa parcela. Escolha outro local.</value></data>
   <data name="Events.LimitReached" xml:space="preserve"><value>Você já tem {0} eventos futuros. Cancele um ou espere um terminar.</value></data>
+  <data name="Events.Unavailable" xml:space="preserve"><value>Os eventos não estão disponíveis agora. Tente de novo em um minuto.</value></data>
 </root>

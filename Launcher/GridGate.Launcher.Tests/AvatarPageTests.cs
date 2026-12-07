@@ -96,6 +96,7 @@ public sealed class AvatarPageTests
     [Theory]
     [InlineData("/guest", "avatar")]
     [InlineData("/map", "map")]
+    [InlineData("/guest/events", "events")]
     [InlineData("/guest/account", "profile")]
     [InlineData("/guest/connect", "download")]
     [InlineData("/guest/regions", "avatar")] // the coins, upload and two-factor pages: in their own tests, which turn them on

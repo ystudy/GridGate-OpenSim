@@ -12,6 +12,17 @@ internal sealed class FakeEventStore(Func<DateTimeOffset> now) : IEventStore
     /// <summary>The parcels the store says people may use; <see cref="PlacesAsync"/> picks from them like the real query.</summary>
     public List<EventPlace> Parcels { get; } = [];
 
+    /// <summary>When set, every call throws it (the search database is down), except <see cref="CurrentAsync"/>.</summary>
+    public Exception? Down { get; set; }
+
+    /// <summary>When set, only <see cref="CurrentAsync"/> (what a search reload reads) throws it.</summary>
+    public Exception? CurrentDown { get; set; }
+
+    private void Check()
+    {
+        if (Down is { } e) throw e;
+    }
+
     public IReadOnlyList<EventRow> Rows
     {
         get { lock (_gate) return [.. _rows]; }
@@ -31,6 +42,7 @@ internal sealed class FakeEventStore(Func<DateTimeOffset> now) : IEventStore
 
     public Task<uint> AddAsync(EventRow e, CancellationToken ct)
     {
+        Check();
         lock (_gate)
         {
             var id = _next++;
@@ -41,6 +53,7 @@ internal sealed class FakeEventStore(Func<DateTimeOffset> now) : IEventStore
 
     public Task<bool> UpdateAsync(EventRow e, CancellationToken ct)
     {
+        Check();
         lock (_gate)
         {
             var i = _rows.FindIndex(r => r.Id == e.Id && r.PosterId == e.PosterId && r.TakenDownBy is null);
@@ -52,6 +65,7 @@ internal sealed class FakeEventStore(Func<DateTimeOffset> now) : IEventStore
 
     public Task<bool> CancelAsync(uint id, Guid poster, CancellationToken ct)
     {
+        Check();
         lock (_gate)
         {
             var i = _rows.FindIndex(r => r.Id == id && r.PosterId == poster && r.TakenDownBy is null);
@@ -63,6 +77,7 @@ internal sealed class FakeEventStore(Func<DateTimeOffset> now) : IEventStore
 
     public Task<bool> TakeDownAsync(uint id, string by, string reason, CancellationToken ct)
     {
+        Check();
         lock (_gate)
         {
             var i = _rows.FindIndex(r => r.Id == id);
@@ -74,36 +89,43 @@ internal sealed class FakeEventStore(Func<DateTimeOffset> now) : IEventStore
 
     public Task<EventRow?> GetAsync(uint id, CancellationToken ct)
     {
+        Check();
         lock (_gate) return Task.FromResult(_rows.FirstOrDefault(r => r.Id == id));
     }
 
     public Task<IReadOnlyList<EventRow>> ByPosterAsync(Guid poster, CancellationToken ct)
     {
+        Check();
         lock (_gate) return Task.FromResult<IReadOnlyList<EventRow>>(_rows.Where(r => r.PosterId == poster).ToList());
     }
 
     public Task<int> UpcomingCountAsync(Guid poster, long nowUnix, CancellationToken ct)
     {
+        Check();
         lock (_gate) return Task.FromResult(_rows.Count(r => r.PosterId == poster && r.Listed && r.EndUtc > nowUnix));
     }
 
     public Task<IReadOnlyList<EventRow>> CurrentAsync(long nowUnix, CancellationToken ct)
     {
+        if (CurrentDown is { } down) throw down;
         lock (_gate) return Task.FromResult<IReadOnlyList<EventRow>>(_rows.Where(r => r.Listed && r.EndUtc > nowUnix).OrderBy(r => r.StartUtc).ToList());
     }
 
     public Task<IReadOnlyList<EventRow>> AllNotPurgedAsync(CancellationToken ct)
     {
+        Check();
         lock (_gate) return Task.FromResult<IReadOnlyList<EventRow>>([.. _rows]);
     }
 
     public Task<int> PurgeEndedBeforeAsync(long cutoffUnix, CancellationToken ct)
     {
+        Check();
         lock (_gate) return Task.FromResult(_rows.RemoveAll(r => r.EndUtc < cutoffUnix));
     }
 
     public Task<IReadOnlyList<EventPlace>> PlacesAsync(Guid owner, IReadOnlyCollection<Guid> groups, CancellationToken ct)
     {
+        Check();
         lock (_gate)
             return Task.FromResult<IReadOnlyList<EventPlace>>(Parcels
                 .Where(p => p.OwnerId == owner || (p.GroupOwned && groups.Contains(p.GroupId)))

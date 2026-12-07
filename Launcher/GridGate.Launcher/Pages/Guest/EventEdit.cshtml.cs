@@ -16,7 +16,7 @@ namespace GridGate.Launcher.Pages.Guest;
 /// it is now, whatever the form says.
 /// </summary>
 public sealed class EventEditModel(IEventStore store, IGridGroups groups, EventReloads reloads, SearchIndex index,
-    Func<LauncherSettings> settings, TimeProvider time, IStringLocalizer<ResidentText> t) : PageModel
+    Func<LauncherSettings> settings, TimeProvider time, ILogger<EventEditModel> log, IStringLocalizer<ResidentText> t) : PageModel
 {
     /// <summary>The viewer's event times and our start times come in steps of this many minutes.</summary>
     private const int StepMinutes = 15;
@@ -47,7 +47,45 @@ public sealed class EventEditModel(IEventStore store, IGridGroups groups, EventR
     public static IEnumerable<string> TimeSteps { get; } =
         Enumerable.Range(0, 24 * 60 / StepMinutes).Select(i => TimeSpan.FromMinutes(i * StepMinutes).ToString(@"hh\:mm", CultureInfo.InvariantCulture)).ToList();
 
+    /// <summary>True when the search database could not be reached: the page then says so, instead of failing.</summary>
+    public bool Unavailable { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(int? id, int? copy, CancellationToken ct)
+    {
+        try { return await GetCoreAsync(id, copy, ct); }
+        catch (Exception e) when (SearchDown.Is(e) && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "The event form could not be prepared.");
+            Unavailable = true;
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostAsync(int? id, CancellationToken ct)
+    {
+        try { return await PostCore(id, ct); }
+        catch (Exception e) when (SearchDown.Is(e) && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "An event could not be saved.");
+            Unavailable = true;
+            return Page();
+        }
+    }
+
+    /// <summary>
+    /// Search catches up on a saved change at once; if that read fails the event is still saved, and the reload that runs every
+    /// minute puts it in search, so the resident is not asked to save it again.
+    /// </summary>
+    private async Task ReloadAsync(CancellationToken ct)
+    {
+        try { await reloads.ReloadAsync(ct); }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "Search could not be reloaded after an event was saved; the next scheduled reload will do it.");
+        }
+    }
+
+    private async Task<IActionResult> GetCoreAsync(int? id, int? copy, CancellationToken ct)
     {
         if (GuestSignIn.Read(User) is not { } guest) return Challenge();
         Kinds = settings().Search.Kinds;
@@ -72,7 +110,7 @@ public sealed class EventEditModel(IEventStore store, IGridGroups groups, EventR
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync(int? id, CancellationToken ct)
+    private async Task<IActionResult> PostCore(int? id, CancellationToken ct)
     {
         if (GuestSignIn.Read(User) is not { } guest) return Challenge();
         var me = guest.Principal;
@@ -119,7 +157,7 @@ public sealed class EventEditModel(IEventStore store, IGridGroups groups, EventR
             place!.RegionId, place.ParcelId, place.ParcelName, place.X, place.Y, place.Z, existing?.PostedAt ?? 0, false, null, null);
         if (existing is null) await store.AddAsync(row2, ct);
         else if (!await store.UpdateAsync(row2, ct)) return NotFound();
-        await reloads.ReloadAsync(ct);
+        await ReloadAsync(ct);
         Notice = t["Events.Saved", text.Title];
         return Redirect("/guest/events");
     }

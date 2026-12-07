@@ -16,7 +16,7 @@ public sealed record MyEventRow(uint Id, string Title, string Kind, DateTimeOffs
 /// A resident's own events: what is coming up, and what ended in the last 30 days, with cancel and copy forward. Everything is
 /// the poster's own: another person's event id is a 404, whatever the form said.
 /// </summary>
-public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<LauncherSettings> settings, TimeProvider time,
+public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<LauncherSettings> settings, TimeProvider time, ILogger<MyEventsModel> log,
     IStringLocalizer<ResidentText> t) : PageModel
 {
     /// <summary>How long the poster's list keeps an event after it ended.</summary>
@@ -29,14 +29,24 @@ public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<
     public int UpcomingCount { get; private set; }
     public int Limit { get; private set; }
 
+    /// <summary>The search database could not be read, so the list is not shown.</summary>
+    public bool Unavailable { get; private set; }
+
     [TempData] public string? Notice { get; set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         if (GuestSignIn.Read(User) is not { } guest) return Challenge();
         var now = time.GetUtcNow();
-        var rows = await store.ByPosterAsync(guest.Principal, ct);
+        IReadOnlyList<EventRow> rows;
         Limit = EventLimits.Of(settings());
+        try { rows = await store.ByPosterAsync(guest.Principal, ct); }
+        catch (Exception e) when (SearchDown.Is(e) && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "The events list could not be read.");
+            Unavailable = true;
+            return Page();
+        }
         UpcomingCount = rows.Count(r => r.Listed && r.EndUtc > now.ToUnixTimeSeconds());
 
         MyEventRow Line(EventRow r)
@@ -59,11 +69,19 @@ public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<
     public async Task<IActionResult> OnPostCancelAsync(uint id, CancellationToken ct)
     {
         if (GuestSignIn.Read(User) is not { } guest) return Challenge();
-        if (await store.GetAsync(id, ct) is not { } row || row.PosterId != guest.Principal || row.TakenDownBy is not null) return NotFound();
-        if (await store.CancelAsync(id, guest.Principal, ct))
+        try
         {
-            await reloads.ReloadAsync(ct);
-            Notice = t["Events.Cancelled", row.Title];
+            if (await store.GetAsync(id, ct) is not { } row || row.PosterId != guest.Principal || row.TakenDownBy is not null) return NotFound();
+            if (await store.CancelAsync(id, guest.Principal, ct))
+            {
+                await ReloadAsync(ct);
+                Notice = t["Events.Cancelled", row.Title];
+            }
+        }
+        catch (Exception e) when (SearchDown.Is(e) && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "An event could not be cancelled.");
+            Notice = t["Events.Unavailable"];
         }
         return Redirect("/guest/events");
     }
@@ -72,8 +90,30 @@ public sealed class MyEventsModel(IEventStore store, EventReloads reloads, Func<
     public async Task<IActionResult> OnPostCopyAsync(uint id, CancellationToken ct)
     {
         if (GuestSignIn.Read(User) is not { } guest) return Challenge();
-        if (await store.GetAsync(id, ct) is not { } row || row.PosterId != guest.Principal || row.TakenDownBy is not null) return NotFound();
+        try
+        {
+            if (await store.GetAsync(id, ct) is not { } row || row.PosterId != guest.Principal || row.TakenDownBy is not null) return NotFound();
+        }
+        catch (Exception e) when (SearchDown.Is(e) && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "An event could not be read to copy.");
+            Notice = t["Events.Unavailable"];
+            return Redirect("/guest/events");
+        }
         return Redirect("/guest/events/edit?copy=" + id);
+    }
+
+    /// <summary>
+    /// Search catches up on a saved change at once; if that read fails the change is still saved, and the reload that runs every
+    /// minute puts it in search, so the resident is not told it failed.
+    /// </summary>
+    private async Task ReloadAsync(CancellationToken ct)
+    {
+        try { await reloads.ReloadAsync(ct); }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "Search could not be reloaded after an event changed; the next scheduled reload will do it.");
+        }
     }
 }
 
@@ -82,4 +122,10 @@ public static class EventLimits
 {
     /// <summary>The setting, or 10 when it is below 1.</summary>
     public static int Of(LauncherSettings s) => s.Search.EventLimit < 1 ? 10 : s.Search.EventLimit;
+}
+
+/// <summary>Tells "the search database can't be reached" from a bug: a database or timeout failure, never a cancelled request.</summary>
+public static class SearchDown
+{
+    public static bool Is(Exception e) => e is MySqlConnector.MySqlException or TimeoutException or System.Net.Sockets.SocketException or IOException;
 }
