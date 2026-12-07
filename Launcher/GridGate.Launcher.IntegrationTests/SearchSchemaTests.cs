@@ -16,10 +16,10 @@ public sealed class SearchSchemaTests(MoneyMariaDb maria) : IClassFixture<MoneyM
         await db.EnsureSearchSchemaAsync();
         await db.EnsureSearchSchemaAsync();
 
-        Assert.Equal(4, await db.Scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'search'"));
-        foreach (var table in new[] { "search_regions", "search_parcels", "search_objects", "state" })
+        Assert.Equal(5, await db.Scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'search'"));
+        foreach (var table in new[] { "search_regions", "search_parcels", "search_objects", "search_events", "state" })
             Assert.Equal(1, await db.Scalar($"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'search' AND table_name = '{table}'"));
-        Assert.Equal("1", await db.Text("SELECT value FROM `search`.`state` WHERE name = 'schema_version'"));
+        Assert.Equal("2", await db.Text("SELECT value FROM `search`.`state` WHERE name = 'schema_version'"));
     }
 
     [Fact]
