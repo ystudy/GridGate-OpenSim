@@ -557,12 +557,7 @@ internal static class MoneyApi
     {
         if (grant.ServerHost is null) return grant;
         if (c.Pins is null) throw new MoneyUnavailableException(new InvalidOperationException("no region pins"));
-        var own = c.Settings().Regions.Select(r => r.Uuid).ToHashSet();
-        var server = c.Settings().Money.PairedServers?.FirstOrDefault(p => "server:" + p.Id.ToString("N") == grant.KeyId);
-        return grant with
-        {
-            Regions = server is null ? new HashSet<Guid>() : await c.Pins.CoveredAsync(server, grant.FromPort, grant.ToPort, own, ct, raiseMoves: true),
-        };
+        return await c.Pins.CoveringAsync(c.Settings(), grant, ct, raiseMoves: true);
     }
 
     private static async Task WriteAsync(HttpContext http, object answer, CancellationToken ct)

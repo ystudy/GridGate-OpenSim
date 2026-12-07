@@ -83,4 +83,32 @@ public sealed class RegionKeyRingTests
 
         Assert.Same(s, MoneyKeys.EnsureProgramKeys(s));
     }
+
+    [Fact]
+    public void Paired_servers_ring_holds_only_the_servers_keys()
+    {
+        const string serverKey = "key-for-a-paired-region-server-00000000000000000";
+        var (a, b) = (Guid.NewGuid(), Guid.NewGuid());
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(serverKey)));
+        var s = TwoPrograms() with
+        {
+            Money = TwoPrograms().Money with
+            {
+                PairedServers =
+                [
+                    new PairedServer(a, "192.168.1.20", hash, DateTimeOffset.UnixEpoch, 9000),
+                    new PairedServer(b, "192.168.1.20", new string('b', 64), DateTimeOffset.UnixEpoch, 9100),
+                ],
+            },
+        };
+        var ring = RegionKeyRing.ForPairedServers(s);
+
+        Assert.False(ring.TryAuthenticate(Key1, out _));
+        Assert.True(ring.TryAuthenticate(serverKey, out var grant));
+        Assert.Equal(new RegionKeyGrant("server:" + a.ToString("N"), grant!.Regions, "192.168.1.20", 9000, 9100), grant);
+        Assert.Empty(grant.Regions);
+        // The money ring still holds both kinds, programs first.
+        Assert.True(RegionKeyRing.FromSettings(s).TryAuthenticate(Key1, out _));
+        Assert.True(RegionKeyRing.FromSettings(s).TryAuthenticate(serverKey, out _));
+    }
 }

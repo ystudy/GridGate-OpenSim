@@ -511,7 +511,11 @@ builder.Services.AddSingleton(sp =>
         sp.GetRequiredService<MoneyAuthFailures>(), sp.GetRequiredService<ILoggerFactory>(), sp.GetRequiredService<MoneyStatus>(),
         sp.GetRequiredService<MoneyPairing>(), change => sp.GetRequiredService<IGridController>().UpdateSettings(change, writeConfig: false),
         sp.GetRequiredService<RegionPins>(), sp.GetRequiredService<RegionVerification>(), sp.GetRequiredService<MoneyLocations>(),
-        sp.GetRequiredService<MoneyAlerts>());
+        sp.GetRequiredService<MoneyAlerts>(),
+        // Search's feed for regions on paired Region Servers, over the same pinned HTTPS (search plan 2).
+        extra: link => GridGate.Launcher.Search.SearchFeedApi.MapLink(link, current, sp.GetRequiredService<RegionPins>(), sp.GetRequiredService<MoneyAuthFailures>(),
+            sp.GetRequiredService<GridGate.Launcher.Core.Search.ISearchStore>(), sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(),
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("GridGate.Launcher.Search.SearchFeedApi")));
 });
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MoneyServiceHost>());
 builder.Services.AddHostedService(sp => new MoneyMaintenance(sp.GetRequiredService<MoneyLedger>(), sp.GetRequiredService<MoneyGate>().ServiceMode,
