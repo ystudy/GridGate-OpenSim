@@ -102,18 +102,21 @@ public sealed class EventRulesTests
 
         Assert.Equal("Events.TitleShort", EventText.Check("   ", "x").ErrorKey);
         Assert.Equal("Events.TitleShort", EventText.Check(null, "x").ErrorKey);
+        Assert.Equal("Events.TitleShort", EventText.Check("ab", "x").ErrorKey);
+        Assert.Equal("Events.TitleShort", EventText.Check(" a ", "x").ErrorKey);
+        Assert.True(EventText.Check("abc", "x").Ok);
         Assert.Equal("Events.TitleLong", EventText.Check(new string('a', 61), "x").ErrorKey);
         Assert.True(EventText.Check(new string('a', 60), "x").Ok);
-        Assert.Equal("Events.DescriptionLong", EventText.Check("t", new string('a', 1001)).ErrorKey);
-        Assert.True(EventText.Check("t", new string('a', 1000)).Ok);
+        Assert.Equal("Events.DescriptionLong", EventText.Check("Tea", new string('a', 1001)).ErrorKey);
+        Assert.True(EventText.Check("Tea", new string('a', 1000)).Ok);
         Assert.Equal("Events.BadCharacters", EventText.Check("a\tb", "x").ErrorKey);
-        Assert.Equal("Events.BadCharacters", EventText.Check("t", "a\u0007b").ErrorKey);
+        Assert.Equal("Events.BadCharacters", EventText.Check("Tea", "a\u0007b").ErrorKey);
 
         var html = EventText.Check("<b>x</b>", "<i>y</i>");
         Assert.True(html.Ok);
         Assert.Equal("<b>x</b>", html.Title);
 
-        var none = EventText.Check("t", null);
+        var none = EventText.Check("Tea", null);
         Assert.True(none.Ok);
         Assert.Equal("", none.Description);
     }

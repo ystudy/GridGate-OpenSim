@@ -15,10 +15,10 @@ public sealed record EventTextResult(bool Ok, string Title, string Description, 
 /// <summary>The rules for an event's title and description.</summary>
 public static class EventText
 {
-    public const int TitleMax = 60, DescriptionMax = 1000;
+    public const int TitleMin = 3, TitleMax = 60, DescriptionMax = 1000;
 
     /// <summary>
-    /// Trims both, then checks them. The title needs 1 to 60 characters on one line; the description may be empty, up to
+    /// Trims both, then checks them. The title needs 3 to 60 characters on one line; the description may be empty, up to
     /// 1000, and keeps its line breaks. No other control characters. Markup is allowed here: pages escape on output.
     /// </summary>
     public static EventTextResult Check(string? title, string? description)
@@ -26,7 +26,7 @@ public static class EventText
         var t = (title ?? "").Trim();
         var d = (description ?? "").Trim();
         string? error =
-            t.Length == 0 ? "Events.TitleShort" :
+            t.Length < TitleMin ? "Events.TitleShort" :
             t.Length > TitleMax ? "Events.TitleLong" :
             d.Length > DescriptionMax ? "Events.DescriptionLong" :
             t.Any(char.IsControl) || d.Any(c => char.IsControl(c) && c != '\n' && c != '\r') ? "Events.BadCharacters" :
