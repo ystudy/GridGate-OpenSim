@@ -1,0 +1,42 @@
+@page "/advanced/pairing"
+@model GridGate.Launcher.Pages.Advanced.PairingModel
+@{
+    ViewData["Title"] = "Pairing";
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/advanced">Settings</a></li><li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li></ol></nav>
+<h1>Pairing<help-tip class="help-start">Pairing lets the grid list this server's regions in search and, when the grid's money is on, take payments.</help-tip></h1>
+<error-box text="@Model.Error" />
+<ok-box text="@Model.Notice" />
+<section class="work-panel" aria-labelledby="rs-pairing-title">
+    <h2 id="rs-pairing-title" class="panel-title">Pairing with the Grid Asset Server</h2>
+    <p id="rs-pairing-state">
+        @switch (Model.State)
+        {
+            case GridGate.Launcher.Pages.Advanced.PairingModel.PairState.Paired:
+                @:Paired on @Model.PairedAt!.Value.ToString("yyyy-MM-dd").
+                break;
+            case GridGate.Launcher.Pages.Advanced.PairingModel.PairState.CertificateChanged:
+                @:The grid's certificate changed: pair again.
+                break;
+            default:
+                @:Not paired: the grid can't list these regions in search, and when its money is on they refuse payments.
+                break;
+        }
+    </p>
+    <form method="post" action="/advanced/pairing?handler=Pair" asp-antiforgery="true" class="mb-3">
+        <label class="form-label" for="rs-pairing-code">Pairing code<help-tip>Make one on the Grid Asset Server, under Region Servers. It works once, for 15 minutes. Pairing restarts this server's running regions, so anyone in them is disconnected.</help-tip></label>
+        <input class="form-control mb-2" id="rs-pairing-code" name="Code" maxlength="32" autocomplete="off" spellcheck="false" placeholder="7K2M-9QXD-4HTB-ZW3R" required>
+        <button type="submit" class="btn btn-primary">Pair</button>
+    </form>
+    @if (Model.State != GridGate.Launcher.Pages.Advanced.PairingModel.PairState.NotPaired)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <form method="post" action="/advanced/pairing?handler=Check" asp-antiforgery="true">
+                <button type="submit" class="btn btn-outline-secondary">Check</button>
+            </form>
+            <form method="post" action="/advanced/pairing?handler=Unpair" asp-antiforgery="true">
+                <button type="submit" class="btn btn-outline-danger">Unpair</button>
+            </form>
+        </div>
+    }
+</section>

@@ -25,6 +25,7 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
     private string _fingerprint = "";
     private int _port;
     private RegionPins _pins = null!;
+    private MoneyMode _mode = MoneyMode.Play;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -36,12 +37,13 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
     }
 
     /// <summary>The Grid Asset Server's money service on loopback, Play coins on.</summary>
-    private async Task<MoneyTestDatabase> StartGridAsync()
+    private async Task<MoneyTestDatabase> StartGridAsync(MoneyMode mode = MoneyMode.Play)
     {
+        _mode = mode;
         var db = await maria.FreshAsync();
         await db.EnsureSchemaAsync();
         _port = MoneyMariaDb.FreePort();
-        _grid = db.Settings with { Plan = OwnerPlan.GridAsset, MoneyPort = _port, Money = new MoneySettings(Mode: MoneyMode.Play) };
+        _grid = db.Settings with { Plan = OwnerPlan.GridAsset, MoneyPort = _port, Money = new MoneySettings(Mode: mode) };
         var dbSettings = _grid;
         var presence = new PresenceCheck(MoneyConnections.Robust(() => dbSettings));
         var ledger = new MoneyLedger(MoneyConnections.Money(() => dbSettings), () => _grid.Money, () => MoneyMode.Play,
@@ -51,7 +53,7 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
         _fingerprint = MoneyCertificate.Fingerprint(cert);
         _pairing = new MoneyPairing(TimeProvider.System);
         _pins = new RegionPins(MoneyConnections.Money(() => dbSettings), new RegionHosts(MoneyConnections.Robust(() => dbSettings)), TimeProvider.System);
-        _host = new MoneyServiceHost(ledger, presence, () => _grid, () => MoneyMode.Play, () => true, () => cert,
+        _host = new MoneyServiceHost(ledger, presence, () => _grid, () => _mode, () => true, () => cert,
             new MoneyAuthFailures(TimeProvider.System, NullLogger<MoneyAuthFailures>.Instance), NullLoggerFactory.Instance, new MoneyStatus(), _pairing,
             change => _grid = change(_grid), _pins);
         await _host.StartAsync(Ct);
@@ -59,18 +61,18 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
     }
 
     /// <summary>The Region Server's settings, joined to a grid that publishes <paramref name="fingerprint"/> on <paramref name="port"/>.</summary>
-    private static LauncherSettings RegionServer(int port, string fingerprint) => new LauncherSettings
+    private static LauncherSettings RegionServer(int port, string fingerprint, MoneyMode mode = MoneyMode.Play) => new LauncherSettings
     {
         Db = new DatabaseSecrets("r", "b", "o"),
         Console = new ConsoleSecrets("u", "p"),
         MachineId = "rs",
         Plan = OwnerPlan.RegionServer,
         Hostname = "192.168.1.20",
-        Join = Joined(port, fingerprint),
+        Join = Joined(port, fingerprint, mode),
     };
 
-    private static JoinedGrid Joined(int port, string fingerprint) => new("127.0.0.1", 8002, 8003, "Avalon", "http://127.0.0.1:8002/", "1.0", false, null, null,
-        MoneyMode.Play, port, fingerprint, "http://127.0.0.1:8001/economy/");
+    private static JoinedGrid Joined(int port, string fingerprint, MoneyMode mode = MoneyMode.Play) => new("127.0.0.1", 8002, 8003, "Avalon", "http://127.0.0.1:8002/", "1.0", false, null, null,
+        mode, port, fingerprint, "http://127.0.0.1:8001/economy/");
 
     private sealed class FakeJoin(JoinedGrid answer) : IGridJoinClient
     {
@@ -240,15 +242,34 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
         Assert.Equal(PairingHealth.CertificateChanged, await new MoneyPairClient(new FakeJoin(rs.Join!), TimeProvider.System).CheckAsync(paired, Ct));
     }
 
-    [Fact]
-    public async Task Grid_money_off_has_nothing_to_pair()
+    [Theory]
+    [InlineData(MoneyMode.Off)]
+    [InlineData(MoneyMode.Gloebit)]
+    public async Task Pair_client_pairs_when_grid_money_is_off_or_gloebit(MoneyMode mode)
     {
-        var rs = RegionServer(8000, new string('A', 64));
-        var client = new MoneyPairClient(new FakeJoin(rs.Join! with { Money = MoneyMode.Off }), TimeProvider.System);
+        await StartGridAsync(mode);
+        var (code, _) = _pairing.Issue();
+        var rs = RegionServer(_port, _fingerprint, mode);
+        var client = new MoneyPairClient(new FakeJoin(rs.Join!), TimeProvider.System);
+
+        var outcome = await client.PairAsync(rs, PairingCode.Show(code), Ct);
+
+        Assert.Null(outcome.Error);
+        var pairing = Assert.IsType<ServerPairing>(outcome.Pairing);
+        Assert.Equal(_fingerprint, pairing.Fingerprint);
+        Assert.Equal("192.168.1.20", Assert.Single(_grid.Money.PairedServers!).Host);
+    }
+
+    [Fact]
+    public async Task Grid_that_publishes_no_link_is_too_old_to_pair()
+    {
+        var rs = RegionServer(8000, new string('A', 64), MoneyMode.Off);
+        var join = rs.Join! with { MoneyPort = null, MoneyFingerprint = null };
+        var client = new MoneyPairClient(new FakeJoin(join), TimeProvider.System);
 
         var outcome = await client.PairAsync(rs, PairingCode.New(), Ct);
 
-        Assert.Equal("The grid's money is off, so there's nothing to pair.", outcome.Error);
+        Assert.Equal("The Grid Asset Server's GridGate is too old to pair. Update it first.", outcome.Error);
     }
 
     [Fact]

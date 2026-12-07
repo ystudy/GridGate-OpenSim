@@ -86,8 +86,9 @@ public static class StaffMenu
             // The mail account the grid sends from: server plumbing, so with the other settings. Only where there is a guest side.
             (owner && staffPlans, new("Email server", "/security/email", "/security/email")),
             (staffPlans, new("Money", "/money", "/money")),
-            // A Region Server pairs with its grid's money here (money plan 3).
+            // A Region Server's Gloebit app and its pairing with the grid (money plan 3, search plan 2).
             (admin && s.Plan == OwnerPlan.RegionServer, new("Money", "/advanced/money", "/advanced/money")),
+            (admin && s.Plan == OwnerPlan.RegionServer, new("Pairing", "/advanced/pairing", "/advanced/pairing")),
             (admin, new("Logs", "/logs", "/logs")))));
 
         groups.Add(new(You, "/profile/sessions", Items(

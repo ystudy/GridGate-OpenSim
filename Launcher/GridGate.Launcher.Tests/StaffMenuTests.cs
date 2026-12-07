@@ -92,6 +92,9 @@ public sealed class StaffMenuTests
     {
         var money = StaffMenu.For(StaffRole.Admin, On(OwnerPlan.RegionServer), false).Single(g => g.Text == "Settings").Items.Single(i => i.Text == "Money");
         Assert.Equal("/advanced/money", money.Href);
+        var pairing = StaffMenu.For(StaffRole.Admin, On(OwnerPlan.RegionServer), false).Single(g => g.Text == "Settings").Items.Single(i => i.Text == "Pairing");
+        Assert.Equal("/advanced/pairing", pairing.Href);
+        Assert.DoesNotContain("Pairing", Inside(StaffRole.Owner, OwnerPlan.GridAsset, "Settings"));
         Assert.DoesNotContain("Money", Inside(StaffRole.Owner, OwnerPlan.Connected, "Settings"));
     }
 

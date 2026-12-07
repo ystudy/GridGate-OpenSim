@@ -90,9 +90,9 @@ public sealed class MoneyPageAuthTests
         new(AnnPage, "RefundFee", Site.GridAsset, Why(new() { ["EntryId"] = "77" }), Effect.Books, "refund-fee", OwnerOnly: true),
         new(HopePage, "Merge", Site.GridAsset, Why(new() { ["NewHome"] = "http://new.example:8002/" }), Effect.Books, "merge"),
         new("/guest/coins", "Payouts", Site.GridAsset, new() { ["On"] = "true" }, Effect.Books, "payouts"),
-        new("/advanced/money", "Pair", Site.RegionCoins, new() { ["Code"] = "7K2M-9QXD-4HTB-ZW3R" }, Effect.PairClient),
-        new("/advanced/money", "Check", Site.RegionCoins, [], Effect.PairClient),
-        new("/advanced/money", "Unpair", Site.RegionCoins, [], Effect.Settings),
+        new("/advanced/pairing", "Pair", Site.RegionCoins, new() { ["Code"] = "7K2M-9QXD-4HTB-ZW3R" }, Effect.PairClient),
+        new("/advanced/pairing", "Check", Site.RegionCoins, [], Effect.PairClient),
+        new("/advanced/pairing", "Unpair", Site.RegionCoins, [], Effect.Settings),
         new("/advanced/money", "Gloebit", Site.RegionGloebit, new()
         {
             ["Environment"] = "sandbox", ["Key"] = GKey, ["Secret"] = GSecret, ["OwnerName"] = "RS Owner", ["OwnerEmail"] = "",
@@ -396,6 +396,7 @@ public sealed class MoneyPageAuthTests
         Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Money.PersonModel)), Listed(p => p.StartsWith("/money/person", StringComparison.Ordinal)));
         Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Guest.CoinsModel)), Listed(p => p == "/guest/coins"));
         Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Advanced.MoneyModel)), Listed(p => p == "/advanced/money"));
+        Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Advanced.PairingModel)), Listed(p => p == "/advanced/pairing"));
     }
 
     // ---- antiforgery ----
@@ -408,8 +409,8 @@ public sealed class MoneyPageAuthTests
         { AnnPage, "Give", "foreign" },
         { "/guest/coins", "Payouts", "missing" },
         { "/guest/coins", "Payouts", "foreign" },
-        { "/advanced/money", "Unpair", "missing" },
-        { "/advanced/money", "Unpair", "foreign" },
+        { "/advanced/pairing", "Unpair", "missing" },
+        { "/advanced/pairing", "Unpair", "foreign" },
     };
 
     /// <summary>
