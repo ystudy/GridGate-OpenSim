@@ -97,7 +97,7 @@ public sealed class IndexModel(IGridController grid, MoneyGate gate, MoneyStatus
                 writeConfig: false);
             audit.Write(User, Ip, "money-pairing-remove", LogText.Clean(gone.Host), "ok");
             // Its pins stay: a region of it that another server lists shows as a move for the owner to decide.
-            Notice = "Removed. Its regions can't take payments until it's paired again.";
+            Notice = "Removed. Its key no longer works: its regions stop updating the grid's search, and can't take payments, until it's paired again.";
         }
         await ShowAsync(ct);
         return Page();

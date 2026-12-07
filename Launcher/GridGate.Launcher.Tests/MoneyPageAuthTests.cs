@@ -415,6 +415,8 @@ public sealed class MoneyPageAuthTests
         { "/guest/coins", "Payouts", "foreign" },
         { "/advanced/pairing", "Unpair", "missing" },
         { "/advanced/pairing", "Unpair", "foreign" },
+        { "/region-servers", "RemoveServer", "missing" },
+        { "/region-servers", "RemoveServer", "foreign" },
     };
 
     /// <summary>

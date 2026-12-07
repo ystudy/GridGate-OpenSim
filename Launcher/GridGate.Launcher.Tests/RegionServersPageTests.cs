@@ -178,7 +178,9 @@ public sealed class RegionServersPageTests
         using var made = await PostAsync(c, "/region-servers", "PairingCode", []);
 
         Assert.Equal(HttpStatusCode.OK, made.StatusCode);
-        Assert.NotNull((await ParseAsync(made)).QuerySelector("#money-pairing-code code"));
+        var after = await ParseAsync(made);
+        Assert.NotNull(after.QuerySelector("#money-pairing-code code"));
+        Assert.Contains("port " + f.Grid.CurrentSettings().MoneyPort, after.QuerySelector("#link-port")!.TextContent);
     }
 
     [Fact]

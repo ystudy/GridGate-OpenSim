@@ -405,7 +405,7 @@ public sealed class RegionServerPairingPageTests
 
         var doc = await PostAsync(await SignedInAsync(f), "Check", []);
 
-        Assert.Contains("The grid sees only some of this server's regions.", MainText(doc));
+        Assert.Contains("The grid has confirmed only some of this server's regions.", MainText(doc));
     }
 
     [Fact]
@@ -416,6 +416,19 @@ public sealed class RegionServerPairingPageTests
 
         var doc = await PostAsync(await SignedInAsync(f), "Check", []);
 
-        Assert.Contains("The grid accepts this server's key, but sees none of its regions yet.", MainText(doc));
+        Assert.Contains("The grid accepts this server's key but hasn't confirmed any of its regions.", MainText(doc));
+    }
+
+    [Fact]
+    public async Task No_regions_confirmed_with_money_off_says_they_are_in_search_already()
+    {
+        var pair = new FakePairClient { Health = PairingHealth.NoRegions };
+        await using var f = Make(pair, pairing: new ServerPairing("192.168.1.5", new string('A', 64), "k", DateTimeOffset.UtcNow));
+        f.Grid.UpdateSettings(s => s with { Join = s.Join! with { Money = MoneyMode.Off } }, writeConfig: false);
+
+        var text = MainText(await PostAsync(await SignedInAsync(f), "Check", []));
+
+        Assert.Contains("If they're running, they're in the grid's search already; the grid's owner confirms them on its Region Servers page, which payments need.", text);
+        Assert.Contains("check that this computer's address and first region port haven't changed since pairing.", text);
     }
 }

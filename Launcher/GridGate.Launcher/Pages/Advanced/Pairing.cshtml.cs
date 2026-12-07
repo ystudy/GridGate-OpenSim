@@ -78,8 +78,8 @@ public sealed class PairingModel(IGridController grid, IMoneyPairClient pair, Au
             PairingHealth.Refused => "The grid no longer accepts this server's key. Pair again.",
             PairingHealth.CertificateChanged => "The grid's certificate changed: pair again.",
             PairingHealth.NotPaired => "This server isn't paired.",
-            PairingHealth.SomeRegions => "The grid sees only some of this server's regions. Start the others; if they are running, pair again so the grid knows this server's ports.",
-            PairingHealth.NoRegions => "The grid accepts this server's key, but sees none of its regions yet. Start them, and check that this computer's address and first region port haven't changed since pairing.",
+            PairingHealth.SomeRegions => "The grid has confirmed only some of this server's regions. If the others are running, they're in the grid's search already; the grid's owner confirms them on its Region Servers page, which payments need. If the owner has confirmed them, pair again so the grid knows this server's ports.",
+            PairingHealth.NoRegions => "The grid accepts this server's key but hasn't confirmed any of its regions. If they're running, they're in the grid's search already; the grid's owner confirms them on its Region Servers page, which payments need. If the owner has confirmed them, check that this computer's address and first region port haven't changed since pairing.",
             _ => "Couldn't reach the grid. Is the Grid Asset Server running?",
         };
         Show();

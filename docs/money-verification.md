@@ -1,5 +1,3 @@
-| **A server sent handoffs for people it hadn't placed verified.** Normal for people who walked in from a stock region, came in through the Gatekeeper, or were placed without a verified start. Counted on one row per server. | Notice | Nothing, usually. If it keeps rising, check the region is running and its GridGate is up to date. |
-| **A server reported arrivals in regions it doesn't cover.** A region that is new, or moved, covers nothing until you confirm it or approve the move. Counted on one row per server. | Notice | Confirm the region, or approve its move, on the Region Servers page. |
 # Money verification: a guide for owners
 
 GridGate's money works only where it can check two things: **which Region Server or region program runs a region**, and
@@ -34,8 +32,8 @@ anyone anything. Script payouts need a verified region, plus the object owner's 
 payout limits.
 
 The **Regions** list on the Money page shows every region on the grid with a ✔ or a ✖. Each ✖ has one of the reasons below,
-and a **How to fix** link to that reason here. The **Region Servers** list shows each paired server's own status and its
-GridGate money version (2 or later is needed).
+and a **How to fix** link to that reason here. The **Region Servers** page (`/region-servers`) lists each paired server with its
+own status and its GridGate money version (2 or later is needed).
 
 When something is missing or unclear, money is refused, never guessed. The reasons below are how you find out why.
 
@@ -216,6 +214,8 @@ Clear an alert once you've dealt with it.
 | **A server or program reached its daily limit.** | Warning | If that's expected, give it a higher limit of its own (see [Own limits](#own-limits)). If not, **freeze all payments** while you find out why. |
 | **A region moved between servers.** | Notice | Approve the move or keep it off, on the Region Servers page (see [Moved, waiting for you](#moved-waiting-for-you)). |
 | **A new pairing took over another server's address and ports.** A different computer paired at the same address and first port as a server that was paired before. The alert says the new server took over the earlier server's address and ports. | Notice | If you paired the new computer yourself, clear the alert. If not, remove the server: its regions take no payments until it is paired again. |
+| **A server sent handoffs for people it hadn't placed verified.** Normal for people who walked in from a stock region, came in through the Gatekeeper, or were placed without a verified start. Counted on one row per server. | Notice | Nothing, usually. If it keeps rising, check the region is running and its GridGate is up to date. |
+| **A server reported arrivals in regions it doesn't cover.** A region that is new, or moved, covers nothing until you confirm it or approve the move. Counted on one row per server. | Notice | Confirm the region, or approve its move, on the Region Servers page. |
 | **One person hit their daily spending limit three times in a day.** | Notice | If they asked for more, give them a limit of their own. If not, check what charged them; refund the entries or freeze their account. |
 
 An alert row counts what one server does within a day: one row for its claims, however many regions they name, and one for each of the notices above.

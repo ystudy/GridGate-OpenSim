@@ -1006,19 +1006,22 @@ public sealed class GridConfigWriterTests : IDisposable
         Assert.Equal("false", r.Get("DataSnapshot", "index_sims"));
     }
 
-    [Fact]
-    public void Grid_info_publishes_the_link_with_money_off()
+    [Theory]
+    [InlineData(MoneyMode.Off, "off")]
+    [InlineData(MoneyMode.Gloebit, "gloebit")]
+    public void Grid_info_publishes_the_link_with_money_off_or_gloebit(MoneyMode mode, string published)
     {
         // A Grid Asset Server's Region Servers pair and send over the link whatever its money mode.
-        Write(Make(plan: OwnerPlan.GridAsset) with { MoneyPort = 8123 });
+        Write(Make(plan: OwnerPlan.GridAsset) with { MoneyPort = 8123, Money = new MoneySettings(Mode: mode) });
 
         var r = Robust();
-        Assert.Equal("off", r.Get("GridInfoService", "gridgate_money"));
+        Assert.Equal(published, r.Get("GridInfoService", "gridgate_money"));
         Assert.Equal("8123", r.Get("GridInfoService", "gridgate_money_port"));
         using var cert = Core.Money.MoneyCertificate.LoadOrCreate(Path.Combine(_paths.Security, Core.Money.MoneyCertificate.FileName), TimeProvider.System);
         Assert.Equal(Core.Money.MoneyCertificate.Fingerprint(cert), r.Get("GridInfoService", "gridgate_money_fingerprint"));
         // The regions' own money stays as it is with money Off.
-        Assert.DoesNotContain(Region().ActiveEntries(), e => e.Section == "GridGateMoney");
+        if (mode == MoneyMode.Off)
+            Assert.DoesNotContain(Region().ActiveEntries(), e => e.Section == "GridGateMoney");
 
         // A Simple public grid has no Region Servers: nothing about the link.
         Write(Make(plan: OwnerPlan.SimplePublic, hostname: "203.0.113.7"));
