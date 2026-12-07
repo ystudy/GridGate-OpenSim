@@ -251,7 +251,7 @@ public sealed class RegionServerPairingPageTests
 
         var doc = await PostAsync(await SignedInAsync(f), "Pair", new() { ["Code"] = Code });
 
-        Assert.Contains("Paired. Restarting this server's regions so they start taking payments.", MainText(doc));
+        Assert.Contains("Paired. Restarting this server's regions so the grid lists them in its search, and they take payments when the grid's money is on.", MainText(doc));
         var restarts = await RestartsAsync(f, 2);
         Assert.Equal(2, restarts.Length);
         Assert.Contains($"RegionPower Restart {FarC}", restarts);
@@ -279,7 +279,7 @@ public sealed class RegionServerPairingPageTests
 
         var doc = await PostAsync(await SignedInAsync(f), "Pair", new() { ["Code"] = Code });
 
-        Assert.Contains("Paired. This server's regions take payments once they start.", MainText(doc));
+        Assert.Contains("Paired. This server's regions are listed in the grid's search once they start, and take payments when the grid's money is on.", MainText(doc));
         Assert.Empty(await RestartsAsync(f, 0));
     }
 
@@ -342,7 +342,7 @@ public sealed class RegionServerPairingPageTests
         var doc = await PostAsync(await SignedInAsync(f), "Unpair", []);
 
         Assert.Null(f.Grid.CurrentSettings().Money.Pairing);
-        Assert.Contains("remove it on the Grid Asset Server's Money page too", MainText(doc));
+        Assert.Contains("remove it on the Grid Asset Server's Region Servers page too", MainText(doc));
         Assert.Contains(Audit(f), a => a.GetProperty("action").GetString() == "money-unpair");
     }
 
@@ -356,7 +356,7 @@ public sealed class RegionServerPairingPageTests
         var doc = await PostAsync(await SignedInAsync(f), "Unpair", []);
 
         Assert.Contains("Unpaired. Restarting this server's regions so they stop using its key;", MainText(doc));
-        Assert.Contains("remove it on the Grid Asset Server's Money page too", MainText(doc));
+        Assert.Contains("remove it on the Grid Asset Server's Region Servers page too", MainText(doc));
         var only = Assert.Single(await RestartsAsync(f, 1));
         Assert.True(only == $"RegionPower Restart {NearA}" || only == $"RegionPower Restart {NearB}", only);
     }

@@ -56,8 +56,8 @@ public sealed class PairingModel(IGridController grid, IMoneyPairClient pair, Au
             // A region program reads its key only when it starts: the running ones restart now, so payments work without
             // a step the owner could miss.
             Notice = regions.RestartRunning("money pairing").Count == 0
-                ? "Paired. This server's regions take payments once they start."
-                : "Paired. Restarting this server's regions so they start taking payments. This takes a few minutes, and anyone in them is disconnected.";
+                ? "Paired. This server's regions are listed in the grid's search once they start, and take payments when the grid's money is on."
+                : "Paired. Restarting this server's regions so the grid lists them in its search, and they take payments when the grid's money is on. This takes a few minutes, and anyone in them is disconnected.";
         }
         else
         {
@@ -95,8 +95,8 @@ public sealed class PairingModel(IGridController grid, IMoneyPairClient pair, Au
         audit.Write(User, Ip, "money-unpair", "money", "ok");
         // The running region programs still hold the key until they restart.
         Notice = regions.RestartRunning("money unpairing").Count == 0
-            ? "Unpaired; remove it on the Grid Asset Server's Money page too, so its key ends there."
-            : "Unpaired. Restarting this server's regions so they stop using its key; remove it on the Grid Asset Server's Money page too, so its key ends there.";
+            ? "Unpaired; remove it on the Grid Asset Server's Region Servers page too, so its key ends there."
+            : "Unpaired. Restarting this server's regions so they stop using its key; remove it on the Grid Asset Server's Region Servers page too, so its key ends there.";
         Show();
         return Page();
     }

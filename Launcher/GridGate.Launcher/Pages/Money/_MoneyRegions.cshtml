@@ -27,8 +27,6 @@
                     var verified = r.Status == RegionStatus.Verified;
                     var movedFrom = r.PinnedKeyId is { } pinned ? MoneyVerifyText.KeyName(pinned, s)
                         : r.Status == RegionStatus.Waiting && r.KeyId is { } listed ? MoneyVerifyText.KeyName(listed, s) : null;
-                    // A moved region is approved to the paired server Robust lists it at now.
-                    var listedAt = r.Status == RegionStatus.Moved ? s.Money.PairedServers?.FirstOrDefault(p => MoneyVerifyText.KeyOf(p) == r.KeyId) : null;
                     <tr id="money-region-@r.RegionId">
                         <td>@r.Name</td>
                         <td>@MoneyVerifyText.Where(r, s)</td>
@@ -39,19 +37,9 @@
                             {
                                 <a href="@MoneyVerifyText.Link(MoneyVerifyText.Anchor(r.Status))" target="_blank" rel="noopener noreferrer">How to fix</a>
                             }
-                            @if (listedAt is not null && Model.IsOwner)
+                            @if (r.Status is RegionStatus.Waiting or RegionStatus.Moved)
                             {
-                                <div class="d-flex flex-wrap gap-2 mt-1">
-                                    <form method="post" action="/money?handler=ApproveMove" asp-antiforgery="true">
-                                        <input type="hidden" name="Region" value="@r.RegionId">
-                                        <input type="hidden" name="Server" value="@listedAt.Id">
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Approve move</button>
-                                    </form>
-                                    <form method="post" action="/money?handler=KeepOff" asp-antiforgery="true">
-                                        <input type="hidden" name="Region" value="@r.RegionId">
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Keep off</button>
-                                    </form>
-                                </div>
+                                <a href="/region-servers#money-region-@r.RegionId">Settle it on the Region Servers page</a>
                             }
                         </td>
                     </tr>

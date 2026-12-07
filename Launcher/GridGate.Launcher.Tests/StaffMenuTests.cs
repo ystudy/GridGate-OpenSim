@@ -26,7 +26,10 @@ public sealed class StaffMenuTests
         Assert.Equal(["Regions", "Estates", "Hypergrid links", "OAR library", "Recently deleted"], Inside(StaffRole.Owner, plan, "World"));
         Assert.Equal(["Find a person", "Sign-ups", "Sign-up and bots", "Tickets", "Groups", "Takedowns", "Staff"], Inside(StaffRole.Owner, plan, "People", canApprove: true));
         Assert.Equal(["All guest pages", "Splash page", "Front page", "Legal pages", "Page wording", "Languages", "Inventory backups", "Starter avatars", "Password reset"], Inside(StaffRole.Owner, plan, "Guest pages"));
-        Assert.Equal(["All settings", "Plan", "Network", "Database", "Region defaults", "Email server", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
+        // The Region Servers page is the Grid Asset Server's own (search plan 2): its pairing code and its waiting regions.
+        Assert.Equal(plan == OwnerPlan.GridAsset
+            ? ["All settings", "Plan", "Network", "Database", "Region defaults", "Email server", "Money", "Region Servers", "Logs"]
+            : ["All settings", "Plan", "Network", "Database", "Region defaults", "Email server", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
         Assert.Equal(["Sessions", "Two-factor", "Email notices"], Inside(StaffRole.Owner, plan, "You"));
     }
 

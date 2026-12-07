@@ -2,6 +2,7 @@ using System.Net;
 using GridGate.Launcher.Core;
 using GridGate.Launcher.Core.Config;
 using GridGate.Launcher.Core.Ini;
+using GridGate.Launcher.Core.Money;
 using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Settings;
 using Xunit;
@@ -813,6 +814,26 @@ public sealed class GridConfigWriterTests : IDisposable
         Assert.True(string.IsNullOrWhiteSpace(r.Get("Estates", "DefaultEstateOwnerUUID")));
         Assert.Equal("false", Grid().Get("GridService", "AllowHypergridMapSearch"));
         Assert.Equal("192.168.1.20", IniDocument.Load(RegionFile("Region1", "Welcome Area")).Get("Welcome Area", "ExternalHostName"));
+    }
+
+    [Theory]
+    [InlineData(MoneyMode.Off)]
+    [InlineData(MoneyMode.Gloebit)]
+    public void Paired_region_server_writes_no_money_service_when_the_grids_money_is_not_play_or_real(MoneyMode gridMoney)
+    {
+        // The pairing serves the grid's search too, so it stays saved; but a grid with money off (or on Gloebit) takes no
+        // payments from this server, and nothing may point its regions' money module at the grid's link.
+        var fingerprint = new string('A', 64);
+        var s = RegionServer(hypergrid: false);
+        Write(s with
+        {
+            Join = s.Join! with { Money = gridMoney, MoneyPort = 8000, MoneyFingerprint = fingerprint, Economy = "http://192.168.1.5:8001/economy/" },
+            Money = new MoneySettings(Pairing: new ServerPairing("192.168.1.5", fingerprint, "the-key", DateTimeOffset.UtcNow)),
+        });
+
+        var r = Region();
+        Assert.DoesNotContain(r.ActiveEntries(), e => e is { Section: "GridGateMoney", Key: "ServiceURI" or "RegionKey" or "ServiceFingerprint" });
+        Assert.DoesNotContain(r.ActiveEntries(), e => e.Value.Contains("the-key", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,0 +1,58 @@
+@model GridGate.Launcher.Pages.RegionServers.IndexModel
+@using GridGate.Launcher.Core.Money
+@using GridGate.Launcher.Money
+@using RegionStatus = GridGate.Launcher.Core.Money.RegionStatus
+@{
+    var s = Model.Current;
+    var rows = Model.Regions.Where(r => r.Status is RegionStatus.Moved or RegionStatus.Waiting).ToList();
+}
+@* The regions that wait for the owner: new at a Region Server (confirm, per server above) or moved to another one (approve, or keep off). *@
+<section class="work-panel" id="money-regions" aria-labelledby="money-regions-title">
+    <h2 id="money-regions-title" class="panel-title">Waiting for you<help-tip>Regions are in the grid's search as soon as their Region Server is paired. Confirming a server's waiting regions lets them take payments when the grid's money is on. A region that another server now lists is a move: approve it to hand the region to that server, or keep it off.</help-tip></h2>
+    @if (Model.RegionsDown)
+    {
+        <p id="money-regions-down" class="mb-0">The region list can't be read right now.</p>
+    }
+    else if (rows.Count == 0)
+    {
+        <p class="mb-0">No region is waiting for you.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Region</th><th>Where</th><th>State</th></tr></thead>
+                <tbody>
+                @foreach (var r in rows)
+                {
+                    var movedFrom = r.PinnedKeyId is { } pinned ? MoneyVerifyText.KeyName(pinned, s)
+                        : r.Status == RegionStatus.Waiting && r.KeyId is { } listed ? MoneyVerifyText.KeyName(listed, s) : null;
+                    // A moved region is approved to the paired server Robust lists it at now.
+                    var listedAt = r.Status == RegionStatus.Moved ? s.Money.PairedServers?.FirstOrDefault(p => MoneyVerifyText.KeyOf(p) == r.KeyId) : null;
+                    <tr id="money-region-@r.RegionId">
+                        <td>@r.Name</td>
+                        <td>@MoneyVerifyText.Where(r, s)</td>
+                        <td>
+                            @MoneyVerifyText.Words(r.Status, movedFrom, r.FirstSeen)
+                            @if (listedAt is not null && Model.IsOwner)
+                            {
+                                <div class="d-flex flex-wrap gap-2 mt-1">
+                                    <form method="post" action="/region-servers?handler=ApproveMove" asp-antiforgery="true">
+                                        <input type="hidden" name="Region" value="@r.RegionId">
+                                        <input type="hidden" name="Server" value="@listedAt.Id">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Approve move</button>
+                                    </form>
+                                    <form method="post" action="/region-servers?handler=KeepOff" asp-antiforgery="true">
+                                        <input type="hidden" name="Region" value="@r.RegionId">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Keep off</button>
+                                    </form>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
