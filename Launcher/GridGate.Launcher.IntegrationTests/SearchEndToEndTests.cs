@@ -80,7 +80,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         await maintenance.OnceAsync(Ct);
     }
 
-    private SearchFeedClient Client(string key) => new(new Uri($"http://127.0.0.1:{_port}/search/v1/"), key);
+    private SearchFeedClient Client(string key) => new(new Uri($"http://127.0.0.1:{_port}/search/v1/"), key, fingerprint: null);
 
     private static RegionFeed Feed(string parcelName) =>
         new(RegionId, "One", 0, false, true,
@@ -119,7 +119,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
     {
         await StartAsync();
         string? why = null;
-        using var client = new SearchFeedClient(new Uri($"http://127.0.0.1:{_port}/search/v1/"), "not-the-key", w => why = w);
+        using var client = new SearchFeedClient(new Uri($"http://127.0.0.1:{_port}/search/v1/"), "not-the-key", fingerprint: null, w => why = w);
 
         Assert.False(await client.SendAsync(Feed("Lighthouse Cafe"), Ct));
 

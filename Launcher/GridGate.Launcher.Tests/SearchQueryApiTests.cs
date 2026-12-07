@@ -279,6 +279,27 @@ public sealed class SearchQueryApiTests
     }
 
     [Fact]
+    public async Task Search_query_is_reachable_outside_admin_networks()
+    {
+        // Region Servers ask from other computers; the owner's staff networks don't cover them.
+        await using var f = Rig(Remote);
+        f.Store.Save(f.Store.LoadOrCreate() with { Security = f.Store.LoadOrCreate().Security with { AdminNetworks = ["10.0.0.0/8"] } });
+        var client = f.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, Call("dir_popular_query"))).Response.StatusCode);
+        var upper = await client.PostAsync("/SEARCH/v1/Query", new StringContent(Call("dir_popular_query"), Encoding.UTF8, "text/xml"), Ct);
+        Assert.Equal(HttpStatusCode.OK, upper.StatusCode);
+
+        // Only the query itself: the web port's feed, and anything under the query's path, stay behind the list.
+        foreach (var other in new[] { "/search/v1/feed", "/search/v1/query/more", "/search/v1/queryx" })
+        {
+            var r = await client.PostAsync(other, new StringContent("{}", Encoding.UTF8, "application/json"), Ct);
+            Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+            Assert.Empty(await r.Content.ReadAsByteArrayAsync(Ct));
+        }
+    }
+
+    [Fact]
     public async Task Missing_address_counts_as_remote()
     {
         await using var f = Rig(caller: null, limiter: new SearchRateLimiter(new FakeTimeProvider()));

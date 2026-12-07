@@ -41,6 +41,26 @@ public sealed class GridJoinTests
         Assert.Null(join.Economy);
     }
 
+    [Fact]
+    public void Join_reads_the_web_port()
+    {
+        var xml = Xml().Replace("</gridinfo>", "<gridgate_web_port>8001</gridgate_web_port></gridinfo>");
+
+        Assert.Equal(8001, GridJoin.Parse("192.168.1.5", 8002, xml).WebPort);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("<gridgate_web_port>lots</gridgate_web_port>")]
+    [InlineData("<gridgate_web_port>70000</gridgate_web_port>")]
+    public void Older_grid_without_web_port_still_joins(string extra)
+    {
+        var join = GridJoin.Parse("192.168.1.5", 8002, Xml().Replace("</gridinfo>", extra + "</gridinfo>"));
+
+        Assert.Null(join.WebPort);
+        Assert.Equal("Avalon", join.GridName);
+    }
+
     [Theory]
     [InlineData("javascript:alert(1)")]
     [InlineData("ftp://192.168.1.5/economy/")]

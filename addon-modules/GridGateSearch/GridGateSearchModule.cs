@@ -19,7 +19,8 @@ namespace GridGate.Region.Search
     /// GridGate's region search feed (search design §6.2): about 10 minutes after the region is loaded, then every 10
     /// minutes, it sends the region's parcels and its "Show in search" objects to the launcher's search service, only when
     /// they changed since the last send that arrived or that send is 6 hours old. On only when
-    /// <c>[GridGateSearch] ServiceURI</c> and <c>RegionKey</c> are both set (the launcher writes them).
+    /// <c>[GridGateSearch] ServiceURI</c> and <c>RegionKey</c> are both set (the launcher writes them), and the address is
+    /// plain http to this computer or https with <c>ServiceFingerprint</c>, the certificate to trust (a Region Server).
     /// </summary>
     /// <remarks>
     /// The objects come from <see cref="FlaggedObjects"/>, kept from the scene's own events (objects loaded, added, arriving,
@@ -76,7 +77,13 @@ namespace GridGate.Region.Search
                 Log.WarnFormat("[GRIDGATE SEARCH]: [GridGateSearch] ServiceURI {0} is not an address; the search feed is off.", uri);
                 return;
             }
-            Sender ??= new SearchFeedClient(serviceUri, key,
+            var fingerprint = config!.GetString("ServiceFingerprint", "")?.Trim();
+            if (SearchFeedClient.Refusal(serviceUri, fingerprint) is { } refused)
+            {
+                Log.WarnFormat("[GRIDGATE SEARCH]: [GridGateSearch] ServiceURI {0} can't be used ({1}); the search feed is off.", uri, refused);
+                return;
+            }
+            Sender ??= new SearchFeedClient(serviceUri, key, fingerprint,
                 why => Log.WarnFormat("[GRIDGATE SEARCH]: Region {0} could not send its search copy ({1}); it tries again every 10 minutes.", _regionName, why));
             Enabled = true;
         }

@@ -35,6 +35,9 @@ public static class GridInfoKeys
 
     /// <summary>The money certificate's fingerprint, which a Region Server pins to pair, while GridGate coins are on.</summary>
     public const string MoneyFingerprint = "gridgate_money_fingerprint";
+
+    /// <summary>The launcher's web port, where a Region Server's regions ask the grid's search (search plan 2).</summary>
+    public const string WebPort = "gridgate_web_port";
 }
 
 /// <summary>What the owner typed for the Grid Asset Server's address, as a host and the grid service's public port.</summary>
@@ -168,8 +171,10 @@ public static class GridJoin
         int? moneyPort = int.TryParse(Get(GridInfoKeys.MoneyPort), NumberStyles.None, CultureInfo.InvariantCulture, out var mp) && mp is > 0 and <= 65535 ? mp : null;
         var fingerprint = Get(GridInfoKeys.MoneyFingerprint) is { Length: > 0 } fp && fp.All(char.IsAsciiHexDigit) ? fp : null;
         var economy = IniSafe.Address(Get("economy"));
+        // Search (search plan 2): missing from an older Grid Asset Server, and a port this launcher can't read, are null.
+        int? webPort = int.TryParse(Get(GridInfoKeys.WebPort), NumberStyles.None, CultureInfo.InvariantCulture, out var wp) && wp is > 0 and <= 65535 ? wp : null;
         return new JoinedGrid(host, publicPort, privatePort, gridName, login, Get(GridInfoKeys.Version)!, hypergrid, from, to,
-            money, moneyPort, fingerprint, economy);
+            money, moneyPort, fingerprint, economy, webPort);
     }
 }
 

@@ -102,6 +102,9 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
         robust.Set("GridInfoService", GridInfoKeys.Hypergrid, Bool(hypergrid));
         robust.Set("GridInfoService", GridInfoKeys.RegionPorts, RegionPorts(s));
         robust.Set("GridInfoService", GridInfoKeys.Plan, s.Plan is { } plan ? PlanCatalog.Get(plan).Id : "");
+        // Where a Region Server's regions ask this grid's search (search plan 2).
+        if (s.Plan == OwnerPlan.GridAsset)
+            robust.Set("GridInfoService", GridInfoKeys.WebPort, s.WebPort.ToString(CultureInfo.InvariantCulture));
         // The economy helper, in every mode: with money Off it still tells Firestorm free land costs nothing (money design §8.4).
         if (moneyHere) robust.Set("GridInfoService", "economy", WebsiteAddress.Economy(s));
         // What a Region Server's regions need to follow this grid's money and to pair with it (money plan 3). No secret.
@@ -240,11 +243,21 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
     {
         if (s.Plan != OwnerPlan.RegionServer || s.Join is not { } join || JoinedHelper(s) is not { } helper) return null;
         if (MoneyPlace.GridMode(s, gate) is not (MoneyMode.Play or MoneyMode.Real)) return null;
-        return s.Money.Pairing is { } p && p.Key.Length > 0 && string.Equals(p.GridHost, join.Host, StringComparison.OrdinalIgnoreCase)
-               && join.MoneyPort is { } port && join.MoneyFingerprint is { } published && string.Equals(p.Fingerprint, published, StringComparison.OrdinalIgnoreCase)
+        return PairedWith(s, join) is { } p && join.MoneyPort is { } port
             ? new MoneyIni($"https://{join.Host}:{port}/money/v1/", p.Fingerprint, helper, p.Key)
             : new MoneyIni(null, null, helper, Paired: false);
     }
+
+    /// <summary>
+    /// A Region Server's pairing, when it counts for the grid it joined (money and search alike): it has a key, it is for
+    /// that Grid Asset Server, and that server still publishes its link with the certificate the pairing pinned. Null
+    /// otherwise.
+    /// </summary>
+    private static ServerPairing? PairedWith(LauncherSettings s, JoinedGrid join) =>
+        s.Money.Pairing is { } p && p.Key.Length > 0 && string.Equals(p.GridHost, join.Host, StringComparison.OrdinalIgnoreCase)
+        && join.MoneyPort is not null && join.MoneyFingerprint is { } published && string.Equals(p.Fingerprint, published, StringComparison.OrdinalIgnoreCase)
+            ? p
+            : null;
 
     /// <summary>
     /// The program's money settings (money plan 2, task 2), written last so the economymodule blanking and the owner's
@@ -274,10 +287,33 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
 
     /// <summary>
     /// The program's search settings: OpenSimSearch pointed at the launcher's search service, with this program's key.
-    /// Only for a grid that runs Robust and isn't a preset grid, whose own <c>[Search]</c> stays as it is.
+    /// Only for a grid that runs Robust and isn't a preset grid, whose own <c>[Search]</c> stays as it is. A Region Server
+    /// points its regions at the grid it joined (search plan 2): viewers' searches at the grid's web port, once the grid
+    /// publishes it, and, while paired, the regions' copies over the pinned link with the pairing's key. Unpaired, its
+    /// regions send nothing.
     /// </summary>
     private static Action<IniDocument>? SearchSection(LauncherSettings s, string instance)
     {
+        if (s.Plan == OwnerPlan.RegionServer)
+        {
+            if (s.Join is not { } join) return null;
+            var paired = PairedWith(s, join);
+            return doc =>
+            {
+                if (join.WebPort is { } webPort)
+                {
+                    doc.Set("Search", "Module", "OpenSimSearch");
+                    doc.Set("Search", "SearchURL", $"http://{join.Host}:{webPort}/search/v1/query");
+                }
+                if (paired is not null && join.MoneyPort is { } linkPort)
+                {
+                    doc.Set("GridGateSearch", "ServiceURI", $"https://{join.Host}:{linkPort}/search/v1/");
+                    doc.Set("GridGateSearch", "RegionKey", paired.Key);
+                    doc.Set("GridGateSearch", "ServiceFingerprint", paired.Fingerprint);
+                }
+                doc.Set("DataSnapshot", "index_sims", "false");
+            };
+        }
         if (!PlanCatalog.RunsRobust(s) || GridEndpoints.Preset(s) is not null) return null;
         if (!s.Search.Keys.TryGetValue(instance, out var key) || string.IsNullOrEmpty(key)) return null;
         return doc =>
