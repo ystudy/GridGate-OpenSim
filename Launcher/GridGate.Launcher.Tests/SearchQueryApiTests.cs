@@ -20,6 +20,8 @@ public sealed class SearchQueryApiTests
     private static readonly Guid Region = Guid.Parse("a1000000-0000-0000-0000-0000000000a1");
     private static readonly Guid PubId = Guid.Parse("30000000-0000-0000-0000-000000000001");
     private static readonly Guid LandId = Guid.Parse("30000000-0000-0000-0000-000000000002");
+    private static readonly Guid PubInfo = Guid.Parse("00000000-0000-0300-8000-000080000000");
+    private static readonly Guid LandInfo = Guid.Parse("00000000-0000-0300-c000-0000c0000000");
     private static readonly Guid AdId = Guid.Parse("40000000-0000-0000-0000-000000000001");
     private const uint Maturity = DirFlags.IncludePG | DirFlags.IncludeMature | DirFlags.IncludeAdult;
 
@@ -50,8 +52,8 @@ public sealed class SearchQueryApiTests
         var index = f.Services.GetRequiredService<SearchIndex>();
         index.ReplaceRegion(Region, new RegionFeed(Region, "One", 0, false, true,
         [
-            new ParcelFeed(PubId, "The Pub", "good beer", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 1, 2, 3, Guid.Empty, false),
-            new ParcelFeed(LandId, "Hill <&> Lot", "", 0x4, 0, 1024, 750, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 12.5f, 20, 30, Guid.Empty, false),
+            new ParcelFeed(PubId, "The Pub", "good beer", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 1, 2, 3, Guid.Empty, false, PubInfo),
+            new ParcelFeed(LandId, "Hill <&> Lot", "", 0x4, 0, 1024, 750, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 12.5f, 20, 30, Guid.Empty, false, LandInfo),
         ], []));
         index.SetOnline(new HashSet<Guid> { Region });
         index.ReplaceClassifieds(
@@ -109,7 +111,8 @@ public sealed class SearchQueryApiTests
         Is(s, "success", "boolean", "1");
         Is(s, "errorMessage", "string", "");
         var row = Assert.Single(Rows(s));
-        Is(row, "parcel_id", "string", PubId.ToString());
+        // The id the viewer asks ParcelInfoRequest with: the region handle and a point in the parcel, not the parcel's own id.
+        Is(row, "parcel_id", "string", PubInfo.ToString());
         Is(row, "name", "string", "The Pub");
         Is(row, "for_sale", "boolean", "0");
         Is(row, "auction", "boolean", "0");
@@ -127,7 +130,7 @@ public sealed class SearchQueryApiTests
         var s = Answer(xml);
         Is(s, "success", "boolean", "1");
         var row = Assert.Single(Rows(s));
-        Is(row, "parcel_id", "string", LandId.ToString());
+        Is(row, "parcel_id", "string", LandInfo.ToString());
         Is(row, "name", "string", "Hill <&> Lot");
         Is(row, "auction", "boolean", "0");
         Is(row, "for_sale", "boolean", "1");

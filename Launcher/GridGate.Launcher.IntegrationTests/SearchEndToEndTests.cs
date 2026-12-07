@@ -24,6 +24,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
     private const string Key = "search-key-for-program-one-00000000000000000000";
     private static readonly Guid RegionId = Guid.Parse("a1000000-0000-0000-0000-0000000000a1");
     private static readonly Guid ParcelId = Guid.Parse("30000000-0000-0000-0000-000000000001");
+    private static readonly Guid InfoId = Guid.Parse("00000000-0000-0300-8000-000080000000");
 
     private WebApplication? _app;
     private readonly HttpClient _http = new();
@@ -83,7 +84,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
 
     private static RegionFeed Feed(string parcelName) =>
         new(RegionId, "One", 0, false, true,
-            [new ParcelFeed(ParcelId, parcelName, "good beer", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 1, 2, 3, Guid.Empty, false)], []);
+            [new ParcelFeed(ParcelId, parcelName, "good beer", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 1, 2, 3, Guid.Empty, false, InfoId)], []);
 
     private async Task<string> PlacesAsync(string text)
     {
@@ -110,7 +111,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         Assert.Empty(ParcelIds(await PlacesAsync("lighthouse")));
         Assert.True(await client.SendAsync(Feed("Lighthouse Cafe"), Ct));
 
-        Assert.Equal([ParcelId.ToString()], ParcelIds(await PlacesAsync("lighthouse")));
+        Assert.Equal([InfoId.ToString()], ParcelIds(await PlacesAsync("lighthouse")));
     }
 
     [Fact]

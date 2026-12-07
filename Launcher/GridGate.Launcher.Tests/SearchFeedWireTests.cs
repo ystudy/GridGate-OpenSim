@@ -9,7 +9,7 @@ public sealed class SearchFeedWireTests
     private static ParcelFeed Parcel(int n, string name = "The Pub") => new(
         new Guid(n, 0, 0, new byte[8]), name, "A friendly place", 0x1000, 3, 512, 100,
         Guid.Empty, new Guid(n, 1, 0, new byte[8]), Guid.Empty, false, 128.5f, 64f, 22.25f,
-        new Guid(n, 2, 0, new byte[8]), false);
+        new Guid(n, 2, 0, new byte[8]), false, new Guid(n, 3, 0, new byte[8]));
 
     private static ObjectFeed Obj(int n, string name = "Chair") => new(
         new Guid(n, 0, 1, new byte[8]), new Guid(n, 0, 0, new byte[8]), name, "Sit here",

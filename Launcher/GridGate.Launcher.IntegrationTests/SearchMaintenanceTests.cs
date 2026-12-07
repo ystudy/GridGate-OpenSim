@@ -62,7 +62,7 @@ public sealed class SearchMaintenanceTests(MoneyMariaDb maria) : IClassFixture<M
     private static RegionFeed Region(Guid id, string parcel) =>
         new(id, "Region " + id.ToString()[..2], 1, false, true,
             [new ParcelFeed(Guid.Parse("30000000-0000-0000-0000-000000000001"), parcel, "", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(),
-                Guid.Empty, false, 1, 2, 3, Guid.Empty, false)], []);
+                Guid.Empty, false, 1, 2, 3, Guid.Empty, false, Guid.NewGuid())], []);
 
     private static GridRegion Row(Guid id, bool link = false) => new(id, "R", 0, 0, link);
 

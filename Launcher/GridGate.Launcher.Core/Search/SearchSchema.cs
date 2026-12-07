@@ -21,7 +21,7 @@ public static class SearchSchema
           parcel_id CHAR(36) NOT NULL, region_id CHAR(36) NOT NULL, name VARCHAR(255), description VARCHAR(255),
           flags INT UNSIGNED, category INT, area INT, sale_price INT, auth_buyer_id CHAR(36), owner_id CHAR(36), group_id CHAR(36),
           is_group_owned TINYINT, landing_x FLOAT, landing_y FLOAT, landing_z FLOAT, snapshot_id CHAR(36), access_limited TINYINT,
-          PRIMARY KEY (region_id, parcel_id))
+          info_id CHAR(36), PRIMARY KEY (region_id, parcel_id))
           ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         CREATE TABLE IF NOT EXISTS search_objects (
           object_id CHAR(36) NOT NULL, region_id CHAR(36) NOT NULL, parcel_id CHAR(36), name VARCHAR(255), description VARCHAR(255),

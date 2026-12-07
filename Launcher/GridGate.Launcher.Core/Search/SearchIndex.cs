@@ -7,11 +7,15 @@ public sealed record ClassifiedEntry(Guid Id, Guid CreatorId, int CreationDate, 
     string Description, Guid ParcelId, int ParentEstate, Guid SnapshotId, string SimName, string PosGlobal, string ParcelName,
     int Flags, int PriceForListing);
 
-public sealed record PlaceHit(Guid ParcelId, Guid RegionId, string Name, bool ForSale, bool Auction);
+/// <summary>A listed place; <see cref="InfoId"/> is the id the viewer opens it with (the region's handle and a point in the parcel).</summary>
+public sealed record PlaceHit(Guid ParcelId, Guid RegionId, string Name, bool ForSale, bool Auction, Guid InfoId);
 
-/// <summary>Land for sale; <see cref="X"/>, <see cref="Y"/>, <see cref="Z"/> is the landing point in region coordinates.</summary>
+/// <summary>
+/// Land for sale; <see cref="X"/>, <see cref="Y"/>, <see cref="Z"/> is the landing point in region coordinates, and
+/// <see cref="InfoId"/> the id the viewer opens it with.
+/// </summary>
 public sealed record LandHit(Guid ParcelId, Guid RegionId, string Name, bool ForSale, bool Auction, int SalePrice, int Area,
-    float X, float Y, float Z);
+    float X, float Y, float Z, Guid InfoId);
 
 public sealed record ClassifiedHit(Guid Id, string Name, int Flags, int CreationDate, int ExpirationDate, int PriceForListing);
 
@@ -212,12 +216,12 @@ public sealed class SearchIndex
                 var rating = DirFlags.RatingOf(feed.Maturity, p.Category, p.Flags);
                 var forSale = (p.Flags & DirFlags.ForSaleParcel) != 0;
                 if ((p.Flags & DirFlags.ShowInSearch) != 0 && !p.AccessLimited)
-                    places.Add(new PlaceEntry(new PlaceHit(p.ParcelId, regionId, p.Name, forSale, false), p.Category, rating,
+                    places.Add(new PlaceEntry(new PlaceHit(p.ParcelId, regionId, p.Name, forSale, false, p.InfoId), p.Category, rating,
                         name, SearchText.Words(name), SearchText.Words(SearchText.Fold(p.Description))));
                 // Land for sale needs no "Show in search", as in Second Life, but must still be open to everyone.
                 if (forSale && p.AuthBuyerId == Guid.Empty && !p.AccessLimited)
                     land.Add(new LandEntry(
-                        new LandHit(p.ParcelId, regionId, p.Name, true, false, p.SalePrice, p.Area, p.LandingX, p.LandingY, p.LandingZ),
+                        new LandHit(p.ParcelId, regionId, p.Name, true, false, p.SalePrice, p.Area, p.LandingX, p.LandingY, p.LandingZ, p.InfoId),
                         rating, name, p.Area > 0 ? (double)p.SalePrice / p.Area : double.MaxValue));
             }
         }

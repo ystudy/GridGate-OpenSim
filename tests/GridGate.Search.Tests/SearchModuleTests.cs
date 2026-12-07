@@ -142,6 +142,26 @@ public sealed class SearchModuleTests
         Assert.Equal(0, Assert.Single(feed.Objects, o => o.ObjectId == chair.UUID.Guid).SalePrice);
     }
 
+    /// <summary>
+    /// The viewer opens a search result with ParcelInfoRequest, which OpenSim only answers for an id holding the region's handle
+    /// and a point in the parcel; the parcel's own id finds nothing.
+    /// </summary>
+    [Fact]
+    public void Each_parcel_carries_the_id_the_viewer_opens_it_with()
+    {
+        var r = Build();
+
+        r.Time.Advance(FirstWake);
+
+        var parcel = Assert.Single(Assert.Single(r.Sender.Sent).Parcels);
+        var info = new UUID(parcel.InfoId);
+        Assert.NotEqual(Guid.Empty, parcel.InfoId);
+        Assert.NotEqual(parcel.ParcelId, parcel.InfoId);
+        Assert.True(Util.ParseFakeParcelID(info, out var handle, out var x, out var y));
+        Assert.Equal(r.Scene.RegionInfo.RegionHandle, handle);
+        Assert.Same(r.Parcel, r.Scene.LandChannel.GetLandObject((float)x, (float)y));
+    }
+
     [Fact]
     public void Access_list_or_group_access_limits_the_parcel()
     {
@@ -399,7 +419,7 @@ public sealed class SearchModuleTests
         new(new Guid(i, 0, 0, new byte[8]), Guid.Empty, text, text, Guid.Empty, 0, 0, 0, 0);
 
     private static ParcelFeed Parcel(int i) =>
-        new(new Guid(i, 0, 0, new byte[8]), "p", "", 0, 0, 16, 0, Guid.Empty, Guid.Empty, Guid.Empty, false, 0, 0, 0, Guid.Empty, false);
+        new(new Guid(i, 0, 0, new byte[8]), "p", "", 0, 0, 16, 0, Guid.Empty, Guid.Empty, Guid.Empty, false, 0, 0, 0, Guid.Empty, false, Guid.Empty);
 
     /// <summary>More objects or parcels than the service takes: the first ones by ID are sent, never a copy it refuses.</summary>
     [Fact]

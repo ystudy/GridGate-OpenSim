@@ -24,7 +24,7 @@ public sealed class SearchStoreTests(MoneyMariaDb maria) : IClassFixture<MoneyMa
 
     private static ParcelFeed Parcel(int n, string name = "Parcel") =>
         new(new Guid(n, 0, 0, new byte[8]), name + n, "desc", 0x1000, 3, 512, 77, new Guid(n, 2, 0, new byte[8]), new Guid(n, 3, 0, new byte[8]), new Guid(n, 4, 0, new byte[8]), true, 1.5f, 2.5f, 3.5f,
-            new Guid(n, 5, 0, new byte[8]), true);
+            new Guid(n, 5, 0, new byte[8]), true, new Guid(n, 7, 0, new byte[8]));
 
     private static ObjectFeed Obj(int n, Guid parcel) =>
         new(new Guid(n, 1, 0, new byte[8]), parcel, "Object" + n, "odesc", new Guid(n, 6, 0, new byte[8]), 10.5f, 20.5f, 30.5f, 5);

@@ -34,7 +34,8 @@ public sealed record ParcelFeed(
     float LandingY,
     float LandingZ,
     Guid SnapshotId,
-    bool AccessLimited);
+    bool AccessLimited,
+    Guid InfoId);
 
 public sealed record ObjectFeed(
     Guid ObjectId,

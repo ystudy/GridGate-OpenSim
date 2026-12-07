@@ -21,6 +21,8 @@ public static class SearchQueryApi
     private static readonly TimeSpan LimitLogEvery = TimeSpan.FromMinutes(1);
     private static long _lastLimitLog;
 
+    // "parcel_id" in places and land answers is the parcel's info id, not its own id: the viewer opens a result with
+    // ParcelInfoRequest, and OpenSim answers that only for an id holding the region's handle and a point in the parcel.
     public static void Map(WebApplication app)
     {
         app.MapPost(Path, Handle).AllowAnonymous().DisableAntiforgery();
@@ -59,11 +61,11 @@ public static class SearchQueryApi
         var rows = call.Method switch
         {
             "dir_places_query" => Rows(index.Places(Text(p, "text"), Flags(p, "flags"), Int(p, "category"), Start(p)),
-                h => [("parcel_id", h.ParcelId.ToString()), ("name", h.Name), ("for_sale", h.ForSale), ("auction", h.Auction), ("dwell", 0.0)]),
+                h => [("parcel_id", h.InfoId.ToString()), ("name", h.Name), ("for_sale", h.ForSale), ("auction", h.Auction), ("dwell", 0.0)]),
             "dir_land_query" => Rows(index.Land(Flags(p, "flags"), Flags(p, "type"), Int(p, "price"), Int(p, "area"), Start(p)),
                 h =>
                 [
-                    ("parcel_id", h.ParcelId.ToString()), ("name", h.Name), ("auction", h.Auction), ("for_sale", h.ForSale),
+                    ("parcel_id", h.InfoId.ToString()), ("name", h.Name), ("auction", h.Auction), ("for_sale", h.ForSale),
                     ("sale_price", h.SalePrice), ("area", h.Area), ("region_UUID", h.RegionId.ToString()),
                     ("landing_point", $"{Coord(h.X)}/{Coord(h.Y)}/{Coord(h.Z)}"),
                 ]),

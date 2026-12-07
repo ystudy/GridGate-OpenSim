@@ -197,7 +197,8 @@ namespace GridGate.Region.Search
                         d.UserLocation.Y,
                         d.UserLocation.Z,
                         d.SnapshotID.Guid,
-                        (d.Flags & AccessLimitedFlags) != 0));
+                        (d.Flags & AccessLimitedFlags) != 0,
+                        InfoId(scene, parcel)));
                 }
             }
 
@@ -228,6 +229,19 @@ namespace GridGate.Region.Search
                 info.EstateSettings.PublicAccess,
                 parcels,
                 objects);
+        }
+
+        /// <summary>
+        /// The id a viewer opens the parcel with (ParcelInfoRequest): the region's handle and a point in the parcel, which is all
+        /// OpenSim's land module resolves. The land module keeps one for every parcel with land; one it hasn't made yet is built
+        /// from the parcel's first land unit.
+        /// </summary>
+        private static Guid InfoId(Scene scene, ILandObject parcel)
+        {
+            var fake = parcel.LandData.FakeID;
+            if (fake.IsNotZero()) return fake.Guid;
+            var start = parcel.StartPoint;
+            return Util.BuildFakeParcelID(scene.RegionInfo.RegionHandle, (uint)start.X, (uint)start.Y).Guid;
         }
 
         /// <summary>The copy within the service's limits, with a warning the first time each limit cuts it.</summary>

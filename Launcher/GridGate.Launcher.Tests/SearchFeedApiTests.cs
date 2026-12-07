@@ -69,7 +69,7 @@ public sealed class SearchFeedApiTests
     }
 
     private static ParcelFeed Parcel(Guid id, string name = "The Pub") =>
-        new(id, name, "good beer", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 1, 2, 3, Guid.Empty, false);
+        new(id, name, "good beer", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 1, 2, 3, Guid.Empty, false, Guid.NewGuid());
 
     private static RegionFeed Feed(Guid region, params ParcelFeed[] parcels) =>
         new(region, "One", 0, false, true, parcels, []);
@@ -214,6 +214,24 @@ public sealed class SearchFeedApiTests
 
         Assert.Equal(HttpStatusCode.BadRequest, parcels.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, objects.StatusCode);
+        Assert.Empty(store.Saved);
+    }
+
+    [Fact]
+    public async Task A_parcel_without_its_info_id_is_400()
+    {
+        var (f, store) = Rig();
+        await using var _ = f;
+        var client = f.CreateClient();
+        var json = JsonSerializer.Serialize(Feed(Mine, Parcel(Guid.NewGuid())), JsonSerializerOptions.Web);
+        var withoutMember = json.Replace($",\"infoId\":\"{JsonSerializer.Deserialize<RegionFeed>(json, JsonSerializerOptions.Web)!.Parcels[0].InfoId}\"", "");
+        Assert.NotEqual(json, withoutMember);
+
+        using var empty = await client.SendAsync(Post(Feed(Mine, Parcel(Guid.NewGuid()) with { InfoId = Guid.Empty })), Ct);
+        using var missing = await client.SendAsync(PostRaw(withoutMember), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
         Assert.Empty(store.Saved);
     }
 

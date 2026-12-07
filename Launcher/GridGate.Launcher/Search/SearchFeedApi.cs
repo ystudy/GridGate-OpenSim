@@ -108,14 +108,17 @@ public static class SearchFeedApi
         return Results.NoContent();
     }
 
-    /// <summary>No missing text, no text over the limits, and no ID twice (a duplicate would make the checksum depend on order).</summary>
+    /// <summary>
+    /// No missing text or parcel info id, no text over the limits, and no ID twice (a duplicate would make the checksum depend
+    /// on order).
+    /// </summary>
     private static bool Valid(RegionFeed f)
     {
         if (f.Name is null || f.Name.Length > FeedLimits.MaxName) return false;
         var parcels = new HashSet<Guid>();
         foreach (var p in f.Parcels)
         {
-            if (p is null || p.Name is null || p.Description is null) return false;
+            if (p is null || p.Name is null || p.Description is null || p.InfoId == Guid.Empty) return false;
             if (p.Name.Length > FeedLimits.MaxName || p.Description.Length > FeedLimits.MaxDescription) return false;
             if (!parcels.Add(p.ParcelId)) return false;
         }

@@ -19,7 +19,7 @@ public sealed class SearchIndexTests
     private static ParcelFeed Parcel(string name, uint flags = Listed, string description = "", int category = 0,
         int area = 512, int price = 0, Guid authBuyer = default, bool accessLimited = false) =>
         new(Guid.Parse($"30000000-0000-0000-0000-{Interlocked.Increment(ref _next):D12}"), name, description, flags,
-            category, area, price, authBuyer, Guid.NewGuid(), Guid.Empty, false, 128, 128, 25, Guid.Empty, accessLimited);
+            category, area, price, authBuyer, Guid.NewGuid(), Guid.Empty, false, 128, 128, 25, Guid.Empty, accessLimited, Guid.NewGuid());
 
     private static RegionFeed Region(Guid id, params ParcelFeed[] parcels) =>
         new(id, "Region " + id.ToString()[^1], 0, false, true, parcels, []);
@@ -409,7 +409,7 @@ public sealed class SearchIndexSpeed(ITestOutputHelper output)
                     | (rng.Next(8) == 0 ? DirFlags.MatureContent : 0u);
                 return new ParcelFeed(Id(), Phrase(rng.Next(1, 4)), Phrase(rng.Next(0, 12)), flags, rng.Next(0, 14),
                     rng.Next(1, 65) * 256, rng.Next(0, 20000), Guid.Empty, Id(), Guid.Empty, false, 128, 128, 25, Guid.Empty,
-                    rng.Next(20) == 0);
+                    rng.Next(20) == 0, Id());
             }).ToList();
             var objects = Enumerable.Range(0, 250).Select(_ =>
                 new ObjectFeed(Id(), Guid.Empty, Phrase(rng.Next(1, 4)), Phrase(rng.Next(0, 10)), Id(), 10, 10, 10, rng.Next(0, 500)))

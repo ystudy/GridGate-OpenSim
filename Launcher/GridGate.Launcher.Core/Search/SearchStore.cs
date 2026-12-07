@@ -43,14 +43,14 @@ public sealed class SearchStore(Func<LauncherSettings> settings, TimeProvider ti
             var batch = feed.Parcels.Skip(i).Take(BatchRows).ToList();
             await using var cmd = new MySqlCommand { Connection = conn, Transaction = tx };
             var sql = new System.Text.StringBuilder("INSERT INTO search_parcels (parcel_id, region_id, name, description, flags, category, area, " +
-                "sale_price, auth_buyer_id, owner_id, group_id, is_group_owned, landing_x, landing_y, landing_z, snapshot_id, access_limited) VALUES ");
+                "sale_price, auth_buyer_id, owner_id, group_id, is_group_owned, landing_x, landing_y, landing_z, snapshot_id, access_limited, info_id) VALUES ");
             for (var j = 0; j < batch.Count; j++)
             {
                 var p = batch[j];
-                sql.Append(j == 0 ? "" : ",").Append($"(@a{j},@b{j},@c{j},@d{j},@e{j},@f{j},@g{j},@h{j},@i{j},@k{j},@l{j},@m{j},@n{j},@o{j},@p{j},@q{j},@s{j})");
+                sql.Append(j == 0 ? "" : ",").Append($"(@a{j},@b{j},@c{j},@d{j},@e{j},@f{j},@g{j},@h{j},@i{j},@k{j},@l{j},@m{j},@n{j},@o{j},@p{j},@q{j},@s{j},@t{j})");
                 Add(cmd, j, p.ParcelId.ToString(), region, p.Name, p.Description, p.Flags, p.Category, p.Area, p.SalePrice,
                     p.AuthBuyerId.ToString(), p.OwnerId.ToString(), p.GroupId.ToString(), p.IsGroupOwned, p.LandingX, p.LandingY, p.LandingZ,
-                    p.SnapshotId.ToString(), p.AccessLimited);
+                    p.SnapshotId.ToString(), p.AccessLimited, p.InfoId.ToString());
             }
             cmd.CommandText = sql.ToString();
             await cmd.ExecuteNonQueryAsync(ct);
@@ -89,7 +89,7 @@ public sealed class SearchStore(Func<LauncherSettings> settings, TimeProvider ti
         await using var conn = await OpenAsync(ct);
         var parcels = new Dictionary<Guid, List<ParcelFeed>>();
         await using (var cmd = new MySqlCommand("SELECT region_id, parcel_id, name, description, flags, category, area, sale_price, auth_buyer_id, " +
-            "owner_id, group_id, is_group_owned, landing_x, landing_y, landing_z, snapshot_id, access_limited FROM search_parcels", conn))
+            "owner_id, group_id, is_group_owned, landing_x, landing_y, landing_z, snapshot_id, access_limited, info_id FROM search_parcels", conn))
         await using (var r = await cmd.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct))
             {
@@ -97,7 +97,7 @@ public sealed class SearchStore(Func<LauncherSettings> settings, TimeProvider ti
                 if (!parcels.TryGetValue(region, out var list)) parcels[region] = list = [];
                 list.Add(new ParcelFeed(r.GetGuid(1), Str(r, 2), Str(r, 3), r.GetUInt32(4), r.GetInt32(5), r.GetInt32(6), r.GetInt32(7),
                     r.GetGuid(8), r.GetGuid(9), r.GetGuid(10), r.GetBoolean(11),
-                    r.GetFloat(12), r.GetFloat(13), r.GetFloat(14), r.GetGuid(15), r.GetBoolean(16)));
+                    r.GetFloat(12), r.GetFloat(13), r.GetFloat(14), r.GetGuid(15), r.GetBoolean(16), r.GetGuid(17)));
             }
         var objects = new Dictionary<Guid, List<ObjectFeed>>();
         await using (var cmd = new MySqlCommand("SELECT region_id, object_id, parcel_id, name, description, owner_id, pos_x, pos_y, pos_z, sale_price " +
@@ -166,7 +166,7 @@ public sealed class SearchStore(Func<LauncherSettings> settings, TimeProvider ti
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    private static readonly string[] Letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "k", "l", "m", "n", "o", "p", "q", "s"];
+    private static readonly string[] Letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "k", "l", "m", "n", "o", "p", "q", "s", "t"];
 
     /// <summary>Adds one row's values as parameters @a{row}, @b{row}, ... in column order.</summary>
     private static void Add(MySqlCommand cmd, int row, params object[] values)
