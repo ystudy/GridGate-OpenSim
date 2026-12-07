@@ -405,6 +405,25 @@ public sealed class SearchModuleTests
         Assert.InRange(feed.Objects[0].Description.Length, 1, FeedLimits.MaxDescription); // OpenSim keeps it to 127 bytes itself
     }
 
+    /// <summary>JSON has no NaN or infinity: one such number would make every send fail, so it goes as 0.</summary>
+    [Fact]
+    public void A_number_that_is_not_finite_is_sent_as_zero()
+    {
+        var r = Build();
+        r.Parcel.LandData.UserLocation = new Vector3(float.NaN, float.PositiveInfinity, float.NegativeInfinity);
+        var lamp = Add(r, "Lamp", 0x41);
+        lamp.RootPart.GroupPosition = new Vector3(float.NaN, 120, float.PositiveInfinity);
+
+        r.Time.Advance(FirstWake);
+
+        var feed = Assert.Single(r.Sender.Sent);
+        var parcel = Assert.Single(feed.Parcels);
+        Assert.Equal((0f, 0f, 0f), (parcel.LandingX, parcel.LandingY, parcel.LandingZ));
+        var sent = Assert.Single(feed.Objects);
+        Assert.Equal((0f, 120f, 0f), (sent.X, sent.Y, sent.Z));
+        Assert.NotEmpty(FeedChecksum.Of(feed));
+    }
+
     [Fact]
     public void Trimming_never_splits_a_surrogate_pair()
     {

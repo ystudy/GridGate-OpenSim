@@ -26,10 +26,12 @@ public sealed class SearchFeedApiTests
     private sealed class FakeSearchStore : ISearchStore
     {
         public List<(string KeyId, RegionFeed Feed, string Checksum)> Saved { get; } = [];
+        public List<CancellationToken> Tokens { get; } = [];
 
         public Task SaveRegionAsync(string keyId, RegionFeed feed, string checksum, CancellationToken ct)
         {
             Saved.Add((keyId, feed, checksum));
+            Tokens.Add(ct);
             return Task.CompletedTask;
         }
 
@@ -233,6 +235,20 @@ public sealed class SearchFeedApiTests
         Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
         Assert.Empty(store.Saved);
+    }
+
+    /// <summary>A big region's save may outlast the sender's wait; it still finishes, and only the launcher stopping cuts it short.</summary>
+    [Fact]
+    public async Task Save_runs_until_the_launcher_stops_not_until_the_sender_gives_up()
+    {
+        var (f, store) = Rig();
+        await using var _ = f;
+
+        using var resp = await f.CreateClient().SendAsync(Post(Feed(Mine, Parcel(Guid.NewGuid()))), Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, resp.StatusCode);
+        var stopping = f.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>().ApplicationStopping;
+        Assert.Equal(stopping, Assert.Single(store.Tokens));
     }
 
     [Fact]

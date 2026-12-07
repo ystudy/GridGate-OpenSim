@@ -30,7 +30,7 @@ public static class SearchFeedApi
     }
 
     private static async Task<IResult> Handle(HttpContext http, Func<LauncherSettings> settings, ISearchStore store, SearchIndex index,
-        TimeProvider time, ILogger<SearchIndex> log)
+        TimeProvider time, IHostApplicationLifetime lifetime, ILogger<SearchIndex> log)
     {
         var ct = http.RequestAborted;
         var s = settings();
@@ -92,8 +92,9 @@ public static class SearchFeedApi
 
         try
         {
-            // The checksum is ours: whatever the region may have computed is never read.
-            await store.SaveRegionAsync(grant.KeyId, feed, FeedChecksum.Of(feed), ct);
+            // The checksum is ours: whatever the region may have computed is never read. A big region's save may outlast the
+            // sender's wait; it still finishes and is indexed, and only the launcher stopping cuts it short.
+            await store.SaveRegionAsync(grant.KeyId, feed, FeedChecksum.Of(feed), lifetime.ApplicationStopping);
         }
         catch (OperationCanceledException)
         {

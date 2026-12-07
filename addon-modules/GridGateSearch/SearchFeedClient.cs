@@ -24,7 +24,7 @@ public interface ISearchSender
 public sealed class SearchFeedClient : ISearchSender, IDisposable
 {
     /// <summary>The longest a send waits.</summary>
-    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan FailureLogEvery = TimeSpan.FromHours(1);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

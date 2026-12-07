@@ -152,7 +152,7 @@ namespace GridGate.Region.Search
             var scene = _scene;
             var sender = Sender;
             if (scene is null || sender is null) return;
-            // A send still waiting (at most its 10-second timeout) is never overlapped.
+            // A send still waiting (at most its 30-second timeout) is never overlapped.
             if (Interlocked.Exchange(ref _busy, 1) == 1) return;
             try
             {
@@ -193,9 +193,9 @@ namespace GridGate.Region.Search
                         d.OwnerID.Guid,
                         d.GroupID.Guid,
                         d.IsGroupOwned,
-                        d.UserLocation.X,
-                        d.UserLocation.Y,
-                        d.UserLocation.Z,
+                        Finite(d.UserLocation.X),
+                        Finite(d.UserLocation.Y),
+                        Finite(d.UserLocation.Z),
                         d.SnapshotID.Guid,
                         (d.Flags & AccessLimitedFlags) != 0,
                         InfoId(scene, parcel)));
@@ -206,7 +206,8 @@ namespace GridGate.Region.Search
             foreach (var group in _flagged.Current())
             {
                 var root = group.RootPart;
-                var pos = group.AbsolutePosition;
+                var abs = group.AbsolutePosition;
+                var pos = new Vector3(Finite(abs.X), Finite(abs.Y), Finite(abs.Z));
                 var parcelId = land?.GetLandObjectClippedXY(pos.X, pos.Y)?.LandData?.GlobalID.Guid ?? Guid.Empty;
                 objects.Add(new ObjectFeed(
                     group.UUID.Guid,
@@ -303,6 +304,9 @@ namespace GridGate.Region.Search
             }
             return low;
         }
+
+        /// <summary>The number, or 0 for NaN or an infinity: JSON has neither, and one would make every send fail.</summary>
+        internal static float Finite(float value) => float.IsFinite(value) ? value : 0f;
 
         /// <summary>Text cut to <paramref name="max"/> characters, never between the halves of a surrogate pair.</summary>
         internal static string Trim(string? text, int max)
