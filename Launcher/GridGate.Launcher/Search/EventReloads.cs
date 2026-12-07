@@ -9,9 +9,17 @@ namespace GridGate.Launcher.Search;
 /// </summary>
 public sealed class EventReloads(IEventStore store, SearchIndex index, TimeProvider time, Func<LauncherSettings>? settings = null)
 {
+    // One reload at a time, so a slow read that started before a write can't publish after the reload that saw the write.
+    private readonly SemaphoreSlim _one = new(1, 1);
+
     public async Task ReloadAsync(CancellationToken ct)
     {
-        var current = await store.CurrentAsync(time.GetUtcNow().ToUnixTimeSeconds(), ct);
-        index.ReplaceEvents(current, settings?.Invoke().Search.Kinds);
+        await _one.WaitAsync(ct);
+        try
+        {
+            var current = await store.CurrentAsync(time.GetUtcNow().ToUnixTimeSeconds(), ct);
+            index.ReplaceEvents(current, settings?.Invoke().Search.Kinds);
+        }
+        finally { _one.Release(); }
     }
 }
