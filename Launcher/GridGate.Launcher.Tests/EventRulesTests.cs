@@ -61,6 +61,34 @@ public sealed class EventRulesTests
         Assert.Equal("12/07 05:00 PM", GridTime.ViewerDate(unix));
     }
 
+    /// <summary>The same rules written out by hand, for a server without the time zone files.</summary>
+    [Fact]
+    public void Written_out_pacific_rules_match_the_existing_dates()
+    {
+        var zone = GridTime.PacificRules();
+
+        Assert.Equal(TimeSpan.FromHours(-7), zone.GetUtcOffset(new DateTimeOffset(2026, 7, 1, 12, 0, 0, TimeSpan.Zero)));
+        Assert.Equal(TimeSpan.FromHours(-8), zone.GetUtcOffset(new DateTimeOffset(2026, 12, 8, 3, 0, 0, TimeSpan.Zero)));
+        // Clocks go back on 1 November 2026 at 02:00 daylight time (09:00 UTC) and forward on 14 March 2027 at 02:00 (10:00 UTC).
+        Assert.Equal(TimeSpan.FromHours(-7), zone.GetUtcOffset(new DateTimeOffset(2026, 11, 1, 8, 59, 0, TimeSpan.Zero)));
+        Assert.Equal(TimeSpan.FromHours(-8), zone.GetUtcOffset(new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero)));
+        Assert.Equal(TimeSpan.FromHours(-8), zone.GetUtcOffset(new DateTimeOffset(2027, 3, 14, 9, 59, 0, TimeSpan.Zero)));
+        Assert.Equal(TimeSpan.FromHours(-7), zone.GetUtcOffset(new DateTimeOffset(2027, 3, 14, 10, 0, 0, TimeSpan.Zero)));
+        Assert.True(zone.IsInvalidTime(new DateTime(2027, 3, 14, 2, 30, 0)));
+        Assert.False(zone.IsInvalidTime(new DateTime(2027, 3, 14, 3, 30, 0)));
+        Assert.True(zone.IsAmbiguousTime(new DateTime(2026, 11, 1, 1, 30, 0)));
+        Assert.Equal(TimeSpan.FromHours(-7), zone.GetAmbiguousTimeOffsets(new DateTime(2026, 11, 1, 1, 30, 0)).Max());
+    }
+
+    [Fact]
+    public void Written_out_pacific_rules_agree_with_the_system_zone_hour_by_hour()
+    {
+        var system = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles");
+        var written = GridTime.PacificRules();
+        for (var at = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero); at.Year < 2031; at = at.AddHours(1))
+            Assert.Equal(system.GetUtcOffset(at), written.GetUtcOffset(at));
+    }
+
     /// <summary>
     /// OpenSim's info id (Util.BuildFakeParcelID): bytes 0-7 the region handle, 8-9 x and 12-13 y in metres, low byte first.
     /// LandObject puts the corner of a 4 m land cell of the parcel there.
