@@ -143,8 +143,10 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         Assert.Empty(ParcelIds(await PlacesAsync("lighthouse")));
     }
 
+    // Not through the website: this host serves only the feed and query endpoints, so the event goes in and comes down through the
+    // store. The resident page save path is covered by MyEventsTests, the staff page by StaffEventsTests.
     [Fact]
-    public async Task An_event_posted_on_the_website_is_found_in_the_viewer()
+    public async Task A_stored_event_is_found_by_the_viewer_query_until_it_is_taken_down()
     {
         await StartAsync();
         using var client = Client(Key);
@@ -153,7 +155,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
             [new ParcelFeed(ParcelId, "Lighthouse Cafe", "good beer", 0x1000, 0, 512, 0, Guid.Empty, poster, Guid.Empty, false, 1, 2, 3, Guid.Empty, false, InfoId)], []);
         Assert.True(await client.SendAsync(feed, Ct));
 
-        // The posting form lists the poster's own parcels from the region's feed; the page then stores the event and reloads search.
+        // The place comes from the region's feed, as the posting form's list does; the event is then stored and search reloaded.
         var place = Assert.Single(await _events!.PlacesAsync(poster, [], Ct));
         Assert.Equal("Lighthouse Cafe", place.ParcelName);
         var start = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
