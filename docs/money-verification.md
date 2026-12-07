@@ -1,5 +1,5 @@
 | **A server sent handoffs for people it hadn't placed verified.** Normal for people who walked in from a stock region, came in through the Gatekeeper, or were placed without a verified start. Counted on one row per server. | Notice | Nothing, usually. If it keeps rising, check the region is running and its GridGate is up to date. |
-| **A server reported arrivals in regions it doesn't cover.** A region that is new, or moved, covers nothing until you confirm it or approve the move. Counted on one row per server. | Notice | Confirm the region, or approve its move, under Regions. |
+| **A server reported arrivals in regions it doesn't cover.** A region that is new, or moved, covers nothing until you confirm it or approve the move. Counted on one row per server. | Notice | Confirm the region, or approve its move, on the Region Servers page. |
 # Money verification: a guide for owners
 
 GridGate's money works only where it can check two things: **which Region Server or region program runs a region**, and
@@ -43,14 +43,14 @@ When something is missing or unclear, money is refused, never guessed. The reaso
 
 The region runs on a computer that isn't paired with this grid's money, so money is off there.
 
-**What to do:** pair it. On this Money page, under **Region Servers**, make a pairing code, and type it into that Region
-Server's Money page. Its regions are verified once their programs check in, within a few minutes.
+**What to do:** pair it. On the grid's **Region Servers** page (`/region-servers`), make a pairing code, and type it into that
+Region Server's **Pairing** page (`/advanced/pairing`). Its regions are verified once their programs check in, within a few minutes.
 
 Until a Region Server is paired, uploads that cost a fee (textures, sounds, animations and meshes) are refused there, and
 the uploader is told that the server isn't paired with the money service yet. Nothing is charged.
 
 A pairing code works once, for 15 minutes. Five wrong tries from one address block that address until the code ends, and the
-code still works from other addresses; only you can cancel it, with **Cancel the code** below. Only computers on this
+code still works from other addresses; only you can cancel it, with **Cancel the code** on the Region Servers page. Only computers on this
 computer's own network (or this computer itself) can reach the money port at all.
 
 If that computer runs stock OpenSim rather than GridGate, it can't be paired; its regions stay open to visitors, without
@@ -85,7 +85,7 @@ When a Region Server pairs, the regions the grid already lists at its address an
 A region that first appears at its address and ports later waits the same way. Neither pairing nor a new region is handed
 over by itself, so money is off in them until you confirm them. The Regions list shows when each one first appeared.
 
-**What to do (owner only):** under **Region Servers**, press **Confirm its regions** on that server. Every waiting region of
+**What to do (owner only):** on the **Region Servers** page, press **Confirm its regions** on that server. Every waiting region of
 that server then belongs to it. This is written to the audit log. There is no keep-off for these: if the regions aren't
 really that server's, remove the server; its regions stay pinned and waiting, so they stay off.
 
@@ -214,7 +214,7 @@ Clear an alert once you've dealt with it.
 | **A region claimed someone arrived that it wasn't handed.** | A **notice** the first time, because a handoff lost on the network looks the same. A **warning** when one server or program does it three or more times in a day. | Check the region is running and its GridGate is up to date. If it charged someone it shouldn't have, refund the entry, or freeze their account on their page. If you don't trust the server, remove it. |
 | **Two servers disagree about where someone is.** One server's region says the person arrived there, while the grid had them in another server's region. The alert names both: "Server X and server Y disagree about where Ann is." | Warning | When both regions are verified, money is paused for that person until their next login, so neither server can charge them. Either server may be the one that is wrong: check both regions are running and up to date, and look at what each charged them. Refund or freeze if needed. |
 | **A server or program reached its daily limit.** | Warning | If that's expected, give it a higher limit of its own (see [Own limits](#own-limits)). If not, **freeze all payments** while you find out why. |
-| **A region moved between servers.** | Notice | Approve the move or keep it off, under Regions (see [Moved, waiting for you](#moved-waiting-for-you)). |
+| **A region moved between servers.** | Notice | Approve the move or keep it off, on the Region Servers page (see [Moved, waiting for you](#moved-waiting-for-you)). |
 | **A new pairing took over another server's address and ports.** A different computer paired at the same address and first port as a server that was paired before. The alert says the new server took over the earlier server's address and ports. | Notice | If you paired the new computer yourself, clear the alert. If not, remove the server: its regions take no payments until it is paired again. |
 | **One person hit their daily spending limit three times in a day.** | Notice | If they asked for more, give them a limit of their own. If not, check what charged them; refund the entries or freeze their account. |
 

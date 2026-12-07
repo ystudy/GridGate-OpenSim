@@ -60,4 +60,11 @@ The work list's Later section already recommends that GridGate provide this serv
 - **What works now:** Places, Land for sale and Classifieds search work for regions that run on the Robust computer. Each region sends a copy of all its parcels, plus its objects marked "Show in search", to the launcher's own search service, and the viewer's Search window asks that service; no outside website is needed.
 - **How often regions send:** every 10 minutes when something changed, and every 6 hours regardless.
 - **Offline regions:** a region that is off disappears from results within about a minute, and its copy is removed after 30 days offline.
-- **Coming in plans 2 to 4:** regions on Region Servers, events, and the `/search` web page, the viewer's search tab and the Search settings in the admin pages. Paid listings come in a later money release.
+- **Coming in plans 3 and 4:** events, and the `/search` web page, the viewer's search tab and the Search settings in the admin pages. Paid listings come in a later money release.
+
+## Region Servers (plan 2)
+
+- **In search once paired:** a Region Server's regions are in the grid's search as soon as the server is paired with the grid, whatever the grid's money mode. Pairing no longer needs money on: money Off or Gloebit does not hide it. Pair on the grid's **Region Servers** page (make a code) and the Region Server's **Pairing** page (type it in). One pairing serves money and search.
+- **Which port the Region Server must reach:** the grid's money port (`MoneyPort`, shown on the grid's Region Servers page), over HTTPS. It is the same port money uses, and it is open on a Grid Asset Server in every money mode. As for money, only computers on the grid's own network can reach it. Each region sends its copy there with the pairing's key, and checks the grid's certificate against the one it saw when it paired. Viewers' searches go to the grid's web port, which the Region Server reads from the grid when it joins.
+- **Which regions count:** only regions the grid lists at that Region Server's address and ports. A region that is waiting for the owner's confirmation is already in search. A region that moved from another server stays out until the owner approves the move under **Waiting for you** on the Region Servers page.
+- **Odd parcels:** a parcel that has no id to open it by is left out of its region's copy, with one warning in the region's log, so the rest of the copy still arrives.

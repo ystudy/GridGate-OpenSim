@@ -49,6 +49,7 @@ namespace GridGate.Region.Search
         private int _busy;
         private bool _warnedCounts;
         private bool _warnedSize;
+        private bool _warnedInfoId;
 
         public bool Enabled { get; private set; }
 
@@ -188,6 +189,18 @@ namespace GridGate.Region.Search
                 foreach (var parcel in land.AllParcels())
                 {
                     if (parcel?.LandData is not { } d) continue;
+                    var infoId = parcel.LandData.FakeID.Guid;
+                    if (infoId == Guid.Empty)
+                    {
+                        // The service refuses a whole copy that holds a parcel without one, so this parcel stays out.
+                        if (!_warnedInfoId)
+                        {
+                            _warnedInfoId = true;
+                            Log.WarnFormat("[GRIDGATE SEARCH]: Region {0} has a parcel ({1}) with no id to open it by; it is left out of the search copy.",
+                                scene.RegionInfo.RegionName, d.Name);
+                        }
+                        continue;
+                    }
                     parcels.Add(new ParcelFeed(
                         d.GlobalID.Guid,
                         Trim(d.Name, FeedLimits.MaxName),
@@ -205,7 +218,7 @@ namespace GridGate.Region.Search
                         Finite(d.UserLocation.Z),
                         d.SnapshotID.Guid,
                         (d.Flags & AccessLimitedFlags) != 0,
-                        InfoId(scene, parcel)));
+                        infoId));
                 }
             }
 
@@ -237,19 +250,6 @@ namespace GridGate.Region.Search
                 info.EstateSettings.PublicAccess,
                 parcels,
                 objects);
-        }
-
-        /// <summary>
-        /// The id a viewer opens the parcel with (ParcelInfoRequest): the region's handle and a point in the parcel, which is all
-        /// OpenSim's land module resolves. The land module keeps one for every parcel with land; one it hasn't made yet is built
-        /// from the parcel's first land unit.
-        /// </summary>
-        private static Guid InfoId(Scene scene, ILandObject parcel)
-        {
-            var fake = parcel.LandData.FakeID;
-            if (fake.IsNotZero()) return fake.Guid;
-            var start = parcel.StartPoint;
-            return Util.BuildFakeParcelID(scene.RegionInfo.RegionHandle, (uint)start.X, (uint)start.Y).Guid;
         }
 
         /// <summary>The copy within the service's limits, with a warning the first time each limit cuts it.</summary>

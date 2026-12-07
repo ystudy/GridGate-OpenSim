@@ -405,6 +405,25 @@ public sealed class SearchModuleTests
         Assert.InRange(feed.Objects[0].Description.Length, 1, FeedLimits.MaxDescription); // OpenSim keeps it to 127 bytes itself
     }
 
+    /// <summary>
+    /// A parcel with no id to open it by (a region at grid 0,0 can make one) would make the service refuse the whole copy:
+    /// it is left out, the rest is sent, and the region's log says so once.
+    /// </summary>
+    [Fact]
+    public void Parcel_without_info_id_is_skipped_not_the_copy()
+    {
+        var r = Build();
+        r.Parcel.LandData.FakeID = UUID.Zero;
+        var lamp = Add(r, "Lamp", 0x41);
+
+        r.Time.Advance(FirstWake);
+
+        var feed = Assert.Single(r.Sender.Sent);
+        Assert.Empty(feed.Parcels);
+        Assert.Single(feed.Objects);
+        Assert.Equal(lamp.UUID.Guid, feed.Objects[0].ObjectId);
+    }
+
     /// <summary>JSON has no NaN or infinity: one such number would make every send fail, so it goes as 0.</summary>
     [Fact]
     public void A_number_that_is_not_finite_is_sent_as_zero()
