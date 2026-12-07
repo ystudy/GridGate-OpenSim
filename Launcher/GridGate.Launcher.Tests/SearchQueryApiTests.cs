@@ -303,6 +303,9 @@ public sealed class SearchQueryApiTests
     [InlineData("")]
     [InlineData("x|y")]
     [InlineData("|||")]
+    [InlineData("999999999|0|")]
+    [InlineData("-999999999|0|")]
+    [InlineData("367|0|")]
     public async Task Odd_event_text_answers_empty_not_a_fault(string text)
     {
         await using var f = Rig(Remote);
@@ -311,7 +314,19 @@ public sealed class SearchQueryApiTests
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Is(Answer(xml), "success", "boolean", "1");
-        _ = Rows(Answer(xml));
+        Assert.Empty(Rows(Answer(xml)));
+    }
+
+    [Fact]
+    public async Task The_same_query_with_upcoming_or_today_finds_the_event()
+    {
+        await using var f = Rig(Remote);
+
+        foreach (var text in new[] { "u|0|", "0|0|" })
+        {
+            var (_, xml) = await Post(f.CreateClient(), Call("dir_events_query", ("text", text), ("flags", "x"), ("query_start", "q")));
+            Assert.Single(Rows(Answer(xml)));
+        }
     }
 
     [Fact]

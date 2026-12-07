@@ -1,3 +1,4 @@
+using System.Globalization;
 using GridGate.Launcher.Core.Grid;
 using GridGate.Search.Wire;
 
@@ -35,6 +36,9 @@ public sealed class SearchIndex
 {
     /// <summary>The most rows a query returns: a page of 100 and one more, so the viewer knows there's another page.</summary>
     public const int PageRows = 101;
+
+    /// <summary>The furthest an event query's day may be from today, in grid days; the viewer only asks for days near today.</summary>
+    public const int MaxEventDays = 366;
 
     private const uint AnyType = uint.MaxValue;
 
@@ -240,15 +244,21 @@ public sealed class SearchIndex
 
     /// <summary>
     /// Events matching the viewer's <c>"day|category|words"</c> text, soonest first. The day is <c>u</c> (in progress or still to
-    /// come) or a number of grid days from today; a category of 0 is any; the words match title or description.
+    /// come) or a number of grid days from today, at most <see cref="MaxEventDays"/> either way; any other day finds nothing.
+    /// A category of 0 is any; the words match title or description.
     /// </summary>
     public IReadOnlyList<EventHit> Events(string query, uint flags, long nowUnix, int start)
     {
         start = Math.Max(0, start);
         var parts = (query ?? "").Split('|', 3);
         long from = long.MinValue, to = long.MaxValue;
-        if (parts[0].Trim() is var day && day.Length > 0 && int.TryParse(day, out var offset))
+        var day = parts[0].Trim();
+        if (int.TryParse(day, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var offset))
+        {
+            if (Math.Abs((long)offset) > MaxEventDays) return [];
             (from, to) = GridTime.Day(DateTimeOffset.FromUnixTimeSeconds(nowUnix), offset);
+        }
+        else if (!day.Equals("u", StringComparison.OrdinalIgnoreCase)) return [];
         var category = parts.Length > 1 && int.TryParse(parts[1], out var c) ? c : 0;
         var (q, qWords) = Query(parts.Length > 2 ? parts[2] : "");
         var hits = new List<EventHit>();
