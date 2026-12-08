@@ -279,6 +279,15 @@ SearchURL` points the viewer's **web search tab** at it, so residents can find o
 supports) show the web search tab on an OpenSim grid and open its teleport links. If they don't, the owner is told before
 the object fee is offered, because people would be paying for a listing they can't see in-world.
 
+**Decided while building (plan 4):**
+- The viewer's web search address is `[LoginService] SearchURL = http://<grid address>:<web port>/search?q=[QUERY]`. OpenSim adds
+  no parameters. A `q` that is only a bracketed placeholder (`[QUERY]`, or any capital letters or underscores in brackets)
+  counts as empty, so a viewer that doesn't substitute still opens a working page. The viewer's own browser has its own
+  sign-in, so it usually counts as signed out (General only). Whether Firestorm substitutes `[QUERY]` on an OpenSim grid is
+  still the VM check above.
+- Events on a region that blocks search, or that is closed to the public, are hidden in search and on `/search`, like that
+  region's places (section 4). The poster still sees them on their own list.
+
 ## 10. Search settings page
 
 An admin page, `/search/settings`, in the staff menu. It shows:
@@ -288,6 +297,12 @@ An admin page, `/search/settings`, in the staff menu. It shows:
 - the event kinds list and their viewer category, the per-person event limit, editable by admins;
 - a status card: regions sending data, regions not paired (with a link to pairing), refused sends, last send per region,
   number of places, objects, classifieds and events listed.
+
+**Decided while building (plan 4):** the page is `/advanced/search`, not `/search/settings`, because `/search` is now a public
+page and every other staff settings page is under `/advanced`. "Regions not paired" is shown as online regions that have never
+sent a copy (whether a region is paired is known only on its own Region Server), with a link to Region Servers on a Grid Asset
+Server plan or a note that the region needs restarting on other plans. "Refused sends" are counted since the launcher started,
+by reason (wrong key, region not covered, invalid copy, too large), with the time of the last one.
 
 ## 11. Speed targets, to measure
 

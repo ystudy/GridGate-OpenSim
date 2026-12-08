@@ -2,13 +2,18 @@ using System.Text;
 using System.Xml.Linq;
 using GridGate.Launcher.Core.Grid;
 using GridGate.Launcher.Core.Search;
+using GridGate.Launcher.Core;
 using GridGate.Launcher.Core.Settings;
 using GridGate.Launcher.Search;
 using GridGate.Region.Search;
 using GridGate.Search.Wire;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -31,13 +36,18 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
     private int _port;
     private EventStore? _events;
     private EventReloads? _reloads;
+    private SearchIndex? _index;
+    private WebApplicationFactory<Program>? _site;
+    private string? _siteRoot;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public async ValueTask DisposeAsync()
     {
         _http.Dispose();
+        if (_site is not null) await _site.DisposeAsync();
         if (_app is not null) await _app.DisposeAsync();
+        if (_siteRoot is not null) try { Directory.Delete(_siteRoot, true); } catch (IOException) { }
     }
 
     private sealed class OnlineRegions(params Guid[] ids) : IGridRegions
@@ -60,7 +70,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         };
         var time = TimeProvider.System;
         var store = new SearchStore(() => settings, time);
-        var index = new SearchIndex();
+        var index = _index = new SearchIndex();
         _events = new EventStore(() => settings, time);
         _reloads = new EventReloads(_events, index, time, () => settings);
 
@@ -169,5 +179,55 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         Assert.True(await _events.TakeDownAsync(id, "Test Admin", "not allowed", Ct));
         await _reloads.ReloadAsync(Ct);
         Assert.Empty(await EventNamesAsync());
+    }
+
+    /// <summary>The real launcher website, in process, reading the same index the feed endpoint above fills (the feed is not behind its own network rule here).</summary>
+    private HttpClient SiteClient()
+    {
+        _siteRoot = Path.Combine(Path.GetTempPath(), "gg-search-e2e-" + Guid.NewGuid().ToString("N"));
+        var paths = new LauncherPaths(Path.Combine(_siteRoot, "data"), Path.Combine(_siteRoot, "program"), null);
+        var store = new SettingsStore(paths.SettingsFile);
+        var seed = store.LoadOrCreate();
+        store.Save(seed with
+        {
+            GridName = "Avalon",
+            SetupToken = null,
+            Setup = seed.Setup with { OwnerCreated = true, Finished = true, Owner = new OwnerInfo("Test", "Owner", Guid.NewGuid()) },
+        });
+        var index = _index!;
+        _site = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("GRIDGATE_DATA", paths.Data);
+            b.UseSetting("GRIDGATE_OPENSIM", paths.OpenSimProgram);
+            b.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<SearchIndex>();
+                services.AddSingleton(index);
+                // The search copy is filled by the feed endpoint, not by the website's own regular pass.
+                services.RemoveAll<IHostedService>();
+            });
+        });
+        return _site.CreateClient();
+    }
+
+    // The whole chain for an object: a region's flagged object goes through the real feed client and endpoint into MariaDB and the
+    // index, and a signed-out visitor to the grid's /search page finds it, as a General listing.
+    [Fact]
+    public async Task A_flagged_object_sent_by_a_region_is_found_on_the_search_page()
+    {
+        await StartAsync();
+        using var client = Client(Key);
+        var feed = new RegionFeed(RegionId, "One", 0, false, true,
+            [new ParcelFeed(ParcelId, "Lighthouse Cafe", "good beer", 0x1000, 0, 512, 0, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 1, 2, 3, Guid.Empty, false, InfoId)],
+            [new ObjectFeed(Guid.NewGuid(), ParcelId, "Zeppelin lamp", "", Guid.NewGuid(), 10, 20, 30, 0)]);
+        Assert.True(await client.SendAsync(feed, Ct));
+
+        using var site = SiteClient();
+        using var response = await site.GetAsync("/search?kind=objects&q=zeppelin", Ct);
+        var html = await response.Content.ReadAsStringAsync(Ct);
+
+        Assert.True(response.IsSuccessStatusCode, $"/search answered {(int)response.StatusCode}");
+        Assert.Contains("Zeppelin lamp", html);
+        Assert.Contains("hop://", html);
     }
 }

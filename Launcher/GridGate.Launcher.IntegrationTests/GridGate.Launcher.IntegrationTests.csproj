@@ -14,6 +14,8 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
     <!-- Parses the website's forms (antiforgery tokens, input names) in the end-to-end test. -->
     <PackageReference Include="AngleSharp" Version="1.8.6" />
+    <!-- Runs the real launcher website in process for the search page end-to-end test. -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.13" />
     <!-- MySql.Data (OpenSim's driver, used by the groups store test) loads this when it opens a connection. -->
     <PackageReference Include="System.Security.Permissions" Version="6.0.0" />
   </ItemGroup>
