@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>Featured</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Search</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Look for places, land for sale, events, classifieds and objects on this grid. Teleport straight in with your viewer.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Search this grid</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>What to search for</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Search</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Places</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Land for sale</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>Events</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Classifieds</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Objects</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Objects can only be found on this page, not in the viewer's own search.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Browse the featured places with pictures</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Search all places, land, events, classifieds and objects</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Type a word or two above to search.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>Nothing found. Try other words.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(unnamed)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} m²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Price: {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Page {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Featured places</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Places residents chose to show. Teleport straight in with your viewer.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Places</value></data>

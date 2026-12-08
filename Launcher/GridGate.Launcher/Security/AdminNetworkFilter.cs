@@ -22,7 +22,7 @@ public sealed class AdminNetworkFilter(RequestDelegate next, Func<LauncherSettin
     /// list is empty during setup anyway) and, only on a plan with a guest side (<see cref="AdminRule.HasStaffPages"/>), the
     /// pages guests and the public use: the front page ("/" itself, a GET without the port-8001 keys, and "/home"), the guest
     /// pages, the legal and contact pages, sign-up, the support-ticket pages, the bot-protection endpoints, the front page's pictures ("/front") the world map with its data ("/map", "/world") the Featured places with their pictures ("/featured"), the Residents pages with theirs ("/residents") and the
-    /// regions' search queries (exactly <see cref="SearchQueryApi.Path"/>: Region Servers ask from other computers; the web
+    /// regions' search queries (exactly <see cref="SearchQueryApi.Path"/>, and the public search page at exactly "/search": Region Servers ask from other computers; the web
     /// port's search feed stays behind the list).
     /// </summary>
     public static bool Exempt(HttpRequest r)
@@ -31,8 +31,12 @@ public sealed class AdminNetworkFilter(RequestDelegate next, Func<LauncherSettin
         if (path.StartsWithSegments("/setup")) return true;
         if (!AdminRule.HasStaffPages(r.HttpContext.RequestServices.GetRequiredService<Func<LauncherSettings>>()())) return false;
         return SetupGate.IsFrontPageRequest(r) || PublicPaths.Any(p => path.StartsWithSegments(p))
-            || string.Equals(path.Value, SearchQueryApi.Path, StringComparison.OrdinalIgnoreCase);
+            || string.Equals(path.Value, SearchQueryApi.Path, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path.Value, SearchPagePath, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>The public search page. Exactly this path, never by segment prefix: <c>/search/v1/feed</c> stays behind the list.</summary>
+    private const string SearchPagePath = "/search";
 
     private static readonly string[] PublicPaths =
         ["/home", "/guest", "/terms", "/privacy", "/cookies", "/contact", "/signup", "/api/bots", "/welcome", "/theme", "/support", "/language", "/economy", "/coins", "/front", "/map", "/world", "/featured", "/residents"];

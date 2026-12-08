@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Приблизить</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Отдалить</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>Избранное</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Поиск</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Поиск</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Ищите места, землю на продажу, события, объявления и объекты в этой сети. Телепортируйтесь прямо туда через свой вьюер.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Искать в этой сети</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>Что искать</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Искать</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Места</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Земля на продажу</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>События</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Объявления</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Объекты</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Объекты можно найти только на этой странице, но не в поиске самого вьюера.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Смотреть избранные места с картинками</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Искать по всем местам, земле, событиям, объявлениям и объектам</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Введите выше одно-два слова для поиска.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>Ничего не найдено. Попробуйте другие слова.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(без названия)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} м²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Цена: {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Страница {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Избранные места</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Места, которые жители решили показать. Телепортируйтесь прямо туда через свой вьюер.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Места</value></data>

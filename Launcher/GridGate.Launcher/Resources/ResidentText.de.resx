@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Vergrößern</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Verkleinern</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>Empfohlen</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Suche</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Suche</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Finde Orte, Land zum Verkauf, Veranstaltungen, Kleinanzeigen und Objekte in diesem Grid. Mit deinem Viewer direkt hinteleportieren.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Dieses Grid durchsuchen</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>Wonach suchen</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Suchen</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Orte</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Land zum Verkauf</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>Veranstaltungen</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Kleinanzeigen</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Objekte</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Objekte findest du nur auf dieser Seite, nicht in der Suche deines Viewers.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Empfohlene Orte mit Bildern ansehen</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Alle Orte, Land, Veranstaltungen, Kleinanzeigen und Objekte durchsuchen</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Gib oben ein oder zwei Wörter zum Suchen ein.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>Nichts gefunden. Versuche andere Wörter.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(ohne Namen)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} m²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Preis: {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Seite {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Empfohlene Orte</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Orte, die Bewohner zeigen möchten. Mit deinem Viewer direkt hinteleportieren.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Orte</value></data>

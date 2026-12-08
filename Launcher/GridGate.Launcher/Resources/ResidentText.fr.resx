@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Zoom avant</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Zoom arrière</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>À la une</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Recherche</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Recherche</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Cherchez des lieux, des terrains à vendre, des événements, des petites annonces et des objets sur cette grille. Téléportez-vous directement avec votre viewer.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Rechercher sur cette grille</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>Que rechercher</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Lieux</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Terrains à vendre</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>Événements</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Petites annonces</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Objets</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Les objets ne se trouvent que sur cette page, pas dans la recherche de votre viewer.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Voir les lieux à la une avec leurs images</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Rechercher parmi tous les lieux, terrains, événements, annonces et objets</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Saisissez un ou deux mots ci-dessus pour lancer la recherche.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>Rien trouvé. Essayez d'autres mots.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(sans nom)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} m²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Prix : {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Page {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Lieux à la une</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Des lieux que les résidents ont choisi de montrer. Téléportez-vous directement avec votre viewer.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Lieux</value></data>

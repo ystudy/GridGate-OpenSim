@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Aproximar</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Afastar</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>Destaques</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Pesquisar</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Pesquisa</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Procure lugares, terrenos à venda, eventos, classificados e objetos nesta grade. Teletransporte-se direto com o seu visualizador.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Pesquisar nesta grade</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>O que pesquisar</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Pesquisar</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Lugares</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Terrenos à venda</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>Eventos</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Classificados</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Objetos</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Os objetos só são encontrados nesta página, não na pesquisa do visualizador.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Ver os lugares em destaque com imagens</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Pesquisar em todos os lugares, terrenos, eventos, classificados e objetos</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Digite uma ou duas palavras acima para pesquisar.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>Nada encontrado. Tente outras palavras.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(sem nome)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} m²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Preço: {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Página {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Lugares em destaque</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Lugares que os residentes escolheram mostrar. Teletransporte-se direto com o seu visualizador.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Lugares</value></data>

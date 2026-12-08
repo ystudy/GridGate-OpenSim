@@ -325,6 +325,8 @@ public sealed class AccessTests
             "page map",
             // The Featured places directory: parcels residents put in search; Adult ones only for a signed-in resident or staff.
             "page featured",
+            // The plain text search over places, land, events, classifieds and objects (search plan 4); maturity follows who is signed in.
+            "page search",
             // The Residents pages: only residents who chose to be shown from their Account page.
             "page residents",
             "page residents/{first}/{last}",
@@ -373,5 +375,24 @@ public sealed class AccessTests
             "page welcome",
         ];
         Assert.Equal(allowlist.Order(StringComparer.Ordinal), open);
+    }
+
+    [Fact]
+    public async Task Search_page_is_public_but_its_feed_is_not()
+    {
+        await using var f = WorldMapApiTests.Factory(outside: true);
+        f.Store.Save(f.Store.LoadOrCreate() with { Security = f.Store.LoadOrCreate().Security with { AdminNetworks = ["10.0.0.0/8"] } });
+        var client = WorldMapApiTests.Client(f);
+
+        using var page = await client.GetAsync("/search?q=lighthouse", Ct);
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.NotEmpty(await page.Content.ReadAsByteArrayAsync(Ct));
+        // Only the exact path: the region feed and anything below /search stay behind the list (an empty 404).
+        foreach (var other in new[] { "/search/v1/feed", "/search/anything", "/search/", "/searchx" })
+        {
+            using var r = await client.GetAsync(other, Ct);
+            Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+            Assert.Empty(await r.Content.ReadAsByteArrayAsync(Ct));
+        }
     }
 }

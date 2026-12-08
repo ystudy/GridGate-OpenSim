@@ -218,7 +218,7 @@ builder.Services.AddRazorPages(o =>
     // The coins page too (money plan 2): where the viewer's Buy currency window sends residents.
     // The world map too: the page itself says who sees regions (WorldMapAccess).
     // The Residents pages too: only residents who chose to be shown (spec 2026-11-21-resident-profiles-design).
-    foreach (var publicPage in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Residents", "/ResidentProfile" })
+    foreach (var publicPage in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Search", "/Residents", "/ResidentProfile" })
         o.Conventions.AddPageApplicationModelConvention(publicPage, m => m.Filters.Add(new GuestSideOnly()));
     // The owner's legal editor: the Security folder's owner policy, and not there where there is no guest side.
     o.Conventions.AddPageApplicationModelConvention("/Security/Legal", m => m.Filters.Add(new GuestSideOnly()));
@@ -244,7 +244,7 @@ builder.Services.AddRazorPages(o =>
     // The same for the Email pages: email is for the guest side's sign-up and password reset.
     foreach (var emailPage in new[] { "/Security/Email", "/Security/EmailWording", "/Security/Wording", "/Security/Languages", "/Security/Translate" })
         o.Conventions.AddPageApplicationModelConvention(emailPage, m => m.Filters.Add(new GuestSideOnly()));
-    foreach (var open in new[] { "/Login", "/Login/Code", "/Logout", "/Welcome", "/Waiting", "/SetupDone", "/Setup", "/Home", "/Legal", "/SignUp", "/Guest/SignIn", "/Guest/SignInCode", "/Guest/ForgotPassword", "/Guest/ResetPassword", "/Guest/Confirm", "/Guest/ConfirmEmail", "/Guest/Connect", "/Language", "/Coins", "/Map", "/Featured", "/Residents", "/ResidentProfile" })
+    foreach (var open in new[] { "/Login", "/Login/Code", "/Logout", "/Welcome", "/Waiting", "/SetupDone", "/Setup", "/Home", "/Legal", "/SignUp", "/Guest/SignIn", "/Guest/SignInCode", "/Guest/ForgotPassword", "/Guest/ResetPassword", "/Guest/Confirm", "/Guest/ConfirmEmail", "/Guest/Connect", "/Language", "/Coins", "/Map", "/Featured", "/Search", "/Residents", "/ResidentProfile" })
         o.Conventions.AllowAnonymousToPage(open);
     o.Conventions.AllowAnonymousToFolder("/Setup");
     // Support tickets for guests: open to anyone (each page checks the ticket's link or cookie), only where there is a guest side.
@@ -258,7 +258,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageApplicationModelConvention("/Language", m => m.Filters.Add(new GuestSideOnly()));
     foreach (var folder in new[] { "/Guest", "/Support" })
         o.Conventions.AddFolderApplicationModelConvention(folder, m => m.Filters.Add(new ResidentLanguageFilter(welcome: false)));
-    foreach (var page in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Residents", "/ResidentProfile" })
+    foreach (var page in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Search", "/Residents", "/ResidentProfile" })
         o.Conventions.AddPageApplicationModelConvention(page, m => m.Filters.Add(new ResidentLanguageFilter(welcome: false)));
     // The dashboard's forms post here: a POST to "/" belongs to the port-8001 contract (LegacyRootPolicy).
     o.Conventions.AddPageRoute("/Index", "dashboard");
@@ -294,6 +294,7 @@ builder.Services.AddSingleton<IRobustPasswords>(sp => new RobustPasswords(sp.Get
 builder.Services.AddSingleton<IRobustEmails>(sp => new RobustEmails(sp.GetRequiredService<Func<LauncherSettings>>()));
 builder.Services.AddSingleton<IAccountRemover>(sp => new AccountRemover(sp.GetRequiredService<Func<LauncherSettings>>()));
 builder.Services.AddSingleton<IInventoryStore>(sp => new InventoryStore(sp.GetRequiredService<Func<LauncherSettings>>()));
+builder.Services.AddSingleton<GridGate.Launcher.Core.Search.IMaturityPrefs>(sp => new GridGate.Launcher.Core.Search.MaturityPrefs(sp.GetRequiredService<Func<LauncherSettings>>()));
 builder.Services.AddSingleton<IAppearanceStore>(sp => new AppearanceStore(sp.GetRequiredService<Func<LauncherSettings>>()));
 // Starter avatars (spec 2026-11-11-starter-avatars-design): the list, and the check of each sign-up's copy.
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Starter.StarterAvatarList(Path.Combine(paths.StarterAvatars, "avatars.json"),
