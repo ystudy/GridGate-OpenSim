@@ -83,7 +83,7 @@ public sealed class SearchRegionServerEndToEndTests(MoneyMariaDb maria) : IClass
         var status = new MoneyStatus();
         _host = new MoneyServiceHost(ledger, presence, () => _grid, () => MoneyMode.Off, () => true, () => cert, failures, NullLoggerFactory.Instance, status,
             _pairing, change => _grid = change(_grid), pins,
-            extra: app => SearchFeedApi.MapLink(app, () => _grid, pins, failures, store, index, NullLogger.Instance));
+            extra: app => SearchFeedApi.MapLink(app, () => _grid, pins, failures, store, index, new SearchFeedStats(), NullLogger.Instance));
         await _host.StartAsync(Ct);
         Assert.True(status.ServiceRunning, "The link didn't start: " + status.ServiceError);
 
@@ -92,6 +92,7 @@ public sealed class SearchRegionServerEndToEndTests(MoneyMariaDb maria) : IClass
         builder.Services.AddSingleton<Func<LauncherSettings>>(() => _grid);
         builder.Services.AddSingleton<ISearchStore>(store);
         builder.Services.AddSingleton(index);
+        builder.Services.AddSingleton(new SearchFeedStats());
         builder.Services.AddSingleton(time);
         builder.Services.AddSingleton(new SearchRateLimiter(time));
         builder.Services.AddLogging();

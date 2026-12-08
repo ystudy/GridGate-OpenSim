@@ -16,6 +16,9 @@ public interface ISearchStore
 
     /// <summary>Deletes the regions last online before the cutoff; returns their ids so the index can let them go too.</summary>
     Task<IReadOnlyList<Guid>> DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct);
+
+    /// <summary>When each stored region's copy last arrived (unix seconds), for the staff Search page.</summary>
+    Task<IReadOnlyList<(Guid RegionId, string Name, long ReceivedAt)>> SendsAsync(CancellationToken ct);
 }
 
 /// <summary>
@@ -120,6 +123,16 @@ public sealed class SearchStore(Func<LauncherSettings> settings, TimeProvider ti
                     parcels.GetValueOrDefault(id) ?? [], objects.GetValueOrDefault(id) ?? []), r.GetInt64(5)));
             }
         return all;
+    }
+
+    public async Task<IReadOnlyList<(Guid RegionId, string Name, long ReceivedAt)>> SendsAsync(CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        var sends = new List<(Guid, string, long)>();
+        await using var cmd = new MySqlCommand("SELECT region_id, name, received_at FROM search_regions", conn);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) sends.Add((r.GetGuid(0), Str(r, 1), r.GetInt64(2)));
+        return sends;
     }
 
     public async Task MarkOnlineAsync(IReadOnlyCollection<Guid> online, CancellationToken ct)

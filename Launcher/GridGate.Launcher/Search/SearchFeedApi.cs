@@ -36,7 +36,7 @@ public static class SearchFeedApi
     /// or confirmed. A wrong key counts against its address and is slowed down as money's are.
     /// </summary>
     public static void MapLink(IEndpointRouteBuilder app, Func<LauncherSettings> settings, RegionPins pins, MoneyAuthFailures failures,
-        ISearchStore store, SearchIndex index, ILogger log)
+        ISearchStore store, SearchIndex index, SearchFeedStats stats, ILogger log)
     {
         var stopping = app.ServiceProvider.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
         app.MapPost(Path, async (HttpContext http) =>
@@ -46,14 +46,15 @@ public static class SearchFeedApi
             if (!RegionKeyRing.ForPairedServers(s).TryAuthenticate(KeyOf(http), out var grant) || grant is null)
             {
                 var wait = failures.RecordFailure(http.Connection.RemoteIpAddress ?? IPAddress.None);
+                stats.Refused("key");
                 if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
                 return Results.StatusCode(StatusCodes.Status401Unauthorized);
             }
-            return await ReceiveAsync(http, grant, c => pins.CoveringAsync(s, grant, c, raiseMoves: false, includeWaiting: true), store, index, stopping, log);
+            return await ReceiveAsync(http, grant, c => pins.CoveringAsync(s, grant, c, raiseMoves: false, includeWaiting: true), store, index, stats, stopping, log);
         });
     }
 
-    private static async Task<IResult> Handle(HttpContext http, Func<LauncherSettings> settings, ISearchStore store, SearchIndex index,
+    private static async Task<IResult> Handle(HttpContext http, Func<LauncherSettings> settings, ISearchStore store, SearchIndex index, SearchFeedStats stats,
         TimeProvider time, IHostApplicationLifetime lifetime, ILogger<SearchIndex> log)
     {
         var s = settings();
@@ -62,6 +63,7 @@ public static class SearchFeedApi
 
         if (!RegionKeyRing.ForSearch(s).TryAuthenticate(KeyOf(http), out var grant) || grant is null)
         {
+            stats.Refused("key");
             var ip = http.Connection.RemoteIpAddress ?? IPAddress.None;
             var now = time.GetUtcNow();
             if (LastFailureLog.Count > 4096) LastFailureLog.Clear();
@@ -71,7 +73,7 @@ public static class SearchFeedApi
             return Results.StatusCode(StatusCodes.Status401Unauthorized);
         }
         // A program's key covers its own regions already.
-        return await ReceiveAsync(http, grant, _ => Task.FromResult(grant), store, index, lifetime.ApplicationStopping, log);
+        return await ReceiveAsync(http, grant, _ => Task.FromResult(grant), store, index, stats, lifetime.ApplicationStopping, log);
     }
 
     private static string? KeyOf(HttpContext http)
@@ -85,14 +87,14 @@ public static class SearchFeedApi
     /// region (<paramref name="covering"/> fills in the regions it covers now), store it and index it.
     /// </summary>
     private static async Task<IResult> ReceiveAsync(HttpContext http, RegionKeyGrant grant, Func<CancellationToken, Task<RegionKeyGrant>> covering,
-        ISearchStore store, SearchIndex index, CancellationToken stopping, ILogger log)
+        ISearchStore store, SearchIndex index, SearchFeedStats stats, CancellationToken stopping, ILogger log)
     {
         var ct = http.RequestAborted;
         // Cap the body twice: the server's own limit for this endpoint, and our count of what we actually read, since
         // Content-Length may be missing or wrong.
         if (http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             limit.MaxRequestBodySize = FeedLimits.MaxBodyBytes;
-        if (http.Request.ContentLength > FeedLimits.MaxBodyBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (http.Request.ContentLength > FeedLimits.MaxBodyBytes) return Refuse(stats, "too-large", Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
         byte[] body;
         try
         {
@@ -100,11 +102,11 @@ public static class SearchFeedApi
         }
         catch (BodyTooLarge)
         {
-            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            return Refuse(stats, "too-large", Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
         }
         catch (BadHttpRequestException e) when (e.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
-            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            return Refuse(stats, "too-large", Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
         }
 
         RegionFeed? feed;
@@ -114,9 +116,9 @@ public static class SearchFeedApi
         }
         catch (JsonException)
         {
-            return Results.BadRequest();
+            return Refuse(stats, "invalid", Results.BadRequest());
         }
-        if (feed is null || feed.Parcels is null || feed.Objects is null) return Results.BadRequest();
+        if (feed is null || feed.Parcels is null || feed.Objects is null) return Refuse(stats, "invalid", Results.BadRequest());
 
         try
         {
@@ -131,12 +133,12 @@ public static class SearchFeedApi
         if (!grant.Regions.Contains(feed.RegionId))
         {
             log.LogWarning("Search key {KeyId} sent a copy for region {Region}, which isn't one of its regions; refused.", grant.KeyId, feed.RegionId);
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return Refuse(stats, "region", Results.StatusCode(StatusCodes.Status403Forbidden));
         }
 
         if (feed.Parcels.Count > FeedLimits.MaxParcels || feed.Objects.Count > FeedLimits.MaxObjects)
-            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
-        if (!Valid(feed)) return Results.BadRequest();
+            return Refuse(stats, "too-large", Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
+        if (!Valid(feed)) return Refuse(stats, "invalid", Results.BadRequest());
 
         try
         {
@@ -155,6 +157,13 @@ public static class SearchFeedApi
         }
         index.ReplaceRegion(feed.RegionId, feed);
         return Results.NoContent();
+    }
+
+    /// <summary>Counts a refused send, then answers with <paramref name="result"/>.</summary>
+    private static IResult Refuse(SearchFeedStats stats, string reason, IResult result)
+    {
+        stats.Refused(reason);
+        return result;
     }
 
     /// <summary>

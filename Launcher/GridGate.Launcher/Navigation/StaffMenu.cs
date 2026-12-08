@@ -1,3 +1,4 @@
+using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Security;
 using GridGate.Launcher.Core.Settings;
 
@@ -85,6 +86,8 @@ public static class StaffMenu
             (admin, new("Network", "/advanced/network", "/advanced/network")),
             (admin, new("Database", "/advanced/database", "/advanced/database")),
             (admin, new("Region defaults", "/advanced/regions", "/advanced/regions")),
+            // Event kinds, the event limit and what search is doing: only where there is a Robust to hold the index (search plan 4).
+            (admin && PlanCatalog.RunsRobust(s), new("Search", "/advanced/search", "/advanced/search")),
             // The mail account the grid sends from: server plumbing, so with the other settings. Only where there is a guest side.
             (owner && staffPlans, new("Email server", "/security/email", "/security/email")),
             (staffPlans, new("Money", "/money", "/money")),

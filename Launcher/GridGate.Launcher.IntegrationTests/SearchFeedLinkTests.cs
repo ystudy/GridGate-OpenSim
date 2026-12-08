@@ -99,7 +99,7 @@ public sealed class SearchFeedLinkTests(MoneyMariaDb maria) : IClassFixture<Mone
         var store = new SearchStore(() => dbSettings, time);
         var status = new MoneyStatus();
         _host = new MoneyServiceHost(ledger, presence, () => _settings, () => MoneyMode.Off, () => true, () => cert, Failures, loggers, status,
-            pins: pins, extra: app => SearchFeedApi.MapLink(app, () => _settings, pins, Failures, store, _index, loggers.CreateLogger("search")));
+            pins: pins, extra: app => SearchFeedApi.MapLink(app, () => _settings, pins, Failures, store, _index, new SearchFeedStats(), loggers.CreateLogger("search")));
         await _host.StartAsync(Ct);
         for (var tries = 1; !status.ServiceRunning && tries < 5; tries++)
         {
@@ -224,6 +224,7 @@ public sealed class SearchFeedLinkTests(MoneyMariaDb maria) : IClassFixture<Mone
         builder.Services.AddSingleton<Func<LauncherSettings>>(() => settings);
         builder.Services.AddSingleton<ISearchStore>(new SearchStore(() => settings, TimeProvider.System));
         builder.Services.AddSingleton(_index);
+        builder.Services.AddSingleton(new SearchFeedStats());
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddLogging();
         _web = builder.Build();

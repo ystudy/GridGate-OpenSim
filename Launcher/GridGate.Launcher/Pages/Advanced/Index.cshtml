@@ -11,6 +11,8 @@
         ("/advanced/database", "Database", "The database connection and its passwords.", "key"),
         ("/advanced/regions", "Region defaults", "The physics engine and scripts regions use unless you choose for them.", "land"),
     };
+    if (GridGate.Launcher.Core.Plans.PlanCatalog.RunsRobust(Settings()))
+        items.Add(("/advanced/search", "Search", "Event kinds, how many events a resident may have, and what search is doing.", "search"));
     // The owner's, where there is a guest side: as the menu shows it (StaffMenu).
     if (GridGate.Launcher.Security.StaffSignIn.RoleOf(User) == GridGate.Launcher.Core.Security.StaffRole.Owner
         && GridGate.Launcher.Core.Security.AdminRule.HasStaffPages(Settings()))

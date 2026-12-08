@@ -457,6 +457,7 @@ builder.Services.AddSingleton<OarLibrary>();
 builder.Services.AddSingleton<GridGate.Launcher.Core.Search.SearchIndex>();
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<GridGate.Launcher.Core.Search.ISearchStore>(sp => sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchStore>());
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Search.SearchFeedStats(sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchRateLimiter(sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.ClassifiedsReader(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.EventStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
@@ -519,6 +520,7 @@ builder.Services.AddSingleton(sp =>
         // Search's feed for regions on paired Region Servers, over the same pinned HTTPS (search plan 2).
         extra: link => GridGate.Launcher.Search.SearchFeedApi.MapLink(link, current, sp.GetRequiredService<RegionPins>(), sp.GetRequiredService<MoneyAuthFailures>(),
             sp.GetRequiredService<GridGate.Launcher.Core.Search.ISearchStore>(), sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(),
+            sp.GetRequiredService<GridGate.Launcher.Search.SearchFeedStats>(),
             sp.GetRequiredService<ILoggerFactory>().CreateLogger("GridGate.Launcher.Search.SearchFeedApi")));
 });
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MoneyServiceHost>());

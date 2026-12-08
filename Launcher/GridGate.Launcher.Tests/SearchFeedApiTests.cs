@@ -5,6 +5,7 @@ using System.Text.Json;
 using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Search;
 using GridGate.Launcher.Core.Settings;
+using GridGate.Launcher.Search;
 using GridGate.Search.Wire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -41,7 +42,12 @@ public sealed class SearchFeedApiTests
         public Task MarkOnlineAsync(IReadOnlyCollection<Guid> online, CancellationToken ct) => Task.CompletedTask;
 
         public Task<IReadOnlyList<Guid>> DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct) => Task.FromResult<IReadOnlyList<Guid>>([]);
+
+        public Task<IReadOnlyList<(Guid RegionId, string Name, long ReceivedAt)>> SendsAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<(Guid, string, long)>>([]);
     }
+
+    private static IReadOnlyDictionary<string, int> Refused(LauncherFactory f) => f.Services.GetRequiredService<SearchFeedStats>().Counts;
 
     private static (LauncherFactory F, FakeSearchStore Store) Rig(OwnerPlan? plan = null)
     {
@@ -123,6 +129,7 @@ public sealed class SearchFeedApiTests
         Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         Assert.Empty(store.Saved);
         Assert.Equal(0, Hits(f, "pub"));
+        Assert.Equal(2, Refused(f)["key"]);
     }
 
     [Fact]
@@ -138,6 +145,7 @@ public sealed class SearchFeedApiTests
         Assert.Equal(0, Hits(f, "pub"));
         Assert.Contains(f.Logs, l => l.Level == LogLevel.Warning && l.Message.Contains("p1") && l.Message.Contains(Theirs.ToString()));
         Assert.DoesNotContain(f.Logs, l => l.Message.Contains(Key));
+        Assert.Equal(1, Refused(f)["region"]);
     }
 
     [Fact]
@@ -158,6 +166,7 @@ public sealed class SearchFeedApiTests
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, withLength.StatusCode);
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, withoutLength.StatusCode);
         Assert.Empty(store.Saved);
+        Assert.Equal(2, Refused(f)["too-large"]);
     }
 
     [Fact]
@@ -184,6 +193,7 @@ public sealed class SearchFeedApiTests
 
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         Assert.Empty(store.Saved);
+        Assert.Equal(1, Refused(f)["invalid"]);
     }
 
     [Fact]

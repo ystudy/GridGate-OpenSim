@@ -70,6 +70,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         builder.Services.AddSingleton<Func<LauncherSettings>>(() => settings);
         builder.Services.AddSingleton<ISearchStore>(store);
         builder.Services.AddSingleton(index);
+        builder.Services.AddSingleton(new GridGate.Launcher.Search.SearchFeedStats());
         builder.Services.AddSingleton(time);
         builder.Services.AddSingleton(new SearchRateLimiter(time));
         builder.Services.AddLogging();

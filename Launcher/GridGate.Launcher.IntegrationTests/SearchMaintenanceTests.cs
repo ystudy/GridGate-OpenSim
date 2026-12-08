@@ -59,6 +59,7 @@ public sealed class SearchMaintenanceTests(MoneyMariaDb maria) : IClassFixture<M
         }
         public Task MarkOnlineAsync(IReadOnlyCollection<Guid> online, CancellationToken ct) => inner.MarkOnlineAsync(online, ct);
         public Task<IReadOnlyList<Guid>> DropRegionsOfflineSinceAsync(long cutoffUnix, CancellationToken ct) => inner.DropRegionsOfflineSinceAsync(cutoffUnix, ct);
+        public Task<IReadOnlyList<(Guid RegionId, string Name, long ReceivedAt)>> SendsAsync(CancellationToken ct) => inner.SendsAsync(ct);
     }
 
     private static RegionFeed Region(Guid id, string parcel) =>

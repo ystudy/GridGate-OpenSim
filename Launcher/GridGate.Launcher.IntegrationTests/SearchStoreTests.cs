@@ -47,6 +47,25 @@ public sealed class SearchStoreTests(MoneyMariaDb maria) : IClassFixture<MoneyMa
     }
 
     [Fact]
+    public async Task Sends_say_when_each_regions_copy_last_arrived()
+    {
+        var (store, _) = await StartAsync();
+        await store.SaveRegionAsync("p1", Region(A, [Parcel(1)]), "c1", Ct);
+        var first = _clock.GetUtcNow().ToUnixTimeSeconds();
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await store.SaveRegionAsync("p2", Region(B, [Parcel(2)]), "c2", Ct);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await store.SaveRegionAsync("p1", Region(A, [Parcel(3)]), "c3", Ct);
+
+        var sends = (await store.SendsAsync(Ct)).ToDictionary(s => s.RegionId);
+
+        Assert.Equal(2, sends.Count);
+        Assert.Equal(first + 600, sends[A].ReceivedAt);
+        Assert.Equal(first + 300, sends[B].ReceivedAt);
+        Assert.Equal("Region " + A.ToString()[..2], sends[A].Name);
+    }
+
+    [Fact]
     public async Task Two_regions_do_not_touch_each_other()
     {
         var (store, db) = await StartAsync();

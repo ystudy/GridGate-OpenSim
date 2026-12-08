@@ -28,8 +28,8 @@ public sealed class StaffMenuTests
         Assert.Equal(["All guest pages", "Splash page", "Front page", "Legal pages", "Page wording", "Languages", "Inventory backups", "Starter avatars", "Password reset"], Inside(StaffRole.Owner, plan, "Guest pages"));
         // The Region Servers page is the Grid Asset Server's own (search plan 2): its pairing code and its waiting regions.
         Assert.Equal(plan == OwnerPlan.GridAsset
-            ? ["All settings", "Plan", "Network", "Database", "Region defaults", "Email server", "Money", "Region Servers", "Logs"]
-            : ["All settings", "Plan", "Network", "Database", "Region defaults", "Email server", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
+            ? ["All settings", "Plan", "Network", "Database", "Region defaults", "Search", "Email server", "Money", "Region Servers", "Logs"]
+            : ["All settings", "Plan", "Network", "Database", "Region defaults", "Search", "Email server", "Money", "Logs"], Inside(StaffRole.Owner, plan, "Settings"));
         Assert.Equal(["Sessions", "Two-factor", "Email notices"], Inside(StaffRole.Owner, plan, "You"));
     }
 
@@ -99,6 +99,17 @@ public sealed class StaffMenuTests
         Assert.Equal("/advanced/pairing", pairing.Href);
         Assert.DoesNotContain("Pairing", Inside(StaffRole.Owner, OwnerPlan.GridAsset, "Settings"));
         Assert.DoesNotContain("Money", Inside(StaffRole.Owner, OwnerPlan.Connected, "Settings"));
+    }
+
+    [Fact]
+    public void Search_settings_are_in_the_menu_only_where_there_is_a_robust()
+    {
+        var search = StaffMenu.For(StaffRole.Admin, On(OwnerPlan.Local), false).Single(g => g.Text == "Settings").Items.Single(i => i.Text == "Search");
+        Assert.Equal("/advanced/search", search.Href);
+        Assert.Contains("Search", Inside(StaffRole.Admin, OwnerPlan.GridAsset, "Settings"));
+        Assert.DoesNotContain("Search", Inside(StaffRole.Admin, OwnerPlan.RegionServer, "Settings"));
+        Assert.DoesNotContain("Search", Inside(StaffRole.Admin, OwnerPlan.Connected, "Settings"));
+        Assert.DoesNotContain("Search", Inside(StaffRole.Supervisor, OwnerPlan.Local, "Settings"));
     }
 
     [Fact]
