@@ -91,6 +91,8 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
             // must accept them first is shown the public Terms page in its Terms window.
             robust.Set("LoginService", "TermsCheckURL", $"http://127.0.0.1:{s.WebPort}/gridgate/terms");
             robust.Set("LoginService", "TermsPageURL", $"http://{host}:{s.WebPort}/terms");
+            // The viewer's web search tab: the grid's /search page. The viewer swaps [QUERY] for the typed words.
+            robust.Set("LoginService", "SearchURL", $"http://{host}:{s.WebPort}/search?q=[QUERY]");
         }
         // Where people land when their home or last region can't take them (2.14). A Region Server's grid decides that.
         if (PlanCatalog.RunsRobust(s))

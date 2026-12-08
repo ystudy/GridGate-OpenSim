@@ -185,6 +185,22 @@ public sealed class GridConfigWriterTests : IDisposable
     }
 
     [Fact]
+    public void Robust_login_search_url_points_at_the_search_page()
+    {
+        Write(Make(plan: OwnerPlan.SimplePublic, hostname: "203.0.113.7"));
+        // The viewer replaces [QUERY] with the typed words, so the brackets stay unencoded.
+        Assert.Equal("http://203.0.113.7:8001/search?q=[QUERY]", Robust().Get("LoginService", "SearchURL"));
+    }
+
+    [Fact]
+    public void No_login_search_url_without_a_guest_side()
+    {
+        // A Region Server has no staff pages, so the proto's third-party SearchURL stays commented out.
+        Write(Make(plan: OwnerPlan.RegionServer, hostname: "203.0.113.7"));
+        Assert.Null(Robust().Get("LoginService", "SearchURL"));
+    }
+
+    [Fact]
     public void Register_points_at_sign_up()
     {
         Write(Make(plan: OwnerPlan.SimplePublic, hostname: "203.0.113.7"));
