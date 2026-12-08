@@ -51,10 +51,12 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
         _fingerprint = MoneyCertificate.Fingerprint(cert);
         _pairing = new MoneyPairing(TimeProvider.System);
         _pins = new RegionPins(MoneyConnections.Money(() => dbSettings), new RegionHosts(MoneyConnections.Robust(() => dbSettings)), TimeProvider.System);
+        var status = new MoneyStatus();
         _host = new MoneyServiceHost(ledger, presence, () => _grid, () => MoneyMode.Play, () => cert,
-            new MoneyAuthFailures(TimeProvider.System, NullLogger<MoneyAuthFailures>.Instance), NullLoggerFactory.Instance, new MoneyStatus(), _pairing,
+            new MoneyAuthFailures(TimeProvider.System, NullLogger<MoneyAuthFailures>.Instance), NullLoggerFactory.Instance, status, _pairing,
             change => _grid = change(_grid), _pins);
-        await _host.StartAsync(Ct);
+        _port = await MoneyServiceStart.StartAsync(_host, status, _port, p => _grid = _grid with { MoneyPort = p }, Ct);
+        Assert.True(status.ServiceRunning, "The money service didn't start: " + status.ServiceError);
         return db;
     }
 
@@ -181,14 +183,21 @@ public sealed class MoneyPairClientTests(MoneyMariaDb maria) : IClassFixture<Mon
         // An impostor with its own certificate, named in a grid info someone swapped, answers "ok" without knowing the code.
         Directory.CreateDirectory(_dir);
         var cert = MoneyCertificate.LoadOrCreate(Path.Combine(_dir, "impostor.pfx"), TimeProvider.System);
-        var port = MoneyMariaDb.FreePort();
-        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-        builder.WebHost.UseKestrelCore().ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port, l => l.UseHttps(cert)));
-        builder.Services.AddRoutingCore();
-        _impostor = builder.Build();
-        _impostor.UseRouting();
-        _impostor.MapPost("/money/v1/pair", () => Results.Json(new { code = "ok", key = "stolen", proof = new string('0', 64) }));
-        await _impostor.StartAsync(Ct);
+        int port;
+        for (var tries = 1; ; tries++)
+        {
+            port = MoneyMariaDb.FreePort();
+            var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+            var at = port;
+            builder.WebHost.UseKestrelCore().ConfigureKestrel(o => o.Listen(IPAddress.Loopback, at, l => l.UseHttps(cert)));
+            builder.Services.AddRoutingCore();
+            _impostor = builder.Build();
+            _impostor.UseRouting();
+            _impostor.MapPost("/money/v1/pair", () => Results.Json(new { code = "ok", key = "stolen", proof = new string('0', 64) }));
+            // A free port can be taken by another test before it is bound: try a fresh one.
+            try { await _impostor.StartAsync(Ct); break; }
+            catch (IOException) when (tries < 5) { await _impostor.DisposeAsync(); }
+        }
         var rs = RegionServer(port, MoneyCertificate.Fingerprint(cert));
         var client = new MoneyPairClient(new FakeJoin(rs.Join!), TimeProvider.System);
 
