@@ -8,6 +8,7 @@ using GridGate.Launcher.Core.Settings;
 using GridGate.Launcher.Search;
 using GridGate.Launcher.Security;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace GridGate.Launcher.Pages.Advanced;
@@ -16,9 +17,9 @@ namespace GridGate.Launcher.Pages.Advanced;
 /// The Search settings (<c>/advanced/search</c>; search plan 4): the kinds an event can have and how many upcoming events a
 /// resident may have, and a card on what search holds and which regions send to it. Owner and Admin (the Advanced folder's
 /// rule); only where this computer runs Robust, since the index lives there. A save goes through the launcher's settings update;
-/// it never rewrites events (they keep the kind they were saved with).
+/// it never rewrites events (they keep the kind they were saved with, and the category name they show comes from the viewer category).
 /// </summary>
-public sealed class SearchModel(IGridController grid, SearchIndex index, ISearchStore store, SearchFeedStats feedStats, EventReloads reloads,
+public sealed class SearchModel(IGridController grid, SearchIndex index, ISearchStore store, SearchFeedStats feedStats,
     AuditLog audit, TimeProvider time, ILogger<SearchModel> log) : PageModel
 {
     /// <summary>Blank rows offered under the kinds for adding more.</summary>
@@ -37,7 +38,7 @@ public sealed class SearchModel(IGridController grid, SearchIndex index, ISearch
     public sealed record SendingRegion(string Name, DateTimeOffset? LastSend);
 
     [BindProperty] public List<KindRow> Rows { get; set; } = [];
-    [BindProperty] public int Limit { get; set; } = 10;
+    [BindProperty] public int? Limit { get; set; } = 10;
 
     public string? Error { get; private set; }
     public string? Notice { get; private set; }
@@ -70,31 +71,28 @@ public sealed class SearchModel(IGridController grid, SearchIndex index, ISearch
         var s = grid.CurrentSettings();
         if (!PlanCatalog.RunsRobust(s)) return NotFound();
         Rows ??= [];
-        // A row with no name is a blank one to add into; to drop a kind, tick Remove.
+        // A new row with no name is a blank one to add into; to drop a kind, tick Remove.
         var kept = Rows.Where(r => !r.Remove && !string.IsNullOrWhiteSpace(r.Name)).ToList();
-        var result = EventKindRules.Check([.. kept.Select(r => (r.Name!, r.Category))], Limit);
-        if (!result.Ok)
+        var result = EventKindRules.Check([.. kept.Select(r => (r.Name!, r.Category))],
+            // A box left empty or holding something that is not a number leaves the bound value at its default, so ModelState says so.
+            ModelState.GetFieldValidationState(nameof(Limit)) == ModelValidationState.Valid ? Limit ?? 0 : 0);
+        var cleared = Rows.Any(r => !r.Remove && string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Was));
+        if (cleared || !result.Ok)
         {
             // What was typed stays in the form.
-            Error = result.Error;
+            Error = cleared ? "A kind needs a name. To drop a kind, tick Remove." : result.Error;
             await FillStatusAsync(s, ct);
             return Page();
         }
 
+        var limit = Limit!.Value;
         string change = "";
         var saved = grid.UpdateSettings(current =>
         {
-            change = Describe(current.Search, kept, result.Kinds, Limit);
-            return current with { Search = current.Search with { EventKinds = [.. result.Kinds], EventLimit = Limit } };
+            change = Describe(current.Search, kept, result.Kinds, limit);
+            return current with { Search = current.Search with { EventKinds = [.. result.Kinds], EventLimit = limit } };
         }, writeConfig: false);
         if (change != "") audit.Write(User, HttpContext.Connection.RemoteIpAddress?.ToString(), "search-settings", change);
-
-        // Events carry the category name of their kind, so the index reads them again; a failure is logged and the save stands.
-        try { await reloads.ReloadAsync(ct); }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            log.LogWarning(e, "The events could not be read again after the search settings were saved.");
-        }
 
         Notice = change == "" ? "Saved. Nothing changed." : "Saved.";
         Limit = saved.Search.EventLimit;

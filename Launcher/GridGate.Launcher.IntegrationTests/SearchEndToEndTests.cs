@@ -72,7 +72,7 @@ public sealed class SearchEndToEndTests(MoneyMariaDb maria) : IClassFixture<Mone
         var store = new SearchStore(() => settings, time);
         var index = _index = new SearchIndex();
         _events = new EventStore(() => settings, time);
-        _reloads = new EventReloads(_events, index, time, () => settings);
+        _reloads = new EventReloads(_events, index, time);
 
         var builder = WebApplication.CreateSlimBuilder();
         _port = MoneyMariaDb.FreePort();

@@ -88,18 +88,18 @@ else
             </article>
         }
     </div>
-    @if (Model.PageNumber > 1 || Model.HasNext)
-    {
-        <nav class="featured-pages" aria-label="@T["Search.Page", Model.PageNumber]">
-            @if (Model.PageNumber > 1)
-            {
-                <a id="search-previous" class="btn btn-secondary" href="@Model.Link(Model.PageNumber - 1)">@T["Featured.Previous"]</a>
-            }
-            <span class="featured-page">@T["Search.Page", Model.PageNumber]</span>
-            @if (Model.HasNext)
-            {
-                <a id="search-next" class="btn btn-secondary" href="@Model.Link(Model.PageNumber + 1)">@T["Featured.Next"]</a>
-            }
-        </nav>
-    }
+}
+@if (Model.Hits is not null && (Model.PageNumber > 1 || Model.HasNext))
+{
+    <nav class="featured-pages" aria-label="@T["Search.Page", Model.PageNumber]">
+        @if (Model.PageNumber > 1)
+        {
+            <a id="search-previous" class="btn btn-secondary" href="@Model.Link(Model.PageNumber - 1)">@T["Featured.Previous"]</a>
+        }
+        <span class="featured-page">@T["Search.Page", Model.PageNumber]</span>
+        @if (Model.HasNext)
+        {
+            <a id="search-next" class="btn btn-secondary" href="@Model.Link(Model.PageNumber + 1)">@T["Featured.Next"]</a>
+        }
+    </nav>
 }

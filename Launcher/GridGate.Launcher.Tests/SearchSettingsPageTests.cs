@@ -265,7 +265,7 @@ public sealed class SearchSettingsPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Saving_reloads_events_so_their_category_names_follow()
+    public async Task An_event_keeps_its_category_name_after_its_kind_is_removed()
     {
         _events.Seed(new EventRow(0, Poster, "Dance night", "About it", "Club", 23, Now.AddDays(1).ToUnixTimeSeconds(), 60, Sender,
             Guid.NewGuid(), "Cottage", 10, 20, 30, 0, false, null, null));
@@ -273,13 +273,57 @@ public sealed class SearchSettingsPageTests : IAsyncLifetime
         index.ReplaceRegion(Sender, new RegionFeed(Sender, "Sunset", 0, false, true, [], []));
         index.SetOnline(new HashSet<Guid> { Sender });
         await _f.Services.GetRequiredService<EventReloads>().ReloadAsync(Ct);
-        Assert.Equal(1, index.Counts(Now.ToUnixTimeSeconds()).Events);
+        Assert.Equal("Nightlife/Entertainment", index.Event(1, Now.ToUnixTimeSeconds())!.CategoryName);
         using var client = await SignedInAsync("admin");
 
-        var (r, _) = await SaveAsync(client, form => form["Rows[1].Category"] = "20");
+        // Club is row 1; remove it.
+        await SaveAsync(client, form => form["Rows[1].Remove"] = "true");
+        await _f.Services.GetRequiredService<EventReloads>().ReloadAsync(Ct);
+
+        Assert.DoesNotContain(_f.Grid.CurrentSettings().Search.Kinds, k => k.Name == "Club");
+        Assert.Equal("Nightlife/Entertainment", index.Event(1, Now.ToUnixTimeSeconds())!.CategoryName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ten")]
+    public async Task A_missing_or_non_numeric_limit_is_refused(string limit)
+    {
+        using var client = await SignedInAsync("admin");
+
+        var (r, body) = await SaveAsync(client, form => { form["Limit"] = limit; form["Rows[1].Name"] = "Dance club"; });
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal(1, index.Counts(Now.ToUnixTimeSeconds()).Events);
+        Assert.Contains("limit must be from 1 to 100", body);
+        Assert.Equal(10, _f.Grid.CurrentSettings().Search.EventLimit);
+        Assert.Equal("Club", _f.Grid.CurrentSettings().Search.Kinds[1].Name);
+        Assert.Empty(Audit("search-settings"));
+        Assert.Equal("Dance club", FormOf(new HtmlParser().ParseDocument(body))["Rows[1].Name"]);
+    }
+
+    [Fact]
+    public async Task The_limit_box_is_required()
+    {
+        using var client = await SignedInAsync("admin");
+
+        var doc = await DocAsync(client, "/advanced/search");
+
+        Assert.NotNull(doc.QuerySelector("input[name=Limit]")!.GetAttribute("required"));
+    }
+
+    [Fact]
+    public async Task Clearing_an_existing_kinds_name_is_refused_and_kept_as_typed()
+    {
+        using var client = await SignedInAsync("admin");
+
+        var (r, body) = await SaveAsync(client, form => { form["Rows[1].Name"] = "  "; form["Limit"] = "7"; });
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("tick Remove", body);
+        Assert.Equal(10, _f.Grid.CurrentSettings().Search.EventLimit);
+        Assert.Equal(9, _f.Grid.CurrentSettings().Search.Kinds.Count);
+        Assert.Empty(Audit("search-settings"));
+        Assert.Equal("7", FormOf(new HtmlParser().ParseDocument(body))["Limit"]);
     }
 
     [Fact]

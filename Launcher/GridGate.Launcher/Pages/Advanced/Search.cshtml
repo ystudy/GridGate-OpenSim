@@ -38,7 +38,7 @@
                 </tbody>
             </table>
             <label class="form-label" for="search-limit">Upcoming events one resident may have<help-tip>From 1 to 100. Counted when a resident posts a new event.</help-tip></label>
-            <input class="form-control mb-3 w-auto" type="number" id="search-limit" name="Limit" value="@Model.Limit" min="1" max="100">
+            <input class="form-control mb-3 w-auto" type="number" id="search-limit" name="Limit" value="@Model.Limit" min="1" max="100" required>
             <button type="submit" class="btn btn-primary">Save</button>
         </form>
     </section>

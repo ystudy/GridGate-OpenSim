@@ -161,6 +161,17 @@ public sealed class SearchIndexEventsTests
     }
 
     [Fact]
+    public void Category_name_comes_from_the_viewer_category_not_from_the_kinds()
+    {
+        var index = new SearchIndex();
+        index.ReplaceRegion(R1, Region(R1));
+        index.SetOnline(new HashSet<Guid> { R1 });
+        index.ReplaceEvents([Event(1, category: 23)]);
+
+        Assert.Equal("Nightlife/Entertainment", index.Event(1, Now)!.CategoryName);
+    }
+
+    [Fact]
     public void Paging_returns_101_rows_from_start()
     {
         var index = IndexWith([.. Enumerable.Range(1, 250).Select(i => Event((uint)i, start: Now + 60 * i))]);

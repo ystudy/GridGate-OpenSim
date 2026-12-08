@@ -89,7 +89,6 @@ public sealed class SearchIndex
     private HashSet<Guid> _online = [];
     private Dictionary<Guid, Corner> _corners = [];
     private IReadOnlyList<EventRow> _eventRows = [];
-    private IReadOnlyList<EventKind> _kinds = SearchSettings.DefaultKinds;
     private volatile Snapshot _snapshot = new([], [], [], [], new Dictionary<Guid, ClassifiedEntry>(), [], new Dictionary<uint, EventEntry>(),
         new Dictionary<Guid, string>(), new Dictionary<(int X, int Y), string>());
 
@@ -158,15 +157,14 @@ public sealed class SearchIndex
     }
 
     /// <summary>
-    /// The events that have not ended and were not cancelled or taken down. <paramref name="kinds"/> gives each event's viewer
-    /// category its name (the default kinds when null).
+    /// The events that have not ended and were not cancelled or taken down. Each event's category name is its viewer category's
+    /// own name, so editing the kinds never changes what a stored event says.
     /// </summary>
-    public void ReplaceEvents(IReadOnlyList<EventRow> current, IReadOnlyList<EventKind>? kinds = null)
+    public void ReplaceEvents(IReadOnlyList<EventRow> current)
     {
         lock (_gate)
         {
             _eventRows = current;
-            _kinds = kinds ?? SearchSettings.DefaultKinds;
             RebuildRegions();
         }
     }
@@ -525,7 +523,7 @@ public sealed class SearchIndex
             var rating = Math.Min(2, Math.Max(0, region.Maturity));
             var gx = (corner?.X ?? 0) * 256f + e.X;
             var gy = (corner?.Y ?? 0) * 256f + e.Y;
-            var categoryName = _kinds.FirstOrDefault(k => k.Category == e.Category)?.CategoryName ?? "Miscellaneous";
+            var categoryName = ViewerEventCategories.NameOf(e.Category) ?? "Miscellaneous";
             var name = SearchText.Fold(e.Title);
             list.Add(new EventEntry(new EventHit(e.Id, e.PosterId, e.Title, e.StartUtc, rating, gx, gy, e.Z),
                 new EventInfo(e, corner?.Name ?? region.Name, rating, categoryName, gx, gy, e.Z), rating,

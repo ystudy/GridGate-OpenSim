@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace GridGate.Launcher.Pages;
 
 /// <summary>
-/// The public text search (search plan 4): places, land for sale, events, classifieds and objects, 25 rows a page. This is also the
+/// The public text search (search plan 4): places, land for sale, events, classifieds and objects, 25 rows a page. Land and events can also be listed without words. This is also the
 /// page the viewer's web search tab opens (<c>[LoginService] SearchURL</c>), so a <c>q</c> that is only the viewer's unreplaced
 /// placeholder counts as empty. Maturity (spec section 9): signed out General only, a resident their own preference, staff every
 /// rating, and General only when the preference can't be read. A plain GET form, so it works without script. Open to every
@@ -80,11 +80,13 @@ public sealed partial class SearchModel(Func<LauncherSettings> settings, SearchI
         Q = CleanQuery(q);
         PageNumber = int.TryParse(Request.Query["page"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n, 1, MaxPage) : 1;
         _teleport = WorldMapApi.TeleportStart(settings());
-        if (Q.Length == 0) return;
+        // Land for sale and events can be listed without words (the viewer's default order); the other kinds need something to match.
+        var browse = chosen.Kind is WebKind.Land or WebKind.Events && string.Equals(kind, chosen.Name, StringComparison.OrdinalIgnoreCase);
+        if (Q.Length == 0 && !browse) return;
 
         // One row more than the page shows tells whether there is a next page.
         var rows = index.Web(chosen.Kind, Q, rating, time.GetUtcNow().ToUnixTimeSeconds(), (PageNumber - 1) * PageSize, PageSize + 1);
-        HasNext = rows.Count > PageSize;
+        HasNext = rows.Count > PageSize && PageNumber < MaxPage;
         Hits = rows.Take(PageSize).ToList();
     }
 
@@ -110,7 +112,8 @@ public sealed partial class SearchModel(Func<LauncherSettings> settings, SearchI
     /// <summary>The row's <c>hop://</c> link, to whole metres in its region.</summary>
     public string TeleportOf(WebHit h) =>
         _teleport + Uri.EscapeDataString(h.RegionName)
-        + string.Create(CultureInfo.InvariantCulture, $"/{(int)h.X}/{(int)h.Y}/{(int)h.Z}");
+        // A parcel that never had a landing point is sent as 0,0,0: the link then names the region alone, as the Featured page does.
+        + (h.X == 0 && h.Y == 0 && h.Z == 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"/{(int)h.X}/{(int)h.Y}/{(int)h.Z}"));
 
     /// <summary>The description cut at 200 characters (never in the middle of a surrogate pair).</summary>
     public static string Short(string text)

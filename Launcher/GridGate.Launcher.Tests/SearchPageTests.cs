@@ -27,8 +27,9 @@ public sealed class SearchPageTests
 
     private static Guid NextId() => Guid.Parse($"31000000-0000-0000-0000-{Interlocked.Increment(ref _next):D12}");
 
-    private static ParcelFeed Parcel(string name, uint flags = DirFlags.ShowInSearch, int area = 512, int price = 0, string description = "") =>
-        new(NextId(), name, description, flags, 0, area, price, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, 100.7f, 110.2f, 25.9f,
+    private static ParcelFeed Parcel(string name, uint flags = DirFlags.ShowInSearch, int area = 512, int price = 0, string description = "",
+        float landingX = 100.7f, float landingY = 110.2f, float landingZ = 25.9f) =>
+        new(NextId(), name, description, flags, 0, area, price, Guid.Empty, Guid.NewGuid(), Guid.Empty, false, landingX, landingY, landingZ,
             Guid.Empty, false, Guid.NewGuid());
 
     private static RegionFeed Region(Guid id, int maturity, ParcelFeed[]? parcels = null, ObjectFeed[]? objects = null) =>
@@ -44,9 +45,9 @@ public sealed class SearchPageTests
         new(NextId(), Guid.NewGuid(), 1000, 2000, 1, name, "", Guid.Empty, 1, Guid.Empty, "Region 1", "<100, 100, 25>", "", flags, 0);
 
     /// <summary>Three regions (General, Moderate, Adult), each with a "lighthouse" in every kind, the classifieds being General and Moderate.</summary>
-    private static LauncherFactory Filled()
+    private static LauncherFactory Filled(Func<LauncherSettings, LauncherSettings>? settings = null)
     {
-        var f = WorldMapApiTests.Factory();
+        var f = WorldMapApiTests.Factory(settings);
         var index = f.Services.GetRequiredService<SearchIndex>();
         var start = f.Time.GetUtcNow().ToUnixTimeSeconds() + 3600;
         var regions = new[] { (Pg, 0, "General"), (Mature, 1, "Moderate"), (Adult, 2, "Adult") };
@@ -203,6 +204,106 @@ public sealed class SearchPageTests
         Assert.Single(Names(second));
         Assert.Null(second.QuerySelector("a#search-next"));
         Assert.NotNull(second.QuerySelector("a#search-previous"));
+    }
+
+    [Fact]
+    public async Task A_place_without_a_landing_point_teleports_to_the_region_alone()
+    {
+        await using var f = WorldMapApiTests.Factory();
+        var index = f.Services.GetRequiredService<SearchIndex>();
+        index.ReplaceRegion(Pg, Region(Pg, 0, [Parcel("Lighthouse bare", landingX: 0, landingY: 0, landingZ: 0), Parcel("Lighthouse set")]));
+        index.SetOnline(new HashSet<Guid>([Pg]));
+        var start = WorldMapApi.TeleportStart(f.Store.LoadOrCreate());
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/search?q=lighthouse");
+
+        var links = page.QuerySelectorAll("#search-results .search-row")
+            .ToDictionary(r => r.QuerySelector(".search-name")!.TextContent.Trim(), r => r.QuerySelector("a.search-teleport")!.GetAttribute("href"));
+        Assert.Equal(start + "Region%201", links["Lighthouse bare"]);
+        Assert.Equal(start + "Region%201/100/110/25", links["Lighthouse set"]);
+    }
+
+    [Fact]
+    public async Task Land_without_a_landing_point_teleports_to_the_region_alone()
+    {
+        await using var f = WorldMapApiTests.Factory();
+        var index = f.Services.GetRequiredService<SearchIndex>();
+        index.ReplaceRegion(Pg, Region(Pg, 0, [Parcel("Lighthouse land", DirFlags.ForSaleParcel, price: 5, landingX: 0, landingY: 0, landingZ: 0)]));
+        index.SetOnline(new HashSet<Guid>([Pg]));
+        var start = WorldMapApi.TeleportStart(f.Store.LoadOrCreate());
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/search?kind=land");
+
+        Assert.Equal(start + "Region%201", page.QuerySelector("#search-results a.search-teleport")!.GetAttribute("href"));
+    }
+
+    [Theory]
+    [InlineData("events", "Lighthouse party General")]
+    [InlineData("land", "Lighthouse land General")]
+    public async Task Land_and_events_can_be_listed_without_words(string kind, string general)
+    {
+        await using var f = Filled();
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/search?kind=" + kind);
+
+        Assert.Equal([general], Names(page));
+        Assert.Null(page.QuerySelector("#search-prompt"));
+    }
+
+    [Theory]
+    [InlineData("places")]
+    [InlineData("classifieds")]
+    [InlineData("objects")]
+    [InlineData("bogus")]
+    public async Task Other_kinds_without_words_still_ask_for_a_word(string kind)
+    {
+        await using var f = Filled();
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/search?kind=" + kind);
+
+        Assert.NotNull(page.QuerySelector("#search-prompt"));
+        Assert.Null(page.QuerySelector("#search-results"));
+    }
+
+    [Fact]
+    public async Task The_placeholder_with_land_or_events_lists_by_default_order()
+    {
+        await using var f = Filled();
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/search?q=[QUERY]&kind=events");
+
+        Assert.Equal(["Lighthouse party General"], Names(page));
+    }
+
+    [Fact]
+    public async Task The_last_allowed_page_has_no_next_link()
+    {
+        await using var f = WorldMapApiTests.Factory();
+        var index = f.Services.GetRequiredService<SearchIndex>();
+        index.ReplaceRegion(Pg, Region(Pg, 0, [.. Enumerable.Range(1, 400 * 25 + 1).Select(i => Parcel($"Lighthouse {i:D5}"))]));
+        index.SetOnline(new HashSet<Guid>([Pg]));
+
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/search?q=lighthouse&page=400");
+
+        Assert.Equal(25, Names(page).Count);
+        Assert.Null(page.QuerySelector("a#search-next"));
+        Assert.NotNull(page.QuerySelector("a#search-previous"));
+    }
+
+    [Fact]
+    public async Task A_page_past_the_end_still_offers_previous()
+    {
+        await using var f = Filled();
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/search?q=lighthouse&page=5");
+
+        Assert.NotNull(page.QuerySelector("#search-none"));
+        Assert.Equal("/search?q=lighthouse&page=4", page.QuerySelector("a#search-previous")!.GetAttribute("href"));
+        Assert.Null(page.QuerySelector("a#search-next"));
+    }
+
+    [Fact]
+    public async Task A_resident_who_still_has_to_accept_the_Terms_searches_as_a_visitor()
+    {
+        await using var f = Filled(s => s with { Legal = WorldMapApiTests.Terms(1) });
+        f.MaturityPrefs.Set(TestAuth.GuestId, 2);
+        var page = await PageAsync(await WorldMapApiTests.ResidentAsync(f), "/search?q=lighthouse");
+
+        Assert.Equal(["Lighthouse General"], Names(page));
     }
 
     [Fact]

@@ -464,7 +464,7 @@ builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.Classified
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.EventStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<GridGate.Launcher.Core.Search.IEventStore>(sp => sp.GetRequiredService<GridGate.Launcher.Core.Search.EventStore>());
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Search.EventReloads(sp.GetRequiredService<GridGate.Launcher.Core.Search.IEventStore>(),
-    sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<Func<LauncherSettings>>()));
+    sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<UploadPartFiles>();
 // The add-region form's memory advice; tests swap it.
 builder.Services.AddSingleton<Func<long?>>(_ => SystemMemory.AvailableBytes);
