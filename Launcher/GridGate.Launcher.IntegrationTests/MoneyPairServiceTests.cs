@@ -51,7 +51,8 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
         try { Directory.Delete(_dir, true); } catch (IOException) { }
     }
 
-    private async Task<MoneyTestDatabase> StartAsync(OwnerPlan plan = OwnerPlan.GridAsset)
+    /// <param name="port">The port to try first (a test hands it a taken one); a fresh free port when null.</param>
+    private async Task<MoneyTestDatabase> StartAsync(OwnerPlan plan = OwnerPlan.GridAsset, int? port = null)
     {
         var db = await maria.FreshAsync();
         await db.EnsureSchemaAsync();
@@ -59,11 +60,11 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
         await db.AddRegion(Own, "10.0.0.2");
         await db.AddRegion(Theirs, ServerHost);
         await db.AddRegion(Other, "192.168.1.30");
-        var port = MoneyMariaDb.FreePort();
+        var first = port ?? MoneyMariaDb.FreePort();
         _settings = db.Settings with
         {
             Plan = plan,
-            MoneyPort = port,
+            MoneyPort = first,
             Programs = [new ProgramSettings("p1", 8004, 8011)],
             Regions = [new RegionSettings("p1", "Own", Own, UdpPort: 8004)],
             Money = new MoneySettings(Mode: MoneyMode.Play, ProgramKeys: new() { ["p1"] = OwnKey }),
@@ -81,15 +82,17 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
         var pins = _pins = new RegionPins(MoneyConnections.Money(() => _moneyDown ? dbSettings with { MariaDbPort = MoneyMariaDb.FreePort() } : dbSettings),
             new RegionHosts(MoneyConnections.Robust(() => dbSettings)), TimeProvider.System);
         var verification = new RegionVerification(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), pins, time);
+        var status = new MoneyStatus();
         _host = new MoneyServiceHost(ledger, presence, () => _settings, () => _mode, () => cert,
-            new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, new MoneyStatus(), _pairing,
+            new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, status, _pairing,
             change => _saveFails ? throw new IOException("disk full") : _settings = change(_settings), pins, verification,
             new MoneyLocations(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), verification, presence, time), _alerts = new MoneyAlerts(db.OpenMoney, time));
-        await _host.StartAsync(Ct);
+        var bound = await MoneyServiceStart.StartAsync(_host, status, first, p => _settings = _settings with { MoneyPort = p }, Ct);
+        Assert.True(status.ServiceRunning, "The money service didn't start: " + status.ServiceError);
         _http = new HttpClient(new SocketsHttpHandler
         {
             SslOptions = { RemoteCertificateValidationCallback = (_, c, _, _) => c is not null && MoneyCertificate.Fingerprint(X509CertificateLoader.LoadCertificate(c.GetRawCertData())) == _fingerprint },
-        }) { BaseAddress = new Uri($"https://127.0.0.1:{port}/money/v1/") };
+        }) { BaseAddress = new Uri($"https://127.0.0.1:{bound}/money/v1/") };
         return db;
     }
 
@@ -381,6 +384,21 @@ public sealed class MoneyPairServiceTests(MoneyMariaDb maria) : IClassFixture<Mo
         Assert.Equal("wrong_region", (string?)(await Post("balance", whoB, lower)).Body!["code"]);
         Assert.Equal("ok", (string?)(await Post("balance", whoB, higher)).Body!["code"]);
         Assert.Equal("wrong_region", (string?)(await Post("balance", Who(A), higher)).Body!["code"]);
+    }
+
+    [Fact]
+    public async Task The_service_moves_to_a_fresh_port_when_its_port_was_taken_first()
+    {
+        // A free port can be taken by another test between being picked and being bound (a CI flake: connection refused).
+        using var taken = System.Net.Sockets.TcpListener.Create(0); // IPv6 and IPv4, as the service listens
+        taken.Start();
+        var port = ((IPEndPoint)taken.LocalEndpoint).Port;
+
+        await StartAsync(port: port);
+
+        Assert.NotEqual(port, _settings.MoneyPort);
+        var key = await PairAsync();
+        Assert.True((bool)(await Post("health", new { }, key)).Body!["ok"]!);
     }
 
     [Fact]
