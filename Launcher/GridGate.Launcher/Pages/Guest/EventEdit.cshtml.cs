@@ -34,6 +34,13 @@ public sealed class EventEditModel(IEventStore store, IGridGroups groups, EventR
     public uint? EditingId { get; private set; }
 
     public IReadOnlyList<EventPlace> Places { get; private set; } = [];
+
+    /// <summary>With more places than this, the form shows a box that narrows the list as the poster types.</summary>
+    public const int PlaceFilterFrom = 50;
+
+    /// <summary>The places, a group per region, in the order they were read (region name, then parcel name).</summary>
+    public IEnumerable<IGrouping<(Guid Id, string Name), EventPlace>> PlacesByRegion => Places.GroupBy(p => (p.RegionId, p.RegionName));
+
     public IReadOnlyList<EventKind> Kinds { get; private set; } = [];
 
     /// <summary>The groups service could not be read, so only the poster's own parcels are listed.</summary>

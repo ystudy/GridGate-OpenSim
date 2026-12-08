@@ -19,7 +19,21 @@ public sealed class SearchSchemaTests(MoneyMariaDb maria) : IClassFixture<MoneyM
         Assert.Equal(5, await db.Scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'search'"));
         foreach (var table in new[] { "search_regions", "search_parcels", "search_objects", "search_events", "state" })
             Assert.Equal(1, await db.Scalar($"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'search' AND table_name = '{table}'"));
-        Assert.Equal("2", await db.Text("SELECT value FROM `search`.`state` WHERE name = 'schema_version'"));
+        Assert.Equal("3", await db.Text("SELECT value FROM `search`.`state` WHERE name = 'schema_version'"));
+    }
+
+    [Fact]
+    public async Task A_parcels_table_from_before_the_indexes_gets_them()
+    {
+        var db = await maria.FreshAsync();
+        await db.EnsureSearchSchemaAsync();
+        await db.Sql("DROP INDEX parcels_by_owner ON `search`.`search_parcels`; DROP INDEX parcels_by_group ON `search`.`search_parcels`");
+
+        await db.EnsureSearchSchemaAsync();
+
+        foreach (var (index, column) in new[] { ("parcels_by_owner", "owner_id"), ("parcels_by_group", "group_id") })
+            Assert.Equal(1, await db.Scalar("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = 'search' " +
+                $"AND table_name = 'search_parcels' AND index_name = '{index}' AND column_name = '{column}'"));
     }
 
     [Fact]

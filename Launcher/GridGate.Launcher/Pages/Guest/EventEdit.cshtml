@@ -5,6 +5,9 @@
     ViewData["Title"] = editing ? T["Events.EditTitle"].Value : T["Events.NewTitle"].Value;
     ViewData["AvatarTab"] = "events";
 }
+@section Scripts {
+    <script src="/js/place-filter.js" asp-append-version="true"></script>
+}
 <h1>@ViewData["Title"]</h1>
 @if (Model.Error is not null)
 {
@@ -70,15 +73,27 @@ else
         </div>
         <div class="mb-3">
             <label class="form-label" for="event-place">@T["Events.FieldPlace"]</label>
+            @if (Model.Places.Count > GridGate.Launcher.Pages.Guest.EventEditModel.PlaceFilterFrom)
+            {
+                @* A big landowner can have thousands of parcels: typing narrows the list (place-filter.js). *@
+                <input class="form-control mb-2" id="event-place-filter" type="search" autocomplete="off"
+                       placeholder="@T["Events.FilterPlaces"]" aria-label="@T["Events.FilterPlaces"]"
+                       aria-controls="event-place" data-none="@T["Events.NoPlaceMatch"]">
+            }
             <select class="form-select" id="event-place" name="ParcelId">
                 @if (Model.ParcelId is not { } chosen || Model.Places.All(p => p.ParcelId != chosen))
                 {
                     @* A place that is gone (a copy from sold land) leaves nothing chosen: the resident picks one. *@
                         <option value="" selected disabled>@T["Events.PickPlace"]</option>
                 }
-                @foreach (var place in Model.Places)
+                @foreach (var region in Model.PlacesByRegion)
                 {
-                    <option value="@place.ParcelId" selected="@(place.ParcelId == Model.ParcelId)">@place.RegionName — @place.ParcelName</option>
+                    <optgroup label="@region.Key.Name">
+                        @foreach (var place in region)
+                        {
+                            <option value="@place.ParcelId" selected="@(place.ParcelId == Model.ParcelId)">@place.ParcelName</option>
+                        }
+                    </optgroup>
                 }
             </select>
         </div>

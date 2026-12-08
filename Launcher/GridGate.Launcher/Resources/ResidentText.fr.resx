@@ -798,6 +798,8 @@
   <data name="Events.FieldMinutes" xml:space="preserve"><value>Minutes</value></data>
   <data name="Events.FieldPlace" xml:space="preserve"><value>Lieu</value></data>
   <data name="Events.PickPlace" xml:space="preserve"><value>Choisissez un lieu</value></data>
+  <data name="Events.FilterPlaces" xml:space="preserve"><value>Chercher un lieu par région ou nom de parcelle</value></data>
+  <data name="Events.NoPlaceMatch" xml:space="preserve"><value>Aucun lieu ne correspond</value></data>
   <data name="Events.Save" xml:space="preserve"><value>Enregistrer l'événement</value></data>
   <data name="Events.BackToList" xml:space="preserve"><value>Retour à mes événements</value></data>
   <data name="Events.TitleShort" xml:space="preserve"><value>Le titre doit comporter au moins 3 caractères.</value></data>

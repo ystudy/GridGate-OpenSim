@@ -37,7 +37,7 @@ public sealed class EventStoreTests(MoneyMariaDb maria) : IClassFixture<MoneyMar
         await using var insert = new MySqlCommand("INSERT INTO search_events (poster_id, title, description, kind, category, start_utc, minutes, region_id, parcel_id, parcel_name, posted_at) " +
             "VALUES (UUID(), 't', 'd', 'Music', 18, 1, 60, UUID(), UUID(), 'p', 1)", conn);
         Assert.Equal(1, await insert.ExecuteNonQueryAsync(Ct));
-        Assert.Equal("2", await db.Text("SELECT value FROM `search`.`state` WHERE name = 'schema_version'"));
+        Assert.Equal("3", await db.Text("SELECT value FROM `search`.`state` WHERE name = 'schema_version'"));
     }
 
     [Fact]

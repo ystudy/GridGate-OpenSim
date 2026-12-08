@@ -798,6 +798,8 @@
   <data name="Events.FieldMinutes" xml:space="preserve"><value>Минуты</value></data>
   <data name="Events.FieldPlace" xml:space="preserve"><value>Место</value></data>
   <data name="Events.PickPlace" xml:space="preserve"><value>Выберите место</value></data>
+  <data name="Events.FilterPlaces" xml:space="preserve"><value>Найти место по региону или названию участка</value></data>
+  <data name="Events.NoPlaceMatch" xml:space="preserve"><value>Подходящих мест нет</value></data>
   <data name="Events.Save" xml:space="preserve"><value>Сохранить событие</value></data>
   <data name="Events.BackToList" xml:space="preserve"><value>Назад к моим событиям</value></data>
   <data name="Events.TitleShort" xml:space="preserve"><value>В названии должно быть не меньше 3 символов.</value></data>

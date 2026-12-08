@@ -152,11 +152,12 @@ public sealed class EventStore(Func<LauncherSettings> settings, TimeProvider tim
     {
         await using var conn = await OpenAsync(ct);
         await using var cmd = new MySqlCommand { Connection = conn };
-        var groupTest = groups.Count == 0 ? "" :
-            " OR (p.is_group_owned = 1 AND p.group_id IN (" + string.Join(",", groups.Select((_, i) => "@g" + i)) + "))";
-        cmd.CommandText = "SELECT p.region_id, r.name, p.parcel_id, p.name, p.landing_x, p.landing_y, p.landing_z, p.owner_id, p.group_id, p.is_group_owned, p.info_id " +
-            "FROM search_parcels p JOIN search_regions r ON r.region_id = p.region_id " +
-            $"WHERE p.owner_id = @owner{groupTest} ORDER BY r.name, p.name, p.parcel_id";
+        // Two lookups joined, one per index (parcels_by_owner, parcels_by_group), so a grid with many parcels is not read through.
+        const string select = "SELECT p.region_id, r.name, p.parcel_id, p.name, p.landing_x, p.landing_y, p.landing_z, p.owner_id, p.group_id, p.is_group_owned, p.info_id " +
+            "FROM search_parcels p JOIN search_regions r ON r.region_id = p.region_id ";
+        var groupLand = groups.Count == 0 ? "" :
+            " UNION " + select + "WHERE p.is_group_owned = 1 AND p.group_id IN (" + string.Join(",", groups.Select((_, i) => "@g" + i)) + ")";
+        cmd.CommandText = select + "WHERE p.owner_id = @owner" + groupLand + " ORDER BY 2, 4, 3";
         cmd.Parameters.AddWithValue("@owner", owner.ToString());
         var n = 0;
         foreach (var g in groups) cmd.Parameters.AddWithValue("@g" + n++, g.ToString());

@@ -105,6 +105,10 @@ public sealed class MyEventsTests : IAsyncLifetime
         return await PostAsync(client, url, token, form);
     }
 
+    /// <summary>The form's places as "Region — Parcel": each option under its region's group.</summary>
+    private static IEnumerable<string> PlaceChoices(IHtmlDocument doc) =>
+        doc.QuerySelectorAll("select[name=ParcelId] optgroup option").Select(o => o.ParentElement!.GetAttribute("label") + " — " + o.TextContent.Trim());
+
     private static string Error(IHtmlDocument doc) => doc.QuerySelector("#event-error")?.TextContent.Trim() ?? "";
 
     private EventRow Mine(string title = "Dance", long? start = null, int minutes = 60, Guid? poster = null, bool cancelled = false, string? takenDownBy = null) =>
@@ -133,11 +137,69 @@ public sealed class MyEventsTests : IAsyncLifetime
 
         var doc = await DocAsync(client, "/guest/events/edit");
 
-        Assert.Equal(["Rocky — Club house", "Sunset — Cottage"], doc.QuerySelectorAll("select[name=ParcelId] option").Select(o => o.TextContent.Trim()));
+        Assert.Equal(["Rocky — Club house", "Sunset — Cottage"], PlaceChoices(doc));
         Assert.Equal(["Community", "Club", "Fair", "Sale", "RPG", "Meeting", "Open House", "Class", "Other"],
             doc.QuerySelectorAll("select[name=Kind] option").Select(o => o.TextContent.Trim()));
         Assert.Equal(96, doc.QuerySelectorAll("select[name=Time] option").Length);
         Assert.Null(doc.QuerySelector("#event-groups-down"));
+    }
+
+    [Fact]
+    public async Task Places_are_grouped_by_region()
+    {
+        _store.Parcels.Add(new EventPlace(Sunset, "Sunset", Guid.NewGuid(), "Beach", 5, 5, 5, Me, Guid.Empty, false));
+        using var client = await GuestAsync();
+
+        var doc = await DocAsync(client, "/guest/events/edit");
+
+        var groups = doc.QuerySelectorAll("select[name=ParcelId] optgroup");
+        Assert.Equal(["Sunset"], groups.Select(g => g.GetAttribute("label")));
+        Assert.Equal(["Beach", "Cottage"], groups[0].QuerySelectorAll("option").Select(o => o.TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task A_few_places_need_no_filter_box()
+    {
+        AddParcels(Pages.Guest.EventEditModel.PlaceFilterFrom - 1);
+        using var client = await GuestAsync();
+
+        var doc = await DocAsync(client, "/guest/events/edit");
+
+        Assert.Equal(Pages.Guest.EventEditModel.PlaceFilterFrom, doc.QuerySelectorAll("select[name=ParcelId] option").Length);
+        Assert.Null(doc.QuerySelector("#event-place-filter"));
+    }
+
+    [Fact]
+    public async Task Many_places_get_a_filter_box_and_still_save()
+    {
+        var far = AddParcels(2000);
+        using var client = await GuestAsync();
+
+        var doc = await DocAsync(client, "/guest/events/edit");
+
+        var box = doc.QuerySelector("#event-place-filter");
+        Assert.NotNull(box);
+        Assert.Equal("Find a place by region or parcel name", box.GetAttribute("placeholder"));
+        Assert.Equal("No place matches", box.GetAttribute("data-none"));
+        Assert.Equal("event-place", box.GetAttribute("aria-controls"));
+        Assert.NotNull(doc.QuerySelector("script[src^='/js/place-filter.js']"));
+        Assert.Equal(2001, doc.QuerySelectorAll("select[name=ParcelId] option").Length);
+
+        using var r = await PostAsync(client, "/guest/events/edit", Token(doc), Form(f => f["ParcelId"] = far.ToString()));
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Equal(far, Assert.Single(_store.Rows).ParcelId);
+    }
+
+    /// <summary>Gives the guest <paramref name="count"/> more parcels on Rocky; returns the last one's id.</summary>
+    private Guid AddParcels(int count)
+    {
+        var last = Guid.Empty;
+        for (var i = 0; i < count; i++)
+        {
+            last = Guid.NewGuid();
+            _store.Parcels.Add(new EventPlace(Rocky, "Rocky", last, $"Plot {i:D4}", 1, 2, 3, Me, Guid.Empty, false));
+        }
+        return last;
     }
 
     [Fact]
@@ -149,7 +211,7 @@ public sealed class MyEventsTests : IAsyncLifetime
 
         var doc = await DocAsync(client, "/guest/events/edit");
 
-        Assert.Equal(["Sunset — Cottage"], doc.QuerySelectorAll("select[name=ParcelId] option").Select(o => o.TextContent.Trim()));
+        Assert.Equal(["Sunset — Cottage"], PlaceChoices(doc));
     }
 
     [Fact]
@@ -161,7 +223,7 @@ public sealed class MyEventsTests : IAsyncLifetime
 
         var doc = await DocAsync(client, "/guest/events/edit");
 
-        Assert.Equal(["Sunset — Cottage"], doc.QuerySelectorAll("select[name=ParcelId] option").Select(o => o.TextContent.Trim()));
+        Assert.Equal(["Sunset — Cottage"], PlaceChoices(doc));
         Assert.NotNull(doc.QuerySelector("#event-groups-down"));
     }
 
@@ -531,7 +593,8 @@ public sealed class MyEventsTests : IAsyncLifetime
         var chosen = doc.QuerySelector("select[name=ParcelId] option[selected]")!;
         Assert.Equal("", chosen.GetAttribute("value"));
         Assert.True(chosen.HasAttribute("disabled"));
-        Assert.Equal(["Pick a place", "Rocky — Club house"], doc.QuerySelectorAll("select[name=ParcelId] option").Select(o => o.TextContent.Trim()));
+        Assert.Equal("Pick a place", chosen.TextContent.Trim());
+        Assert.Equal(["Rocky — Club house"], PlaceChoices(doc));
     }
 
     [Fact]

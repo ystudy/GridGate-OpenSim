@@ -5,11 +5,11 @@ namespace GridGate.Launcher.Core.Search;
 
 /// <summary>
 /// The search database's tables (search design): what regions report about their parcels and for-sale objects, the events residents post, and the
-/// schema version. Safe to run on every start, as root; searchuser gets data rights only, never DDL.
+/// schema version. The parcel indexes serve the events form, which lists a person's own and their groups' land. Safe to run on every start, as root; searchuser gets data rights only, never DDL.
 /// </summary>
 public static class SearchSchema
 {
-    public const int Version = 2;
+    public const int Version = 3;
 
     private const string Ddl = """
         CREATE TABLE IF NOT EXISTS search_regions (
@@ -23,6 +23,8 @@ public static class SearchSchema
           is_group_owned TINYINT, landing_x FLOAT, landing_y FLOAT, landing_z FLOAT, snapshot_id CHAR(36), access_limited TINYINT,
           info_id CHAR(36), PRIMARY KEY (region_id, parcel_id))
           ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        CREATE INDEX IF NOT EXISTS parcels_by_owner ON search_parcels (owner_id);
+        CREATE INDEX IF NOT EXISTS parcels_by_group ON search_parcels (group_id);
         CREATE TABLE IF NOT EXISTS search_objects (
           object_id CHAR(36) NOT NULL, region_id CHAR(36) NOT NULL, parcel_id CHAR(36), name VARCHAR(255), description VARCHAR(255),
           owner_id CHAR(36), pos_x FLOAT, pos_y FLOAT, pos_z FLOAT, sale_price INT,
@@ -37,7 +39,7 @@ public static class SearchSchema
           INDEX (poster_id), INDEX (start_utc))
           ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         CREATE TABLE IF NOT EXISTS state (name VARCHAR(40) PRIMARY KEY, value VARCHAR(255)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-        INSERT INTO state (name, value) VALUES ('schema_version', '2') ON DUPLICATE KEY UPDATE value = '2';
+        INSERT INTO state (name, value) VALUES ('schema_version', '3') ON DUPLICATE KEY UPDATE value = '3';
         """;
 
     /// <summary>What searchuser may do: read and write rows of these tables, nothing else.</summary>
