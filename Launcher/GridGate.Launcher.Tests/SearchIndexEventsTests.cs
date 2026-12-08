@@ -172,4 +172,25 @@ public sealed class SearchIndexEventsTests
         Assert.Equal(101u, second[0].Id);
         Assert.Equal(50, index.Events("u||", PgOnly, Now, 200).Count);
     }
+
+    [Fact]
+    public void Events_on_regions_that_block_search_or_are_closed_are_hidden()
+    {
+        var index = new SearchIndex();
+        index.ReplaceRegion(R1, Region(R1));
+        index.ReplaceRegion(R2, new RegionFeed(R2, "Blocked", 0, true, true, [], []));
+        var closed = Guid.Parse("20000000-0000-0000-0000-000000000003");
+        index.ReplaceRegion(closed, new RegionFeed(closed, "Closed", 0, false, false, [], []));
+        index.SetOnline(new HashSet<Guid> { R1, R2, closed });
+        index.ReplaceEvents([Event(1, region: R1), Event(2, region: R2), Event(3, region: closed)]);
+
+        Assert.Equal([1u], Ids(index.Events("u||", PgOnly, Now, 0)));
+        Assert.Null(index.Event(2, Now));
+        Assert.Null(index.Event(3, Now));
+        Assert.Equal(["Dance"], index.Web(WebKind.Events, "", 0, Now, 0, 10).Select(h => h.Name).ToArray());
+
+        // Search is turned back on: the same events show.
+        index.ReplaceRegion(R2, Region(R2));
+        Assert.Equal([1u, 2u], Ids(index.Events("u||", PgOnly, Now, 0)));
+    }
 }
