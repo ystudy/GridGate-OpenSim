@@ -12,8 +12,8 @@ Legend: **[S]** security requirement, **[X]** cross-platform note, **[?]** decis
 
 ## Phase 0 — Clean up now (before anything else)
 
-- [ ] **[S]** `bin/config-addon-robust/Wifi.ini`, `bin/config-addon-opensim/Wifi.ini` and `bin/Wifi.ini` are tracked in git with real secrets (a Gmail SMTP app password, the Wifi admin password, MySQL credentials).
-  - [ ] Revoke the Gmail app password and change the admin password (the owner does this).
+- [x] **[S]** `bin/config-addon-robust/Wifi.ini`, `bin/config-addon-opensim/Wifi.ini` and `bin/Wifi.ini` are tracked in git with real secrets (a Gmail SMTP app password, the Wifi admin password, MySQL credentials).
+  - [x] Revoke the Gmail app password and change the admin password. Checked 2026-12-08: every one of these values came in with upstream DreamGrid commits, so none of them is ours to revoke. GridGate never set them, and Wifi is removed.
   - [x] Replace the values with placeholders and stop tracking the live files; keep only `.proto` files in git. (Plan 5.)
   - Decided: git history is **not** rewritten. The old values stay in history, so revoking them is what protects the grid.
 - [x] Add a secret scan (for example gitleaks) to CI so this can't happen again. (Plan 5: `secret-scan` job.)
