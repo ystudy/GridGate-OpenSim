@@ -174,4 +174,70 @@ public sealed class EventRulesTests
         Assert.True(none.Ok);
         Assert.Equal("", none.Description);
     }
+
+    private static (string, int) K(string name, int cat = 23) => (name, cat);
+
+    [Fact]
+    public void Kinds_are_trimmed_and_get_their_category_name()
+    {
+        var r = EventKindRules.Check([("  Party  ", 23), ("Class", 26)], 10);
+        Assert.True(r.Ok);
+        Assert.Null(r.Error);
+        Assert.Equal([("Party", 23, "Nightlife/Entertainment"), ("Class", 26, "Education")], r.Kinds.Select(k => (k.Name, k.Category, k.CategoryName)));
+    }
+
+    [Fact]
+    public void Duplicate_names_ignoring_case_are_refused()
+    {
+        var r = EventKindRules.Check([K("Party"), K(" party ")], 10);
+        Assert.False(r.Ok);
+        Assert.Contains("twice", r.Error);
+        Assert.Empty(r.Kinds);
+    }
+
+    [Fact]
+    public void Empty_or_long_names_are_refused()
+    {
+        Assert.False(EventKindRules.Check([K("   ")], 10).Ok);
+        Assert.False(EventKindRules.Check([K(new string('a', 41))], 10).Ok);
+        Assert.True(EventKindRules.Check([K(new string('a', 40))], 10).Ok);
+        Assert.False(EventKindRules.Check([K("bad	name")], 10).Ok);
+    }
+
+    [Fact]
+    public void Unknown_category_is_refused()
+    {
+        Assert.False(EventKindRules.Check([K("Party", 21)], 10).Ok);
+        Assert.False(EventKindRules.Check([K("Party", 0)], 10).Ok);
+    }
+
+    [Fact]
+    public void No_kinds_or_more_than_thirty_are_refused()
+    {
+        Assert.False(EventKindRules.Check([], 10).Ok);
+        Assert.True(EventKindRules.Check(Enumerable.Range(0, 30).Select(i => K("k" + i)).ToList(), 10).Ok);
+        Assert.False(EventKindRules.Check(Enumerable.Range(0, 31).Select(i => K("k" + i)).ToList(), 10).Ok);
+    }
+
+    [Fact]
+    public void Limit_outside_one_to_a_hundred_is_refused()
+    {
+        Assert.False(EventKindRules.Check([K("a")], 0).Ok);
+        Assert.False(EventKindRules.Check([K("a")], 101).Ok);
+        Assert.True(EventKindRules.Check([K("a")], 1).Ok);
+        Assert.True(EventKindRules.Check([K("a")], 100).Ok);
+    }
+
+    [Fact]
+    public void Viewer_categories_are_the_eleven_listed()
+    {
+        Assert.Equal(
+        [
+            (18, "Discussion"), (19, "Sports"), (20, "Live Music"), (22, "Commercial"), (23, "Nightlife/Entertainment"),
+            (24, "Games/Contests"), (25, "Pageants"), (26, "Education"), (27, "Arts and Culture"),
+            (28, "Charity/Support Groups"), (29, "Miscellaneous"),
+        ], ViewerEventCategories.All);
+        Assert.Equal("Sports", ViewerEventCategories.NameOf(19));
+        Assert.Null(ViewerEventCategories.NameOf(21));
+    }
 }

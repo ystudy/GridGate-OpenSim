@@ -40,7 +40,7 @@ else
                 @foreach (var e in Model.Upcoming.Concat(Model.Ended))
                 {
                     <tr id="event-@e.Id">
-                        <td><span class="event-title">@e.Title</span><br><small class="text-body-secondary">@e.Kind</small></td>
+                        <td><span class="event-title">@e.Title</span><br><small class="text-body-secondary">@GridGate.Launcher.Guests.EventKindText.KindLabel(T, e.Kind)</small></td>
                         <td><partial name="_EventTime" model="e.Start" /></td>
                         <td>@e.Place</td>
                         <td class="event-state">@e.State</td>

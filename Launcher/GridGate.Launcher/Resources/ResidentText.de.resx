@@ -798,6 +798,16 @@
   <data name="Events.FieldMinutes" xml:space="preserve"><value>Minuten</value></data>
   <data name="Events.FieldPlace" xml:space="preserve"><value>Ort</value></data>
   <data name="Events.PickPlace" xml:space="preserve"><value>Ort wählen</value></data>
+  <data name="EventKind.Community" xml:space="preserve"><value>Gemeinschaft</value></data>
+  <data name="EventKind.Club" xml:space="preserve"><value>Club</value></data>
+  <data name="EventKind.Fair" xml:space="preserve"><value>Fest</value></data>
+  <data name="EventKind.Sale" xml:space="preserve"><value>Verkauf</value></data>
+  <data name="EventKind.RPG" xml:space="preserve"><value>Rollenspiel</value></data>
+  <data name="EventKind.Meeting" xml:space="preserve"><value>Treffen</value></data>
+  <data name="EventKind.Open House" xml:space="preserve"><value>Tag der offenen Tür</value></data>
+  <data name="EventKind.Class" xml:space="preserve"><value>Kurs</value></data>
+  <data name="EventKind.Other" xml:space="preserve"><value>Sonstiges</value></data>
+  <data name="Events.PickKind" xml:space="preserve"><value>Art wählen</value></data>
   <data name="Events.FilterPlaces" xml:space="preserve"><value>Ort nach Region oder Parzellenname suchen</value></data>
   <data name="Events.NoPlaceMatch" xml:space="preserve"><value>Kein Ort passt</value></data>
   <data name="Events.Save" xml:space="preserve"><value>Veranstaltung speichern</value></data>

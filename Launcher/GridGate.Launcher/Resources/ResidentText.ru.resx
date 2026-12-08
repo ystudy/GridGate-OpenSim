@@ -798,6 +798,16 @@
   <data name="Events.FieldMinutes" xml:space="preserve"><value>Минуты</value></data>
   <data name="Events.FieldPlace" xml:space="preserve"><value>Место</value></data>
   <data name="Events.PickPlace" xml:space="preserve"><value>Выберите место</value></data>
+  <data name="EventKind.Community" xml:space="preserve"><value>Сообщество</value></data>
+  <data name="EventKind.Club" xml:space="preserve"><value>Клуб</value></data>
+  <data name="EventKind.Fair" xml:space="preserve"><value>Ярмарка</value></data>
+  <data name="EventKind.Sale" xml:space="preserve"><value>Распродажа</value></data>
+  <data name="EventKind.RPG" xml:space="preserve"><value>Ролевая игра</value></data>
+  <data name="EventKind.Meeting" xml:space="preserve"><value>Встреча</value></data>
+  <data name="EventKind.Open House" xml:space="preserve"><value>День открытых дверей</value></data>
+  <data name="EventKind.Class" xml:space="preserve"><value>Занятие</value></data>
+  <data name="EventKind.Other" xml:space="preserve"><value>Другое</value></data>
+  <data name="Events.PickKind" xml:space="preserve"><value>Выберите тип</value></data>
   <data name="Events.FilterPlaces" xml:space="preserve"><value>Найти место по региону или названию участка</value></data>
   <data name="Events.NoPlaceMatch" xml:space="preserve"><value>Подходящих мест нет</value></data>
   <data name="Events.Save" xml:space="preserve"><value>Сохранить событие</value></data>

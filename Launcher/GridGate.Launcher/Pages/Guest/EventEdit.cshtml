@@ -40,9 +40,14 @@ else
         <div class="mb-3">
             <label class="form-label" for="event-kind">@T["Events.FieldKind"]</label>
             <select class="form-select" id="event-kind" name="Kind">
+                @if (Model.Kinds.All(k => k.Name != Model.Kind))
+                {
+                    @* A kind that was renamed or removed leaves nothing chosen: the poster picks one. *@
+                    <option value="" selected disabled>@T["Events.PickKind"]</option>
+                }
                 @foreach (var kind in Model.Kinds)
                 {
-                    <option value="@kind.Name" selected="@(kind.Name == Model.Kind)">@kind.Name</option>
+                    <option value="@kind.Name" selected="@(kind.Name == Model.Kind)">@GridGate.Launcher.Guests.EventKindText.KindLabel(T, kind.Name)</option>
                 }
             </select>
         </div>

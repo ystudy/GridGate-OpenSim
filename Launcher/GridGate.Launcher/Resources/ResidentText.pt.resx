@@ -798,6 +798,16 @@
   <data name="Events.FieldMinutes" xml:space="preserve"><value>Minutos</value></data>
   <data name="Events.FieldPlace" xml:space="preserve"><value>Local</value></data>
   <data name="Events.PickPlace" xml:space="preserve"><value>Escolha um local</value></data>
+  <data name="EventKind.Community" xml:space="preserve"><value>Comunidade</value></data>
+  <data name="EventKind.Club" xml:space="preserve"><value>Clube</value></data>
+  <data name="EventKind.Fair" xml:space="preserve"><value>Feira</value></data>
+  <data name="EventKind.Sale" xml:space="preserve"><value>Venda</value></data>
+  <data name="EventKind.RPG" xml:space="preserve"><value>RPG</value></data>
+  <data name="EventKind.Meeting" xml:space="preserve"><value>Reunião</value></data>
+  <data name="EventKind.Open House" xml:space="preserve"><value>Casa aberta</value></data>
+  <data name="EventKind.Class" xml:space="preserve"><value>Aula</value></data>
+  <data name="EventKind.Other" xml:space="preserve"><value>Outro</value></data>
+  <data name="Events.PickKind" xml:space="preserve"><value>Escolha um tipo</value></data>
   <data name="Events.FilterPlaces" xml:space="preserve"><value>Procurar um local por região ou nome do lote</value></data>
   <data name="Events.NoPlaceMatch" xml:space="preserve"><value>Nenhum local corresponde</value></data>
   <data name="Events.Save" xml:space="preserve"><value>Salvar evento</value></data>

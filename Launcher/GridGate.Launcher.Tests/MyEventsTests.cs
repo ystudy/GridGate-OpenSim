@@ -145,6 +145,59 @@ public sealed class MyEventsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Default_kinds_show_translated()
+    {
+        using var client = await GuestAsync();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("de");
+
+        var doc = await DocAsync(client, "/guest/events/edit");
+
+        var options = doc.QuerySelectorAll("select[name=Kind] option");
+        Assert.Equal(SearchSettings.DefaultKinds.Select(k => k.Name), options.Select(o => o.GetAttribute("value")));
+        Assert.Equal("Gemeinschaft", options[0].TextContent.Trim());
+        Assert.All(options, o => Assert.DoesNotContain("EventKind.", o.TextContent));
+        Assert.DoesNotContain(options, o => o.TextContent.Trim() == o.GetAttribute("value") && o.GetAttribute("value") == "Community");
+    }
+
+    [Fact]
+    public async Task Custom_kind_shows_as_typed()
+    {
+        _f.Store.Save(_f.Store.LoadOrCreate() with
+        {
+            Search = _f.Store.LoadOrCreate().Search with { EventKinds = [new EventKind("Dance Party", 23, "Nightlife/Entertainment"), new EventKind("Class", 26, "Education")] },
+        });
+        using var client = await GuestAsync();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("de");
+
+        var doc = await DocAsync(client, "/guest/events/edit");
+
+        var options = doc.QuerySelectorAll("select[name=Kind] option");
+        Assert.Equal("Dance Party", options[0].TextContent.Trim());
+        Assert.Equal("Dance Party", options[0].GetAttribute("value"));
+        Assert.Equal("Kurs", options[1].TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task An_event_whose_kind_was_removed_asks_for_a_kind()
+    {
+        var mine = _store.Seed(Mine() with { Kind = "Retired kind" });
+        using var client = await GuestAsync();
+
+        var doc = await DocAsync(client, "/guest/events/edit/" + mine.Id);
+
+        var pick = doc.QuerySelector("select[name=Kind] option[disabled]")!;
+        Assert.Equal("Pick a kind", pick.TextContent.Trim());
+        Assert.NotNull(pick.GetAttribute("selected"));
+        Assert.DoesNotContain(doc.QuerySelectorAll("select[name=Kind] option[selected]"), o => o.GetAttribute("disabled") is null);
+
+        // Saving without choosing sends no kind.
+        using var r = await PostAsync(client, "/guest/events/edit/" + mine.Id, Token(doc), Form(f => f.Remove("Kind")));
+        var after = new HtmlParser().ParseDocument(await r.Content.ReadAsStringAsync(Ct));
+        Assert.Equal("Pick one of the kinds in the list.", Error(after));
+        Assert.Equal("Retired kind", Assert.Single(_store.Rows).Kind);
+    }
+
+    [Fact]
     public async Task Places_are_grouped_by_region()
     {
         _store.Parcels.Add(new EventPlace(Sunset, "Sunset", Guid.NewGuid(), "Beach", 5, 5, 5, Me, Guid.Empty, false));

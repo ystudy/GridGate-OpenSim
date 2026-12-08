@@ -55,3 +55,46 @@ public static class EventLanding
         return (cx / Cell * Cell + Cell / 2, cy / Cell * Cell + Cell / 2, z);
     }
 }
+
+/// <summary>The viewer's event categories (the Second Life viewer's list). Event kinds map onto these.</summary>
+public static class ViewerEventCategories
+{
+    public static IReadOnlyList<(int Id, string Name)> All { get; } = new (int, string)[]
+    {
+        (18, "Discussion"), (19, "Sports"), (20, "Live Music"), (22, "Commercial"), (23, "Nightlife/Entertainment"),
+        (24, "Games/Contests"), (25, "Pageants"), (26, "Education"), (27, "Arts and Culture"),
+        (28, "Charity/Support Groups"), (29, "Miscellaneous"),
+    };
+
+    /// <summary>The category's name, or null when the viewer has no such category.</summary>
+    public static string? NameOf(int id) => All.Where(c => c.Id == id).Select(c => c.Name).FirstOrDefault();
+}
+
+/// <summary>The outcome of <see cref="EventKindRules.Check"/>: the cleaned kinds when fine, else an English message for the staff page.</summary>
+public sealed record EventKindsResult(bool Ok, IReadOnlyList<EventKind> Kinds, string? Error);
+
+/// <summary>The rules for the list of event kinds and for how many upcoming events a resident may have.</summary>
+public static class EventKindRules
+{
+    public const int MaxKinds = 30, NameMax = 40, LimitMin = 1, LimitMax = 100;
+
+    /// <summary>Trims the names and checks the list and the limit. Each kind's category name comes from <see cref="ViewerEventCategories"/>.</summary>
+    public static EventKindsResult Check(IReadOnlyList<(string Name, int Category)> kinds, int limit)
+    {
+        static EventKindsResult Fail(string error) => new(false, [], error);
+        if (limit < LimitMin || limit > LimitMax) return Fail($"The limit must be from {LimitMin} to {LimitMax} events.");
+        if (kinds.Count < 1 || kinds.Count > MaxKinds) return Fail($"There must be from 1 to {MaxKinds} kinds.");
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<EventKind>();
+        foreach (var (rawName, category) in kinds)
+        {
+            var name = (rawName ?? "").Trim();
+            if (name.Length < 1 || name.Length > NameMax) return Fail($"A kind's name must be from 1 to {NameMax} characters.");
+            if (name.Any(char.IsControl)) return Fail($"The kind \"{name}\" has a character that is not allowed.");
+            if (ViewerEventCategories.NameOf(category) is not { } categoryName) return Fail($"The kind \"{name}\" has a viewer category that does not exist.");
+            if (!seen.Add(name)) return Fail($"The kind \"{name}\" is in the list twice.");
+            result.Add(new EventKind(name, category, categoryName));
+        }
+        return new EventKindsResult(true, result, null);
+    }
+}
