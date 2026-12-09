@@ -123,6 +123,8 @@ public sealed class ResidentTwoFactorTests
             await client.GetAsync("/__test/guest-signin", Ct);
             var page = await PageAsync(client, "/guest/two-factor");
             Assert.NotNull(page.QuerySelector("form#turn-on"));
+            // Reached from Account settings, so the tab bar stays, with that tab marked.
+            Assert.Equal("avatar-tab-profile", page.QuerySelector("#avatar-tabs a[aria-current=page]")?.Id);
             Assert.Contains("/guest/two-factor", await client.GetStringAsync("/guest", Ct));
         }
     }

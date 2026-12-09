@@ -34,8 +34,8 @@ Debian Linux as well as Windows.
     with many moving objects better, but starts mesh-heavy regions more slowly and
     uses more memory.
   * **BulletSim**.
-* **[Money](#money), coming in a later release:** play coins, real coins or
-  Gloebit, with GridGate's own ledger.
+* **[Money](#money):** play coins or Gloebit, with GridGate's own ledger. Real
+  coins come in a later release.
 * **People:** find residents, staff roles (owner, admin, supervisor), sign-up
   approval, support tickets, groups, estates, hypergrid links and takedowns.
 * **Guest pages:** the splash page the viewer shows (with its own editor), the
@@ -105,9 +105,22 @@ create your avatar. GridGate then sets the computer up for that plan.
 
 ### Debian 12 and 13 (amd64)
 
-Run this as a user who can use sudo:
+A fresh Debian may have neither `curl` nor `sudo`. Become root (`su -`) and
+install curl first:
+
+    apt update && apt install -y curl
+
+Then, as root:
+
+    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/latest/download/install.sh | bash
+
+or, as a user who can use sudo:
 
     curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/latest/download/install.sh | sudo bash
+
+**While GridGate has only pre-releases** (such as the first alpha), there is no
+latest release and these commands stop with a 404 error. Use the command under
+[Testing a pre-release](#testing-a-pre-release) instead.
 
 It installs the system packages GridGate needs (MariaDB, libgdiplus, ICU),
 downloads the latest release and checks it against the release's SHA256SUMS,
@@ -160,10 +173,14 @@ you can change it later in Settings → Network.
 
 ### Testing a pre-release
 
-Pre-releases (tags such as `v0.1.0-rc1`) are never the latest release, so the
-commands above do not pick them up. On Debian, name the tag:
+Pre-releases (tags such as `v0.1.0-alpha.1`) are never the latest release, so the
+commands above do not pick them up. On Debian, name the tag. As root:
 
-    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/download/v0.1.0-rc1/install.sh | sudo GRIDGATE_RELEASE=v0.1.0-rc1 bash
+    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/download/v0.1.0-alpha.1/install.sh | GRIDGATE_RELEASE=v0.1.0-alpha.1 bash
+
+or, as a user who can use sudo:
+
+    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/download/v0.1.0-alpha.1/install.sh | sudo GRIDGATE_RELEASE=v0.1.0-alpha.1 bash
 
 On Windows, download `GridGateSetup-<version>.exe` from that pre-release's
 page on the [releases list](https://github.com/ystudy/GridGate-OpenSim/releases).
@@ -189,8 +206,10 @@ Keep in mind:
 
 Your world's login address is on the GridGate Home page (and on the guest
 Connect page your residents see), for example `http://192.168.1.20:8002/`. Add it
-in Firestorm under **Preferences → OpenSim → Grid Manager**, then sign in with
-your avatar's name and password.
+in Firestorm under **Preferences → OpenSim → Grid Manager**: paste it, click
+**Apply**, wait until your world shows in the list, then click **OK**. On the
+login screen, pick your world in the **Grid** list at the bottom. Its welcome
+page appears, and you sign in with your avatar's name and password.
 
 ## Physics engines
 

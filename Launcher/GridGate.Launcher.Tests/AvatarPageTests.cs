@@ -98,6 +98,7 @@ public sealed class AvatarPageTests
     [InlineData("/map", "map")]
     [InlineData("/guest/account", "profile")]
     [InlineData("/guest/connect", "download")]
+    [InlineData("/guest/regions", "avatar")] // the coins, upload and two-factor pages: in their own tests, which turn them on
     public async Task Tab_bar_joins_the_residents_pages(string url, string current)
     {
         await using var f = WorldMapApiTests.Factory();

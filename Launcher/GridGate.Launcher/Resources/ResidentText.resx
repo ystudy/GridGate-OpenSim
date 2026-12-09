@@ -117,7 +117,7 @@
   <data name="Connect.Steps" xml:space="preserve"><value>Steps in Firestorm</value></data>
   <data name="Connect.Step1" xml:space="preserve"><value>Open Preferences, then OpenSim, then Grid Manager.</value></data>
   <data name="Connect.Step2" xml:space="preserve"><value>In "Add new grid", paste the Login URI and press Apply:</value></data>
-  <data name="Connect.Step3" xml:space="preserve"><value>On the login screen, pick {0} from the grid list.</value></data>
+  <data name="Connect.Step3" xml:space="preserve"><value>Wait until {0} shows in the list, then click OK. On the login screen, pick {0} in the Grid list at the bottom: your world's welcome page then appears.</value></data>
   <data name="Connect.Step4Named" xml:space="preserve"><value>Log in as {0} with your password.</value></data>
   <data name="Connect.Step4" xml:space="preserve"><value>Log in with your avatar's first and last name and your password.</value></data>
   <data name="Connect.Help" xml:space="preserve"><value>Help</value></data>
@@ -179,8 +179,8 @@
   <data name="Guest.ConnectHeading" xml:space="preserve"><value>Connect with Firestorm</value></data>
   <data name="Guest.Step1" xml:space="preserve"><value>Install Firestorm for OpenSim from {0}.</value></data>
   <data name="Guest.Step2" xml:space="preserve"><value>In Firestorm open Preferences, then OpenSim, then Grid Manager.</value></data>
-  <data name="Guest.Step3" xml:space="preserve"><value>Paste {0} and click Apply.</value></data>
-  <data name="Guest.Step4" xml:space="preserve"><value>Pick {0} on the login screen and sign in with your avatar name and password.</value></data>
+  <data name="Guest.Step3" xml:space="preserve"><value>Paste {0}, click Apply, wait until it shows in the list, then click OK.</value></data>
+  <data name="Guest.Step4" xml:space="preserve"><value>On the login screen, pick {0} in the Grid list at the bottom (your world's welcome page then appears), and sign in with your avatar name and password.</value></data>
   <data name="Guest.SignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="Terms.Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Terms.Accepted" xml:space="preserve"><value>You have accepted this version.</value></data>
@@ -729,8 +729,6 @@
   <data name="Avatar.TabAvatar" xml:space="preserve"><value>Avatar</value></data>
   <data name="Avatar.TabMap" xml:space="preserve"><value>World map</value></data>
   <data name="Avatar.TabInventory" xml:space="preserve"><value>Inventory</value></data>
-  <data name="Avatar.TabProfile" xml:space="preserve"><value>Profile</value></data>
-  <data name="Avatar.TabDownload" xml:space="preserve"><value>Download</value></data>
   <data name="Avatar.NoPicture" xml:space="preserve"><value>Choose a profile picture in your viewer's profile and it shows here.</value></data>
   <data name="Avatar.InWorldIn" xml:space="preserve"><value>In-world now in {0}</value></data>
   <data name="Avatar.InWorld" xml:space="preserve"><value>In-world now</value></data>

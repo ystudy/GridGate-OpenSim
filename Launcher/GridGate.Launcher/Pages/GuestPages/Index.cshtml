@@ -24,7 +24,8 @@
 <p><a id="guest-side-hub-link" class="btn btn-outline-secondary" href="/home" icon="eye">See the guest side</a>
     <span class="form-text ms-2">The front page as visitors see it. Its header has a button back to these pages.</span></p>
 <div class="menu list-group shadow-sm">
-    @foreach (var item in group?.Items ?? [])
+    @* Less the menu's own "All guest pages" item, which is this page. *@
+    @foreach (var item in group?.Items.Where(i => i.Href != group.Href) ?? [])
     {
         <div class="list-group-item list-group-item-action"><a class="fw-semibold stretched-link text-decoration-none" href="@item.Href">@item.Text</a><span class="form-text d-block m-0">@hints.GetValueOrDefault(item.Href)</span></div>
     }

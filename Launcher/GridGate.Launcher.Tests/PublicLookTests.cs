@@ -71,10 +71,29 @@ public sealed class PublicLookTests
         Assert.Equal(["/home", "/map", "/featured", "/streaming", "/residents", "/guest", "/guest/connect", "/support", "/guest/forgot-password"],
             page.QuerySelectorAll("header details#site-menu nav a").Select(a => a.GetAttribute("href")));
         Assert.NotNull(page.QuerySelector("header details#site-menu form#language-picker"));
+        // The script that closes the menu on a click outside or Escape, and marks the current page's link.
+        Assert.NotNull(page.QuerySelector("script[src^='/js/site-menu.js']"));
         Assert.Null(page.QuerySelector("#resident-link"));
         Assert.Null(page.QuerySelector("img#site-logo"));
         Assert.Equal("/home", page.QuerySelector("header a#site-home")!.GetAttribute("href"));
         Assert.Equal("Avalon", page.QuerySelector("header a#site-home .grid-name")!.TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("/home", null)] // the grid's name is the way home
+    [InlineData("/featured", "links-featured")]
+    [InlineData("/map", "links-map")]
+    [InlineData("/support", null)]
+    public async Task Top_bar_lists_the_main_places_and_marks_the_current_one(string path, string? current)
+    {
+        await using var f = Factory();
+        var page = await PageAsync(Client(f), path);
+
+        Assert.Equal(["/featured", "/map", "/residents", "/guest/connect"],
+            page.QuerySelectorAll("header nav#site-links a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(current, page.QuerySelector("header nav#site-links a[aria-current=page]")?.Id);
+        // The menu still has them all: on a narrow screen they are only there (guest.css hides the row below 1200px).
+        Assert.NotNull(page.QuerySelector("details#site-menu a#menu-featured"));
     }
 
     [Fact]

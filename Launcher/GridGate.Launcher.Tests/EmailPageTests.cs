@@ -115,8 +115,10 @@ public sealed class EmailPageTests
         Assert.Equal(EmailProviders.All.Select(p => p.Key), page.QuerySelectorAll(".email-card[data-dialog]").Select(c => c.GetAttribute("data-dialog")));
         Assert.Contains("Email isn't set up yet. Sign-up and password reset stay hidden until it is.", page.QuerySelector("#email-not-ready")?.TextContent);
         Assert.Contains("about 500 a day", page.QuerySelector(".email-card[data-dialog=gmail]")!.TextContent);
-        var hub = new HtmlParser().ParseDocument(await owner.GetStringAsync("/guest-pages", Ct));
+        // With the other settings now: the Settings hub has its card, and the page leads back there.
+        var hub = new HtmlParser().ParseDocument(await owner.GetStringAsync("/advanced", Ct));
         Assert.Equal("Email server", hub.QuerySelector("main a[href='/security/email']")?.TextContent.Trim());
+        Assert.Equal("‹ Settings", page.QuerySelector("main .back-link a[href='/advanced']")?.TextContent.Trim());
     }
 
     [Fact]

@@ -54,31 +54,37 @@ public static class StaffMenu
             Add(groups, new("People", "/people", Items(
                 (true, new("Find a person", "/people", "/people")),
                 (canApprove, new("Sign-ups", "/people/sign-ups", "/people/sign-ups", Badge: !admin)),
+                // Who may sign up and how bots are kept out: beside the sign-ups it decides, not with the guest pages' looks.
+                (owner, new("Sign-up and bots", "/security/bots", "/security/bots")),
                 (true, new("Tickets", "/people/tickets", "/people/tickets")),
                 (admin, new("Groups", "/groups", "/groups")),
                 (admin, new("Takedowns", "/people/takedowns", "/people/takedowns")),
                 (owner, new("Staff", "/staff", "/staff")))));
 
             Add(groups, new("Guest pages", "/guest-pages", Items(
+                // The hub page first: with scripts on, the group's heading only opens its dropdown (Bootstrap), so this is its way in.
+                (admin, new("All guest pages", "/guest-pages", "/guest-pages")),
                 (admin, new("Splash page", "/splash", "/splash")),
                 (admin, new("Front page", "/front-page", "/front-page")),
                 (owner, new("Legal pages", "/security/legal", "/security/legal")),
                 (owner, new("Page wording", "/security/wording", "/security/wording")),
                 (owner, new("Languages", "/security/languages", "/security/languages")),
-                (owner, new("Sign-up and bots", "/security/bots", "/security/bots")),
                 (owner, new("Inventory backups", "/security/iar", "/security/iar")),
                 (owner, new("Starter avatars", "/security/starter-avatars", "/security/starter-avatars")),
-                (owner, new("Email server", "/security/email", "/security/email")),
                 (owner, new("Password reset", "/advanced/password-reset", "/advanced/password-reset")))));
         }
 
         if (owner) groups.Add(new("Security", "/security", [new("Security", "/security", "/security")]));
 
         Add(groups, new("Settings", "/advanced", Items(
+            // As Guest pages: the hub, which also lists the add-on modules' settings pages, which have no menu item of their own.
+            (admin, new("All settings", "/advanced", "/advanced")),
             (admin, new("Plan", "/advanced/plan", "/advanced/plan")),
             (admin, new("Network", "/advanced/network", "/advanced/network")),
             (admin, new("Database", "/advanced/database", "/advanced/database")),
             (admin, new("Region defaults", "/advanced/regions", "/advanced/regions")),
+            // The mail account the grid sends from: server plumbing, so with the other settings. Only where there is a guest side.
+            (owner && staffPlans, new("Email server", "/security/email", "/security/email")),
             (staffPlans, new("Money", "/money", "/money")),
             // A Region Server pairs with its grid's money here (money plan 3).
             (admin && s.Plan == OwnerPlan.RegionServer, new("Money", "/advanced/money", "/advanced/money")),

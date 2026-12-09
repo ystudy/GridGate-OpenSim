@@ -260,7 +260,8 @@ th .sort-link .btn-icon { width: .9em; height: .9em; margin: 0; }
 .region-map.placing { cursor: crosshair; }
 .map-layer { position: absolute; left: 0; top: 0; will-change: transform; }
 .map-tile { position: absolute; display: block; max-width: none; pointer-events: none; }
-.map-marker { position: absolute; z-index: 2; min-width: 4px; min-height: 4px; cursor: pointer; border: 2px solid var(--bs-secondary); background-color: rgba(255, 255, 255, .12); }
+.map-marker { position: absolute; z-index: 2; min-width: 4px; min-height: 4px; cursor: pointer; border: 2px solid var(--bs-secondary); background-color: rgba(255, 255, 255, .12); container-type: inline-size; }
+.map-marker:hover { z-index: 3; }
 .map-marker.no-tile { background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .35) 0 4px, transparent 4px 10px); }
 .map-marker.state-running { border-color: var(--bs-success); }
 .map-marker.state-starting, .map-marker.state-stopping { border-color: var(--bs-warning); }
@@ -268,7 +269,14 @@ th .sort-link .btn-icon { width: .9em; height: .9em; margin: 0; }
 .map-marker.state-parked, .map-marker.reserved { border-style: dashed; }
 .map-marker.reserved { opacity: .6; }
 .map-marker.selected { outline: 3px solid var(--bs-primary); outline-offset: 1px; z-index: 3; }
-.map-marker-name { position: absolute; left: -2px; bottom: 100%; z-index: 4; padding: 0 .3rem; white-space: nowrap; font-size: .75rem; line-height: 1.4; color: #fff; background: rgba(0, 0, 0, .65); border-radius: .2rem; pointer-events: none; }
+/* A region's name fits over its own square (border included) and ends in "…" when it is longer, so the names of regions side
+   by side never run into each other. The whole name shows on the square under the pointer and on the picked one; a square too
+   small for any of it shows none (its tooltip still names it). */
+.map-marker-name { position: absolute; left: -2px; bottom: 100%; z-index: 4; padding: 0 .3rem; white-space: nowrap; font-size: .75rem; line-height: 1.4; color: #fff; background: rgba(0, 0, 0, .65); border-radius: .2rem; pointer-events: none; max-width: calc(100% + 4px); overflow: hidden; text-overflow: ellipsis; }
+.map-marker:hover .map-marker-name, .map-marker.selected .map-marker-name { max-width: none; }
+@container (max-width: 28px) {
+    .map-marker-name { display: none; }
+}
 .map-ghost { position: absolute; z-index: 5; pointer-events: none; border: 2px dashed #fff; background: rgba(255, 255, 255, .3); }
 .map-ghost.bad { border-color: var(--bs-danger); background: rgba(220, 53, 69, .35); }
 /* Room for the placement sentence, so the map does not change size when it appears. */

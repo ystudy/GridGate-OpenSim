@@ -118,7 +118,7 @@
   <data name="Connect.Steps" xml:space="preserve"><value>Шаги в Firestorm</value></data>
   <data name="Connect.Step1" xml:space="preserve"><value>Откройте «Настройки», затем «OpenSim», затем «Менеджер гридов».</value></data>
   <data name="Connect.Step2" xml:space="preserve"><value>В разделе «Добавить новый грид» вставьте Login URI и нажмите «Применить»:</value></data>
-  <data name="Connect.Step3" xml:space="preserve"><value>На экране входа выберите {0} в списке гридов.</value></data>
+  <data name="Connect.Step3" xml:space="preserve"><value>Дождитесь, пока {0} появится в списке, и нажмите «OK». На экране входа выберите {0} в списке гридов внизу: тогда появится страница приветствия вашего мира.</value></data>
   <data name="Connect.Step4Named" xml:space="preserve"><value>Войдите как {0} со своим паролем.</value></data>
   <data name="Connect.Step4" xml:space="preserve"><value>Войдите с именем и фамилией своего аватара и своим паролем.</value></data>
   <data name="Connect.Help" xml:space="preserve"><value>Помощь</value></data>
@@ -180,8 +180,8 @@
   <data name="Guest.ConnectHeading" xml:space="preserve"><value>Подключение через Firestorm</value></data>
   <data name="Guest.Step1" xml:space="preserve"><value>Установите Firestorm для OpenSim с сайта {0}.</value></data>
   <data name="Guest.Step2" xml:space="preserve"><value>В Firestorm откройте «Настройки», затем «OpenSim», затем «Менеджер гридов».</value></data>
-  <data name="Guest.Step3" xml:space="preserve"><value>Вставьте {0} и нажмите «Применить».</value></data>
-  <data name="Guest.Step4" xml:space="preserve"><value>Выберите {0} на экране входа и войдите с именем аватара и паролем.</value></data>
+  <data name="Guest.Step3" xml:space="preserve"><value>Вставьте {0}, нажмите «Применить», дождитесь, пока он появится в списке, и нажмите «OK».</value></data>
+  <data name="Guest.Step4" xml:space="preserve"><value>На экране входа выберите {0} в списке гридов внизу (тогда появится страница приветствия вашего мира) и войдите с именем аватара и паролем.</value></data>
   <data name="Guest.SignOut" xml:space="preserve"><value>Выйти</value></data>
   <data name="Terms.Version" xml:space="preserve"><value>Версия {0}</value></data>
   <data name="Terms.Accepted" xml:space="preserve"><value>Вы приняли эту версию.</value></data>
@@ -729,8 +729,6 @@
   <data name="Avatar.TabAvatar" xml:space="preserve"><value>Аватар</value></data>
   <data name="Avatar.TabMap" xml:space="preserve"><value>Карта мира</value></data>
   <data name="Avatar.TabInventory" xml:space="preserve"><value>Инвентарь</value></data>
-  <data name="Avatar.TabProfile" xml:space="preserve"><value>Профиль</value></data>
-  <data name="Avatar.TabDownload" xml:space="preserve"><value>Скачать</value></data>
   <data name="Avatar.NoPicture" xml:space="preserve"><value>Выберите фото профиля в профиле вашего вьюера, и оно появится здесь.</value></data>
   <data name="Avatar.InWorldIn" xml:space="preserve"><value>Сейчас в мире: {0}</value></data>
   <data name="Avatar.InWorld" xml:space="preserve"><value>Сейчас в мире</value></data>

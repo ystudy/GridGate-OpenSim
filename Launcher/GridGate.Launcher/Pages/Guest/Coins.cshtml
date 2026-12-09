@@ -2,6 +2,8 @@
 @model GridGate.Launcher.Pages.Guest.CoinsModel
 @{
     ViewData["Title"] = T["MyCoins.Title"].Value;
+    // Reached from the Avatar page's list of your things, so its tab stays marked (_AvatarTabs).
+    ViewData["AvatarTab"] = "avatar";
 }
 <h1>@T["MyCoins.Title"]</h1>
 @if (Model.Unavailable)
@@ -60,3 +62,4 @@ else
         </div>
     }
 }
+<p class="mt-4"><a href="/guest">@T["Common.BackToAccount"]</a></p>

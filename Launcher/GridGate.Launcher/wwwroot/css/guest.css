@@ -92,6 +92,22 @@
 .guest-site .site-home .grid-name { font-size: 1.25rem; font-weight: 800; letter-spacing: .02em; }
 .guest-site .site-account { text-transform: uppercase; font-weight: 700; letter-spacing: .03em; }
 
+/* The main places across the bar, on a wide screen only; the menu then keeps just the rest (help, password, language). */
+.guest-site .site-links { display: none; }
+@media (min-width: 1200px) {
+    .guest-site .site-home { margin-inline-end: 1rem; }
+    .guest-site .site-links { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem; margin-inline-end: auto; }
+    /* A long name or language can still push the account buttons to a second line: they stay at the end. */
+    .guest-site .guest-actions { margin-inline-start: auto; }
+    .guest-site .site-links a {
+        padding: .35rem .5rem; color: #fff; text-decoration: none; text-transform: uppercase; font-weight: 700;
+        font-size: .85rem; letter-spacing: .03em; border-radius: .5rem;
+    }
+    .guest-site .site-links a:hover, .guest-site .site-links a:focus-visible { background: var(--gg-surface); color: #fff; }
+    .guest-site .site-links a[aria-current="page"] { color: var(--gg-yellow); }
+    .guest-site #menu-map, .guest-site #menu-featured, .guest-site #menu-residents, .guest-site #menu-connect { display: none; }
+}
+
 /* The menu: a <details> whose panel opens under the ☰ button, lined up with the bar's end. */
 .guest-site .site-menu { position: relative; }
 .guest-site .site-menu > summary {
@@ -109,6 +125,7 @@
 .guest-site .site-menu-panel nav { display: flex; flex-direction: column; }
 .guest-site .site-menu-panel nav a { display: flex; align-items: center; padding: .5rem .75rem; color: var(--gg-text); text-decoration: none; border-radius: .5rem; font-weight: 600; }
 .guest-site .site-menu-panel nav a:hover, .guest-site .site-menu-panel nav a:focus-visible { background: var(--gg-bg); color: #fff; }
+.guest-site .site-menu-panel nav a[aria-current="page"] { background: var(--gg-bg); color: var(--gg-yellow); }
 .guest-site .site-menu-panel .language-picker { margin-top: .5rem; padding: .5rem .75rem 0; border-top: 1px solid var(--gg-border); }
 
 /* The footer: full width and black, the legal pages on one wrapping row, then the copyright and the staff door. */

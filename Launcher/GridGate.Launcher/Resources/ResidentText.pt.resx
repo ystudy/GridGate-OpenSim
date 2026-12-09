@@ -118,7 +118,7 @@
   <data name="Connect.Steps" xml:space="preserve"><value>Passos no Firestorm</value></data>
   <data name="Connect.Step1" xml:space="preserve"><value>Abra Preferências, depois OpenSim, depois Grid Manager.</value></data>
   <data name="Connect.Step2" xml:space="preserve"><value>Em “Adicionar novo grid”, cole a URI de login e clique em Aplicar:</value></data>
-  <data name="Connect.Step3" xml:space="preserve"><value>Na tela de login, escolha {0} na lista de grids.</value></data>
+  <data name="Connect.Step3" xml:space="preserve"><value>Espere até {0} aparecer na lista e clique em OK. Na tela de login, escolha {0} na lista de grids embaixo: a página de boas-vindas do seu mundo aparece então.</value></data>
   <data name="Connect.Step4Named" xml:space="preserve"><value>Entre como {0} com a sua senha.</value></data>
   <data name="Connect.Step4" xml:space="preserve"><value>Entre com o nome e o sobrenome do seu avatar e a sua senha.</value></data>
   <data name="Connect.Help" xml:space="preserve"><value>Ajuda</value></data>
@@ -180,8 +180,8 @@
   <data name="Guest.ConnectHeading" xml:space="preserve"><value>Conectar com o Firestorm</value></data>
   <data name="Guest.Step1" xml:space="preserve"><value>Instale o Firestorm para OpenSim a partir de {0}.</value></data>
   <data name="Guest.Step2" xml:space="preserve"><value>No Firestorm, abra Preferências, depois OpenSim, depois Grid Manager.</value></data>
-  <data name="Guest.Step3" xml:space="preserve"><value>Cole {0} e clique em Aplicar.</value></data>
-  <data name="Guest.Step4" xml:space="preserve"><value>Escolha {0} na tela de login e entre com o nome e a senha do seu avatar.</value></data>
+  <data name="Guest.Step3" xml:space="preserve"><value>Cole {0}, clique em Aplicar, espere até aparecer na lista e clique em OK.</value></data>
+  <data name="Guest.Step4" xml:space="preserve"><value>Na tela de login, escolha {0} na lista de grids embaixo (a página de boas-vindas do seu mundo aparece então) e entre com o nome e a senha do seu avatar.</value></data>
   <data name="Guest.SignOut" xml:space="preserve"><value>Sair</value></data>
   <data name="Terms.Version" xml:space="preserve"><value>Versão {0}</value></data>
   <data name="Terms.Accepted" xml:space="preserve"><value>Você aceitou esta versão.</value></data>
@@ -729,8 +729,6 @@
   <data name="Avatar.TabAvatar" xml:space="preserve"><value>Avatar</value></data>
   <data name="Avatar.TabMap" xml:space="preserve"><value>Mapa do mundo</value></data>
   <data name="Avatar.TabInventory" xml:space="preserve"><value>Inventário</value></data>
-  <data name="Avatar.TabProfile" xml:space="preserve"><value>Perfil</value></data>
-  <data name="Avatar.TabDownload" xml:space="preserve"><value>Transferir</value></data>
   <data name="Avatar.NoPicture" xml:space="preserve"><value>Escolha uma foto de perfil no perfil do seu visualizador e ela aparece aqui.</value></data>
   <data name="Avatar.InWorldIn" xml:space="preserve"><value>No mundo agora, em {0}</value></data>
   <data name="Avatar.InWorld" xml:space="preserve"><value>No mundo agora</value></data>

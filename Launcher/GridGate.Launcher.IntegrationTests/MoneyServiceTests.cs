@@ -85,7 +85,8 @@ public sealed class MoneyServiceTests(MoneyMariaDb maria) : IClassFixture<MoneyM
         var locations = new MoneyLocations(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), verification, presence, time);
         _host = new MoneyServiceHost(ledger, presence, () => settings, () => _mode, certificate ?? (() => cert), new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, _status,
             verification: verification, locations: locations);
-        await _host.StartAsync(Ct);
+        if (port is not null) await _host.StartAsync(Ct); // a test that names the port wants that one, taken or not
+        else _port = await MoneyServiceStart.StartAsync(_host, _status, _port, p => settings = settings with { MoneyPort = p }, Ct);
         _http = new HttpClient(new SocketsHttpHandler
         {
             SslOptions = { RemoteCertificateValidationCallback = (_, c, _, _) => c is not null && MoneyCertificate.Fingerprint(X509CertificateLoader.LoadCertificate(c.GetRawCertData())) == _fingerprint },

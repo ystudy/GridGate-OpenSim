@@ -118,7 +118,7 @@
   <data name="Connect.Steps" xml:space="preserve"><value>Étapes dans Firestorm</value></data>
   <data name="Connect.Step1" xml:space="preserve"><value>Ouvrez Préférences, puis OpenSim, puis Gestionnaire de grilles.</value></data>
   <data name="Connect.Step2" xml:space="preserve"><value>Dans « Ajouter une nouvelle grille », collez l’URI de connexion et cliquez sur Appliquer :</value></data>
-  <data name="Connect.Step3" xml:space="preserve"><value>Sur l’écran de connexion, choisissez {0} dans la liste des grilles.</value></data>
+  <data name="Connect.Step3" xml:space="preserve"><value>Attendez que {0} apparaisse dans la liste, puis cliquez sur OK. Sur l’écran de connexion, choisissez {0} dans la liste des grilles en bas : la page d’accueil de votre monde apparaît alors.</value></data>
   <data name="Connect.Step4Named" xml:space="preserve"><value>Connectez-vous en tant que {0} avec votre mot de passe.</value></data>
   <data name="Connect.Step4" xml:space="preserve"><value>Connectez-vous avec le prénom et le nom de votre avatar et votre mot de passe.</value></data>
   <data name="Connect.Help" xml:space="preserve"><value>Aide</value></data>
@@ -180,8 +180,8 @@
   <data name="Guest.ConnectHeading" xml:space="preserve"><value>Se connecter avec Firestorm</value></data>
   <data name="Guest.Step1" xml:space="preserve"><value>Installez Firestorm pour OpenSim depuis {0}.</value></data>
   <data name="Guest.Step2" xml:space="preserve"><value>Dans Firestorm, ouvrez Préférences, puis OpenSim, puis Gestionnaire de grilles.</value></data>
-  <data name="Guest.Step3" xml:space="preserve"><value>Collez {0} et cliquez sur Appliquer.</value></data>
-  <data name="Guest.Step4" xml:space="preserve"><value>Choisissez {0} sur l’écran de connexion et connectez-vous avec le nom et le mot de passe de votre avatar.</value></data>
+  <data name="Guest.Step3" xml:space="preserve"><value>Collez {0}, cliquez sur Appliquer, attendez qu’il apparaisse dans la liste, puis cliquez sur OK.</value></data>
+  <data name="Guest.Step4" xml:space="preserve"><value>Sur l’écran de connexion, choisissez {0} dans la liste des grilles en bas (la page d’accueil de votre monde apparaît alors) et connectez-vous avec le nom et le mot de passe de votre avatar.</value></data>
   <data name="Guest.SignOut" xml:space="preserve"><value>Se déconnecter</value></data>
   <data name="Terms.Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Terms.Accepted" xml:space="preserve"><value>Vous avez accepté cette version.</value></data>
@@ -729,8 +729,6 @@
   <data name="Avatar.TabAvatar" xml:space="preserve"><value>Avatar</value></data>
   <data name="Avatar.TabMap" xml:space="preserve"><value>Carte du monde</value></data>
   <data name="Avatar.TabInventory" xml:space="preserve"><value>Inventaire</value></data>
-  <data name="Avatar.TabProfile" xml:space="preserve"><value>Profil</value></data>
-  <data name="Avatar.TabDownload" xml:space="preserve"><value>Télécharger</value></data>
   <data name="Avatar.NoPicture" xml:space="preserve"><value>Choisissez une photo de profil dans le profil de votre viewer et elle s’affichera ici.</value></data>
   <data name="Avatar.InWorldIn" xml:space="preserve"><value>Dans le monde en ce moment, à {0}</value></data>
   <data name="Avatar.InWorld" xml:space="preserve"><value>Dans le monde en ce moment</value></data>

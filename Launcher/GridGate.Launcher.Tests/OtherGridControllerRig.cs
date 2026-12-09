@@ -113,12 +113,6 @@ public abstract class OtherGridControllerRig : IAsyncLifetime
 
     private static int[] FreePorts(int count) => TestPorts.Free(count);
 
-    /// <summary>A free port for a stand-in to serve on, never one the settings already hold.</summary>
-    private int StandInPort()
-    {
-        while (true)
-            if (FreePorts(1)[0] is var port && !_ports.Contains(port)) return port;
-    }
 
     private static string FakeChildExe()
     {
@@ -131,8 +125,7 @@ public abstract class OtherGridControllerRig : IAsyncLifetime
     private protected ProcessStartInfo StandIn(string marker)
     {
         var psi = new ProcessStartInfo(FakeChildExe()) { UseShellExecute = false };
-        psi.ArgumentList.Add("--serve");
-        psi.ArgumentList.Add(StandInPort().ToString());
+        psi.ArgumentList.Add("--idle");
         psi.ArgumentList.Add(marker);
         return psi;
     }
