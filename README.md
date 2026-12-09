@@ -206,8 +206,10 @@ Keep in mind:
 
 Your world's login address is on the GridGate Home page (and on the guest
 Connect page your residents see), for example `http://192.168.1.20:8002/`. Add it
-in Firestorm under **Preferences → OpenSim → Grid Manager**, then sign in with
-your avatar's name and password.
+in Firestorm under **Preferences → OpenSim → Grid Manager**: paste it, click
+**Apply**, wait until your world shows in the list, then click **OK**. On the
+login screen, pick your world in the **Grid** list at the bottom. Its welcome
+page appears, and you sign in with your avatar's name and password.
 
 ## Physics engines
 

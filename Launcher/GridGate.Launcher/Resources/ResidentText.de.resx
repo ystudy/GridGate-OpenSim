@@ -118,7 +118,7 @@
   <data name="Connect.Steps" xml:space="preserve"><value>Schritte in Firestorm</value></data>
   <data name="Connect.Step1" xml:space="preserve"><value>Öffnen Sie „Einstellungen“, dann „OpenSim“, dann „Grid-Manager“.</value></data>
   <data name="Connect.Step2" xml:space="preserve"><value>Fügen Sie unter „Neues Grid hinzufügen“ die Login-URI ein und klicken Sie auf „Übernehmen“:</value></data>
-  <data name="Connect.Step3" xml:space="preserve"><value>Wählen Sie auf dem Login-Bildschirm {0} aus der Grid-Liste.</value></data>
+  <data name="Connect.Step3" xml:space="preserve"><value>Warten Sie, bis {0} in der Liste erscheint, und klicken Sie dann auf „OK“. Wählen Sie auf dem Login-Bildschirm {0} in der Grid-Liste unten: Dann erscheint die Willkommensseite Ihrer Welt.</value></data>
   <data name="Connect.Step4Named" xml:space="preserve"><value>Melden Sie sich als {0} mit Ihrem Passwort an.</value></data>
   <data name="Connect.Step4" xml:space="preserve"><value>Melden Sie sich mit dem Vor- und Nachnamen Ihres Avatars und Ihrem Passwort an.</value></data>
   <data name="Connect.Help" xml:space="preserve"><value>Hilfe</value></data>
@@ -180,8 +180,8 @@
   <data name="Guest.ConnectHeading" xml:space="preserve"><value>Mit Firestorm verbinden</value></data>
   <data name="Guest.Step1" xml:space="preserve"><value>Installieren Sie Firestorm für OpenSim von {0}.</value></data>
   <data name="Guest.Step2" xml:space="preserve"><value>Öffnen Sie in Firestorm „Einstellungen“, dann „OpenSim“, dann „Grid-Manager“.</value></data>
-  <data name="Guest.Step3" xml:space="preserve"><value>Fügen Sie {0} ein und klicken Sie auf „Übernehmen“.</value></data>
-  <data name="Guest.Step4" xml:space="preserve"><value>Wählen Sie {0} auf dem Login-Bildschirm und melden Sie sich mit Ihrem Avatarnamen und Passwort an.</value></data>
+  <data name="Guest.Step3" xml:space="preserve"><value>Fügen Sie {0} ein, klicken Sie auf „Übernehmen“, warten Sie, bis es in der Liste erscheint, und klicken Sie dann auf „OK“.</value></data>
+  <data name="Guest.Step4" xml:space="preserve"><value>Wählen Sie auf dem Login-Bildschirm {0} in der Grid-Liste unten (dann erscheint die Willkommensseite Ihrer Welt) und melden Sie sich mit Ihrem Avatarnamen und Passwort an.</value></data>
   <data name="Guest.SignOut" xml:space="preserve"><value>Abmelden</value></data>
   <data name="Terms.Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Terms.Accepted" xml:space="preserve"><value>Sie haben diese Version akzeptiert.</value></data>
