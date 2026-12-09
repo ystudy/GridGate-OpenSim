@@ -34,8 +34,8 @@ Debian Linux as well as Windows.
     with many moving objects better, but starts mesh-heavy regions more slowly and
     uses more memory.
   * **BulletSim**.
-* **[Money](#money), coming in a later release:** play coins, real coins or
-  Gloebit, with GridGate's own ledger.
+* **[Money](#money):** play coins or Gloebit, with GridGate's own ledger. Real
+  coins come in a later release.
 * **People:** find residents, staff roles (owner, admin, supervisor), sign-up
   approval, support tickets, groups, estates, hypergrid links and takedowns.
 * **Guest pages:** the splash page the viewer shows (with its own editor), the

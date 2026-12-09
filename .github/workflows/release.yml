@@ -388,6 +388,10 @@ jobs:
 
           SHA256SUMS lists the SHA-256 of every file in this release.
           EOF
+          # What this version brings, written by hand, goes below the install steps when there is one.
+          if [ -f "docs/release-notes/$VERSION.md" ]; then
+            { echo; cat "docs/release-notes/$VERSION.md"; } >> "$RUNNER_TEMP/notes.md"
+          fi
 
       - name: Create the GitHub release
         env:
