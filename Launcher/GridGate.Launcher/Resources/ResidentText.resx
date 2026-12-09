@@ -762,4 +762,35 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Tattoo</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Physics</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Universal</value></data>
+  <data name="Layout.MenuStreaming" xml:space="preserve"><value>Music streams</value></data>
+  <data name="Streaming.Title" xml:space="preserve"><value>Music and streams</value></data>
+  <data name="Streaming.Intro" xml:space="preserve"><value>Clubs, DJs and radio stations play live music here. This is how to listen, and how to stream your own.</value></data>
+  <data name="Streaming.HowTitle" xml:space="preserve"><value>How it works</value></data>
+  <data name="Streaming.How1Title" xml:space="preserve"><value>The DJ plays</value></data>
+  <data name="Streaming.How1" xml:space="preserve"><value>The DJ mixes music on their own computer and sends the sound to a stream server on the internet.</value></data>
+  <data name="Streaming.How2Title" xml:space="preserve"><value>The server shares it</value></data>
+  <data name="Streaming.How2" xml:space="preserve"><value>The stream server sends a copy to every listener. A home connection can't feed a whole club, so DJs rent a stream.</value></data>
+  <data name="Streaming.How3Title" xml:space="preserve"><value>Your viewer plays it</value></data>
+  <data name="Streaming.How3" xml:space="preserve"><value>The land's music address points at the stream. Your viewer plays it while you stand on that land, also when you visit from another grid.</value></data>
+  <data name="Streaming.ListenTitle" xml:space="preserve"><value>Listening</value></data>
+  <data name="Streaming.Listen1" xml:space="preserve"><value>In your viewer's Preferences, open Sound &amp; Media and turn on streaming music.</value></data>
+  <data name="Streaming.Listen2" xml:space="preserve"><value>Press the music play button in your viewer and turn up the Music volume.</value></data>
+  <data name="Streaming.Listen3" xml:space="preserve"><value>Hear nothing? Check that you stand on the land that plays the music, and that the DJ is live.</value></data>
+  <data name="Streaming.DjTitle" xml:space="preserve"><value>Streaming your own music</value></data>
+  <data name="Streaming.Dj1" xml:space="preserve"><value>Rent a stream from a host below, or run SHOUTcast or Icecast on your own server.</value></data>
+  <data name="Streaming.Dj2" xml:space="preserve"><value>Send your sound to it with DJ software that can broadcast, such as VirtualDJ or Mixxx, or with a small encoder such as BUTT.</value></data>
+  <data name="Streaming.Dj3" xml:space="preserve"><value>On your land, open About Land, then the Sound tab, and paste the stream's direct address into Music URL, for example http://host:8000/stream. Playlist links ending in .pls or .m3u don't play.</value></data>
+  <data name="Streaming.Dj4" xml:space="preserve"><value>Only the land's owner, or a group member allowed to change the music, can set it. A DJ board in a club can switch it for each DJ.</value></data>
+  <data name="Streaming.Dj5" xml:space="preserve"><value>MP3 at 128 to 192 kbps plays in every viewer.</value></data>
+  <data name="Streaming.HostsTitle" xml:space="preserve"><value>Stream hosts</value></data>
+  <data name="Streaming.HostsIntro" xml:space="preserve"><value>These hosts rent SHOUTcast and Icecast streams with a control panel. Most add AutoDJ, which plays music while no one is live.</value></data>
+  <data name="Streaming.Visit" xml:space="preserve"><value>Visit site</value></data>
+  <data name="Streaming.HostShoutcastNet" xml:space="preserve"><value>SHOUTcast and Icecast on every plan, with a free trial.</value></data>
+  <data name="Streaming.HostYesStreaming" xml:space="preserve"><value>Low-cost streams with AutoDJ and secure (https) links.</value></data>
+  <data name="Streaming.HostShoutCheap" xml:space="preserve"><value>Centova Cast control panel, AutoDJ and secure links.</value></data>
+  <data name="Streaming.HostStreamerr" xml:space="preserve"><value>Low-cost streams for DJs who use their own software, with a free trial.</value></data>
+  <data name="Streaming.HostUcartz" xml:space="preserve"><value>SHOUTcast or Icecast with a Centova Cast panel and listener stats.</value></data>
+  <data name="Streaming.HostGeckoHost" xml:space="preserve"><value>Icecast streams with a Centova Cast panel, from New Zealand.</value></data>
+  <data name="Streaming.HostsNote" xml:space="preserve"><value>{0} has no ties to these companies and gets nothing from them. Prices and plans change, so check them on each site.</value></data>
+  <data name="Streaming.Licence" xml:space="preserve"><value>Playing other people's music to listeners may need a music licence. Ask your host what its plans cover.</value></data>
 </root>

@@ -68,7 +68,7 @@ public sealed class PublicLookTests
         Assert.Equal("/guest/sign-in", login.GetAttribute("href"));
         Assert.Equal("Sign in", login.TextContent.Trim());
         Assert.NotNull(page.QuerySelector("header details#site-menu > summary"));
-        Assert.Equal(["/home", "/map", "/featured", "/residents", "/guest", "/guest/connect", "/support", "/guest/forgot-password"],
+        Assert.Equal(["/home", "/map", "/featured", "/streaming", "/residents", "/guest", "/guest/connect", "/support", "/guest/forgot-password"],
             page.QuerySelectorAll("header details#site-menu nav a").Select(a => a.GetAttribute("href")));
         Assert.NotNull(page.QuerySelector("header details#site-menu form#language-picker"));
         // The script that closes the menu on a click outside or Escape, and marks the current page's link.

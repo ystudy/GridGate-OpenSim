@@ -762,4 +762,35 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Tatouage</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Physique</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Universel</value></data>
+  <data name="Layout.MenuStreaming" xml:space="preserve"><value>Flux musicaux</value></data>
+  <data name="Streaming.Title" xml:space="preserve"><value>Musique et flux</value></data>
+  <data name="Streaming.Intro" xml:space="preserve"><value>Clubs, DJ et radios jouent de la musique en direct ici. Voici comment écouter, et comment diffuser la vôtre.</value></data>
+  <data name="Streaming.HowTitle" xml:space="preserve"><value>Comment ça marche</value></data>
+  <data name="Streaming.How1Title" xml:space="preserve"><value>Le DJ mixe</value></data>
+  <data name="Streaming.How1" xml:space="preserve"><value>Le DJ mixe la musique sur son propre ordinateur et envoie le son à un serveur de flux sur internet.</value></data>
+  <data name="Streaming.How2Title" xml:space="preserve"><value>Le serveur le partage</value></data>
+  <data name="Streaming.How2" xml:space="preserve"><value>Le serveur de flux envoie une copie à chaque auditeur. Une connexion à la maison ne suffit pas pour tout un club, alors les DJ louent un flux.</value></data>
+  <data name="Streaming.How3Title" xml:space="preserve"><value>Votre viewer le joue</value></data>
+  <data name="Streaming.How3" xml:space="preserve"><value>L'adresse musicale du terrain pointe vers le flux. Votre viewer le joue tant que vous êtes sur ce terrain, même si vous venez d'une autre grille.</value></data>
+  <data name="Streaming.ListenTitle" xml:space="preserve"><value>Écouter</value></data>
+  <data name="Streaming.Listen1" xml:space="preserve"><value>Dans les Préférences de votre viewer, ouvrez Son et médias et activez la musique en streaming.</value></data>
+  <data name="Streaming.Listen2" xml:space="preserve"><value>Appuyez sur le bouton de lecture de la musique dans votre viewer et montez le volume Musique.</value></data>
+  <data name="Streaming.Listen3" xml:space="preserve"><value>Vous n'entendez rien ? Vérifiez que vous êtes sur le terrain qui joue la musique, et que le DJ est en direct.</value></data>
+  <data name="Streaming.DjTitle" xml:space="preserve"><value>Diffuser votre propre musique</value></data>
+  <data name="Streaming.Dj1" xml:space="preserve"><value>Louez un flux chez un hébergeur ci-dessous, ou faites tourner SHOUTcast ou Icecast sur votre propre serveur.</value></data>
+  <data name="Streaming.Dj2" xml:space="preserve"><value>Envoyez-lui votre son avec un logiciel de DJ qui sait diffuser, comme VirtualDJ ou Mixxx, ou avec un petit encodeur comme BUTT.</value></data>
+  <data name="Streaming.Dj3" xml:space="preserve"><value>Sur votre terrain, ouvrez À propos du terrain, puis l'onglet Son, et collez l'adresse directe du flux dans URL de la musique, par exemple http://host:8000/stream. Les liens de playlist en .pls ou .m3u ne jouent pas.</value></data>
+  <data name="Streaming.Dj4" xml:space="preserve"><value>Seul le propriétaire du terrain, ou un membre du groupe autorisé à changer la musique, peut la régler. Un panneau DJ dans un club peut la changer pour chaque DJ.</value></data>
+  <data name="Streaming.Dj5" xml:space="preserve"><value>Le MP3 de 128 à 192 kbps joue dans tous les viewers.</value></data>
+  <data name="Streaming.HostsTitle" xml:space="preserve"><value>Hébergeurs de flux</value></data>
+  <data name="Streaming.HostsIntro" xml:space="preserve"><value>Ces hébergeurs louent des flux SHOUTcast et Icecast avec un panneau de contrôle. La plupart ajoutent l'AutoDJ, qui joue de la musique quand personne n'est en direct.</value></data>
+  <data name="Streaming.Visit" xml:space="preserve"><value>Voir le site</value></data>
+  <data name="Streaming.HostShoutcastNet" xml:space="preserve"><value>SHOUTcast et Icecast dans chaque offre, avec un essai gratuit.</value></data>
+  <data name="Streaming.HostYesStreaming" xml:space="preserve"><value>Flux à petit prix avec AutoDJ et liens sécurisés (https).</value></data>
+  <data name="Streaming.HostShoutCheap" xml:space="preserve"><value>Panneau Centova Cast, AutoDJ et liens sécurisés.</value></data>
+  <data name="Streaming.HostStreamerr" xml:space="preserve"><value>Flux à petit prix pour les DJ qui utilisent leur propre logiciel, avec un essai gratuit.</value></data>
+  <data name="Streaming.HostUcartz" xml:space="preserve"><value>SHOUTcast ou Icecast avec panneau Centova Cast et statistiques d'auditeurs.</value></data>
+  <data name="Streaming.HostGeckoHost" xml:space="preserve"><value>Flux Icecast avec panneau Centova Cast, depuis la Nouvelle-Zélande.</value></data>
+  <data name="Streaming.HostsNote" xml:space="preserve"><value>{0} n'a aucun lien avec ces entreprises et ne reçoit rien d'elles. Les prix et les offres changent, vérifiez-les sur chaque site.</value></data>
+  <data name="Streaming.Licence" xml:space="preserve"><value>Diffuser la musique d'autres artistes à des auditeurs peut demander une licence musicale. Demandez à votre hébergeur ce que couvrent ses offres.</value></data>
 </root>

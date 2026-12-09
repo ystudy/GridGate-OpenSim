@@ -375,3 +375,17 @@
 .guest-site .connect-steps { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: .6rem; }
 .guest-site .connect-uri { display: block; margin-top: .35rem; padding: .45rem .65rem; font-size: 1.1rem; font-weight: 700; color: #fff; background: var(--gg-bg); border: 1px solid var(--gg-yellow); border-radius: .5rem; user-select: all; overflow-wrap: anywhere; }
 .guest-site .connect-no-support { margin-top: 1.5rem; color: var(--gg-muted); text-align: center; font-size: .9rem; }
+
+/* The Music streams page: the head and cards are Featured's and the front page's. */
+.guest-site .streaming-step {
+    display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-bottom: .5rem;
+    border-radius: 50%; font-weight: 800; color: #111111; background: var(--gg-yellow);
+}
+.guest-site .streaming-columns { display: grid; gap: 0 1.5rem; }
+@media (min-width: 992px) { .guest-site .streaming-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.guest-site .streaming-box { padding: 1.25rem 1.5rem; background: var(--gg-surface); border: 1px solid var(--gg-border); border-radius: 1rem; }
+.guest-site .streaming-box > h2 { text-align: start; }
+.guest-site .streaming-box li { margin-bottom: .5rem; overflow-wrap: anywhere; }
+.guest-site .streaming-hosts-intro { max-width: 52rem; margin: 0 auto 1.25rem; text-align: center; color: var(--gg-muted); }
+.guest-site .streaming-host .front-card-body { display: flex; flex-direction: column; gap: .4rem; height: 100%; }
+.guest-site .streaming-visit { margin-top: auto; align-self: flex-start; text-transform: uppercase; letter-spacing: .03em; }

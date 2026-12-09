@@ -319,6 +319,8 @@ public sealed class AccessTests
             "page map",
             // The Featured places directory: parcels residents put in search; Adult ones only for a signed-in resident or staff.
             "page featured",
+            // The Music streams page: how streams work, listening, streaming your own, and links to stream hosts. Fixed text only.
+            "page streaming",
             // The Residents pages: only residents who chose to be shown from their Account page.
             "page residents",
             "page residents/{first}/{last}",
