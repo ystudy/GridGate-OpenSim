@@ -105,9 +105,22 @@ create your avatar. GridGate then sets the computer up for that plan.
 
 ### Debian 12 and 13 (amd64)
 
-Run this as a user who can use sudo:
+A fresh Debian may have neither `curl` nor `sudo`. Become root (`su -`) and
+install curl first:
+
+    apt update && apt install -y curl
+
+Then, as root:
+
+    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/latest/download/install.sh | bash
+
+or, as a user who can use sudo:
 
     curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/latest/download/install.sh | sudo bash
+
+**While GridGate has only pre-releases** (such as the first alpha), there is no
+latest release and these commands stop with a 404 error. Use the command under
+[Testing a pre-release](#testing-a-pre-release) instead.
 
 It installs the system packages GridGate needs (MariaDB, libgdiplus, ICU),
 downloads the latest release and checks it against the release's SHA256SUMS,
@@ -160,10 +173,14 @@ you can change it later in Settings → Network.
 
 ### Testing a pre-release
 
-Pre-releases (tags such as `v0.1.0-rc1`) are never the latest release, so the
-commands above do not pick them up. On Debian, name the tag:
+Pre-releases (tags such as `v0.1.0-alpha.1`) are never the latest release, so the
+commands above do not pick them up. On Debian, name the tag. As root:
 
-    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/download/v0.1.0-rc1/install.sh | sudo GRIDGATE_RELEASE=v0.1.0-rc1 bash
+    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/download/v0.1.0-alpha.1/install.sh | GRIDGATE_RELEASE=v0.1.0-alpha.1 bash
+
+or, as a user who can use sudo:
+
+    curl -fsSL https://github.com/ystudy/GridGate-OpenSim/releases/download/v0.1.0-alpha.1/install.sh | sudo GRIDGATE_RELEASE=v0.1.0-alpha.1 bash
 
 On Windows, download `GridGateSetup-<version>.exe` from that pre-release's
 page on the [releases list](https://github.com/ystudy/GridGate-OpenSim/releases).
