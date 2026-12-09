@@ -8,8 +8,8 @@
 @await Html.PartialAsync("_LoginAddress", ("Your world's address:", Model.LoginUri))
 <ol class="steps list-group list-group-numbered mb-3">
     <li class="list-group-item">Install Firestorm from <a href="https://www.firestormviewer.org/" rel="noopener noreferrer" target="_blank">https://www.firestormviewer.org/</a></li>
-    <li class="list-group-item">Viewer → Preferences → OpenSim → Grid Manager → paste the address → Apply</li>
-    <li class="list-group-item">Pick @Model.GridName on the login screen</li>
+    <li class="list-group-item">Viewer → Preferences → OpenSim → Grid Manager → paste the address → Apply → wait until @Model.GridName shows in the list → OK</li>
+    <li class="list-group-item">Pick @Model.GridName on the login screen, in the Grid list at the bottom. Your world's welcome page then appears.</li>
     <li class="list-group-item">Log in as @Model.OwnerName</li>
 </ol>
 @if (Model.RegionSkipped)
