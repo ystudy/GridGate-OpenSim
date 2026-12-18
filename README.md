@@ -185,6 +185,22 @@ or, as a user who can use sudo:
 On Windows, download `GridGateSetup-<version>.exe` from that pre-release's
 page on the [releases list](https://github.com/ystudy/GridGate-OpenSim/releases).
 
+### If the first install doesn't work
+
+These are the snags people hit on a fresh Debian:
+
+| What you see | What to do |
+|---|---|
+| Your prompt ends in `$`, and commands say "Permission denied" | You're logged in as your own user. Type `su -` and the root password you set while installing Debian; the prompt then ends in `#`. If you left the root password empty, use `sudo -i` and your own password instead. |
+| `curl: command not found` | A minimal Debian has no curl. As root: `apt update && apt install -y curl` |
+| `sudo: command not found` | You're root already, or Debian has no sudo. Run the install command without the word `sudo`. |
+| `curl: (22) The requested URL returned error: 404` | The release in the command doesn't exist. While GridGate has only pre-releases, the plain command finds nothing: use the one under [Testing a pre-release](#testing-a-pre-release), with a tag from the [releases list](https://github.com/ystudy/GridGate-OpenSim/releases). |
+| You don't know the computer's address | On its console, `hostname -I`. The first address is the one to use, for the setup link and for `ssh`. |
+| Firestorm's login screen stays blank after adding the grid | The grid is added but not picked. Close Preferences with **OK**, then pick your world in the **Grid** list at the bottom of the login screen. See [Connecting with a viewer](#connecting-with-a-viewer). |
+
+To reach the computer from another one: `ssh <your user>@<address>`, then `su -`. Debian doesn't let root log in
+over SSH with a password.
+
 ## Adding more computers
 
 Set up the Grid Asset Server first. Then, on each other computer on the same
@@ -210,6 +226,13 @@ in Firestorm under **Preferences → OpenSim → Grid Manager**: paste it, click
 **Apply**, wait until your world shows in the list, then click **OK**. On the
 login screen, pick your world in the **Grid** list at the bottom. Its welcome
 page appears, and you sign in with your avatar's name and password.
+
+## Cloudflare (optional, test stage)
+
+A grid can let visitors' viewers download textures and meshes from Cloudflare
+instead of from your computer. It needs a domain and a free Cloudflare account.
+GridGate has no setting for it yet: the Cloudflare side, and the snags people
+hit while setting it up, are in [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
 ## Physics engines
 
