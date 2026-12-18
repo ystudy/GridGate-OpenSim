@@ -125,7 +125,7 @@ internal sealed class MoneyServiceRig : IAsyncDisposable
         Verification = new RegionVerification(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), pins, VerifyClock);
         Locations = new MoneyLocations(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), Verification, presence, LocationClock);
         var status = new MoneyStatus();
-        _host = new MoneyServiceHost(Ledger, presence, () => Settings, () => Mode, () => cert,
+        _host = new MoneyServiceHost(Ledger, presence, () => Settings, () => Mode, () => true, () => cert,
             Failures, loggers, status, Pairing, change => Settings = change(Settings), pins, Verification, Locations, Alerts);
         port = Port = await MoneyServiceStart.StartAsync(_host, status, port, p => Settings = Settings with { MoneyPort = p }, Ct);
         Assert.True(status.ServiceRunning, "The money service didn't start: " + status.ServiceError);

@@ -1,3 +1,4 @@
+using GridGate.Launcher.Core.Settings;
 using MySqlConnector;
 
 namespace GridGate.Launcher.Core.Money;
@@ -19,9 +20,10 @@ public sealed class RegionPins(Func<CancellationToken, Task<MySqlConnection>> op
     /// that are pinned to it and confirmed. Listed regions nobody has pinned yet are pinned to it first, waiting for the owner. Only the request path passes
     /// <paramref name="raiseMoves"/>: a status read (the website's region list) raises no alerts. A read that passes <paramref name="pinNew"/> false
     /// pins nothing (so a page load can't pin a server's regions while it is pairing); the unpinned ones are not covered, as the request path would leave them.
+    /// Search passes <paramref name="includeWaiting"/>: its regions pinned to this server count while they wait too (search design §6.3); money never does.
     /// </summary>
     public async Task<IReadOnlySet<Guid>> CoveredAsync(PairedServer server, int fromPort, int toPort, IReadOnlySet<Guid> ownRegions, CancellationToken ct,
-        bool raiseMoves = false, bool pinNew = true)
+        bool raiseMoves = false, bool pinNew = true, bool includeWaiting = false)
     {
         var listed = (await hosts.RegionsAtAsync(server.Host, fromPort, toPort, ct)).Where(r => !ownRegions.Contains(r)).ToList();
         if (listed.Count == 0) return new HashSet<Guid>();
@@ -52,7 +54,22 @@ public sealed class RegionPins(Func<CancellationToken, Task<MySqlConnection>> op
         if (raiseMoves && alerts is not null)
             foreach (var moved in listed.Where(r => pins.TryGetValue(r, out var to) && to.ServerId != server.Id))
                 await alerts.RegionMovedAsync(moved, "server:" + server.Id.ToString("N"), CancellationToken.None);
-        return listed.Where(r => pins.TryGetValue(r, out var to) && to.ServerId == server.Id && !to.Waiting).ToHashSet();
+        return listed.Where(r => pins.TryGetValue(r, out var to) && to.ServerId == server.Id && (includeWaiting || !to.Waiting)).ToHashSet();
+    }
+
+    /// <summary>
+    /// <paramref name="grant"/> with the regions it covers now. A paired Region Server's key covers the regions Robust lists at
+    /// its address that are pinned to it, never the grid's own (<paramref name="s"/>'s regions); a program's key is returned as is.
+    /// </summary>
+    public async Task<RegionKeyGrant> CoveringAsync(LauncherSettings s, RegionKeyGrant grant, CancellationToken ct, bool raiseMoves = false, bool includeWaiting = false)
+    {
+        if (grant.ServerHost is null) return grant;
+        var own = s.Regions.Select(r => r.Uuid).ToHashSet();
+        var server = s.Money.PairedServers?.FirstOrDefault(p => "server:" + p.Id.ToString("N") == grant.KeyId);
+        return grant with
+        {
+            Regions = server is null ? new HashSet<Guid>() : await CoveredAsync(server, grant.FromPort, grant.ToPort, own, ct, raiseMoves, includeWaiting: includeWaiting),
+        };
     }
 
     /// <summary>Regions Robust lists at one paired server that are pinned to a different one (which may no longer be paired).</summary>

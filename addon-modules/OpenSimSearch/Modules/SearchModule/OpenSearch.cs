@@ -157,7 +157,7 @@ namespace OpenSimSearch.Modules.OpenSearch
             try
             {
                 XmlRpcRequest Req = new XmlRpcRequest(method, SendParams);
-                Resp = Req.Send(m_SearchServer, 30000);
+                Resp = Req.Send(m_SearchServer, 2000);
             }
             catch (WebException ex)
             {

@@ -1,3 +1,4 @@
+using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Security;
 using GridGate.Launcher.Core.Settings;
 
@@ -59,6 +60,8 @@ public static class StaffMenu
                 (true, new("Tickets", "/people/tickets", "/people/tickets")),
                 (admin, new("Groups", "/groups", "/groups")),
                 (admin, new("Takedowns", "/people/takedowns", "/people/takedowns")),
+                // Everyone on staff may read the list; only Owner and Admin get the button that takes an event down.
+                (true, new("Events", "/people/events", "/people/events")),
                 (owner, new("Staff", "/staff", "/staff")))));
 
             Add(groups, new("Guest pages", "/guest-pages", Items(
@@ -83,11 +86,16 @@ public static class StaffMenu
             (admin, new("Network", "/advanced/network", "/advanced/network")),
             (admin, new("Database", "/advanced/database", "/advanced/database")),
             (admin, new("Region defaults", "/advanced/regions", "/advanced/regions")),
+            // Event kinds, the event limit and what search is doing: only where there is a Robust to hold the index (search plan 4).
+            (admin && PlanCatalog.RunsRobust(s), new("Search", "/advanced/search", "/advanced/search")),
             // The mail account the grid sends from: server plumbing, so with the other settings. Only where there is a guest side.
             (owner && staffPlans, new("Email server", "/security/email", "/security/email")),
             (staffPlans, new("Money", "/money", "/money")),
-            // A Region Server pairs with its grid's money here (money plan 3).
+            // The Grid Asset Server's side of pairing: a code for each Region Server, and the regions waiting for the owner (search plan 2).
+            (admin && s.Plan == OwnerPlan.GridAsset, new("Region Servers", "/region-servers", "/region-servers")),
+            // A Region Server's Gloebit app and its pairing with the grid (money plan 3, search plan 2).
             (admin && s.Plan == OwnerPlan.RegionServer, new("Money", "/advanced/money", "/advanced/money")),
+            (admin && s.Plan == OwnerPlan.RegionServer, new("Pairing", "/advanced/pairing", "/advanced/pairing")),
             (admin, new("Logs", "/logs", "/logs")))));
 
         groups.Add(new(You, "/profile/sessions", Items(

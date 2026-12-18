@@ -1,0 +1,105 @@
+@page "/search"
+@model GridGate.Launcher.Pages.SearchModel
+@using System.Globalization
+@using GridGate.Launcher.Core.Search
+@{
+    Layout = "_GuestLayout";
+    ViewData["Title"] = T["Search.Title"].Value;
+    string[] ratings = ["Featured.RatingGeneral", "Featured.RatingModerate", "Featured.RatingAdult"];
+    var culture = CultureInfo.CurrentUICulture;
+}
+@* The public text search (search plan 4): the page the viewer's web search tab opens, and the site's own search. *@
+<section class="featured-head">
+    <h1>@T["Search.Title"]</h1>
+    <p class="tone-text featured-intro">@T["Search.Intro"]</p>
+</section>
+
+<form id="search-form" class="featured-filter search-form" method="get" action="/search" role="search">
+    <input class="form-control" type="search" id="search-q" name="q" value="@Model.Q" maxlength="@SearchModel.MaxQueryLength"
+           placeholder="@T["Search.Placeholder"]" aria-label="@T["Search.Placeholder"]">
+    <select class="form-select" name="kind" aria-label="@T["Search.Kind"]">
+        @foreach (var k in SearchModel.Kinds)
+        {
+            <option value="@k.Name" selected="@(k.Name == Model.KindName)">@T[k.Key]</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-primary">@T["Search.Go"]</button>
+</form>
+
+<nav id="search-kinds" class="search-kinds" aria-label="@T["Search.Kind"]">
+    @foreach (var k in SearchModel.Kinds)
+    {
+        <a href="@Model.Link(1, k.Name)" aria-current="@(k.Name == Model.KindName ? "page" : null)">@T[k.Key]</a>
+    }
+</nav>
+
+<p class="featured-note search-objects-note">@T["Search.ObjectsNote"]</p>
+<p class="featured-note"><a class="search-featured-link" href="/featured">@T["Search.SeeFeatured"]</a></p>
+
+@if (Model.Hits is null)
+{
+    <p id="search-prompt" class="featured-empty">@T["Search.Prompt"]</p>
+}
+else if (Model.Hits.Count == 0)
+{
+    <p id="search-none" class="featured-empty" role="status">@T["Search.None"]</p>
+}
+else
+{
+    <div id="search-results" class="search-results">
+        @foreach (var h in Model.Hits)
+        {
+            <article class="search-row card">
+                <div class="search-row-body">
+                    <h2 class="search-name">@(h.Name.Length > 0 ? h.Name : T["Search.Unnamed"].Value)</h2>
+                    <p class="featured-where">
+                        @h.RegionName
+                        @if (h.Rating > 0)
+                        {
+                            <span class="featured-rating featured-rating-@h.Rating">@T[ratings[Math.Clamp(h.Rating, 0, 2)]]</span>
+                        }
+                    </p>
+                    @if (h.Kind == WebKind.Events && h.StartUtc is { } start)
+                    {
+                        <p class="search-when"><partial name="_EventTime" model="@DateTimeOffset.FromUnixTimeSeconds(start)" />
+                            @if (h.KindName is { Length: > 0 } kindName)
+                            {
+                                <span class="search-kind text-body-secondary">· @GridGate.Launcher.Guests.EventKindText.KindLabel(T, kindName)</span>
+                            }
+                        </p>
+                    }
+                    @if (h.Kind == WebKind.Land)
+                    {
+                        <p class="search-facts">
+                            @if (h.Area is { } area) { <span class="search-area">@T["Search.Area", area.ToString("N0", culture)]</span> }
+                            @if (h.SalePrice is { } price) { <span class="search-price">@T["Search.Price", price.ToString("N0", culture)]</span> }
+                        </p>
+                    }
+                    else if (h.Kind == WebKind.Objects && h.SalePrice is { } objectPrice)
+                    {
+                        <p class="search-facts"><span class="search-price">@T["Search.Price", objectPrice.ToString("N0", culture)]</span></p>
+                    }
+                    @if (h.Description.Trim().Length > 0)
+                    {
+                        <p class="featured-description search-description">@SearchModel.Short(h.Description)</p>
+                    }
+                    <a class="btn btn-primary featured-teleport search-teleport" href="@Model.TeleportOf(h)">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("map-pin"))@T["Featured.Teleport"]</a>
+                </div>
+            </article>
+        }
+    </div>
+}
+@if (Model.Hits is not null && (Model.PageNumber > 1 || Model.HasNext))
+{
+    <nav class="featured-pages" aria-label="@T["Search.Page", Model.PageNumber]">
+        @if (Model.PageNumber > 1)
+        {
+            <a id="search-previous" class="btn btn-secondary" href="@Model.Link(Model.PageNumber - 1)">@T["Featured.Previous"]</a>
+        }
+        <span class="featured-page">@T["Search.Page", Model.PageNumber]</span>
+        @if (Model.HasNext)
+        {
+            <a id="search-next" class="btn btn-secondary" href="@Model.Link(Model.PageNumber + 1)">@T["Featured.Next"]</a>
+        }
+    </nav>
+}

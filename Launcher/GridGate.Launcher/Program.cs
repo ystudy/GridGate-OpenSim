@@ -218,7 +218,7 @@ builder.Services.AddRazorPages(o =>
     // The coins page too (money plan 2): where the viewer's Buy currency window sends residents.
     // The world map too: the page itself says who sees regions (WorldMapAccess).
     // The Residents pages too: only residents who chose to be shown (spec 2026-11-21-resident-profiles-design).
-    foreach (var publicPage in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Streaming", "/Residents", "/ResidentProfile" })
+    foreach (var publicPage in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Search", "/Streaming", "/Residents", "/ResidentProfile" })
         o.Conventions.AddPageApplicationModelConvention(publicPage, m => m.Filters.Add(new GuestSideOnly()));
     // The owner's legal editor: the Security folder's owner policy, and not there where there is no guest side.
     o.Conventions.AddPageApplicationModelConvention("/Security/Legal", m => m.Filters.Add(new GuestSideOnly()));
@@ -244,7 +244,7 @@ builder.Services.AddRazorPages(o =>
     // The same for the Email pages: email is for the guest side's sign-up and password reset.
     foreach (var emailPage in new[] { "/Security/Email", "/Security/EmailWording", "/Security/Wording", "/Security/Languages", "/Security/Translate" })
         o.Conventions.AddPageApplicationModelConvention(emailPage, m => m.Filters.Add(new GuestSideOnly()));
-    foreach (var open in new[] { "/Login", "/Login/Code", "/Logout", "/Welcome", "/Waiting", "/SetupDone", "/Setup", "/Home", "/Legal", "/SignUp", "/Guest/SignIn", "/Guest/SignInCode", "/Guest/ForgotPassword", "/Guest/ResetPassword", "/Guest/Confirm", "/Guest/ConfirmEmail", "/Guest/Connect", "/Language", "/Coins", "/Map", "/Featured", "/Streaming", "/Residents", "/ResidentProfile" })
+    foreach (var open in new[] { "/Login", "/Login/Code", "/Logout", "/Welcome", "/Waiting", "/SetupDone", "/Setup", "/Home", "/Legal", "/SignUp", "/Guest/SignIn", "/Guest/SignInCode", "/Guest/ForgotPassword", "/Guest/ResetPassword", "/Guest/Confirm", "/Guest/ConfirmEmail", "/Guest/Connect", "/Language", "/Coins", "/Map", "/Featured", "/Search", "/Streaming", "/Residents", "/ResidentProfile" })
         o.Conventions.AllowAnonymousToPage(open);
     o.Conventions.AllowAnonymousToFolder("/Setup");
     // Support tickets for guests: open to anyone (each page checks the ticket's link or cookie), only where there is a guest side.
@@ -258,7 +258,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageApplicationModelConvention("/Language", m => m.Filters.Add(new GuestSideOnly()));
     foreach (var folder in new[] { "/Guest", "/Support" })
         o.Conventions.AddFolderApplicationModelConvention(folder, m => m.Filters.Add(new ResidentLanguageFilter(welcome: false)));
-    foreach (var page in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Streaming", "/Residents", "/ResidentProfile" })
+    foreach (var page in new[] { "/Home", "/Legal", "/SignUp", "/Coins", "/Map", "/Featured", "/Search", "/Streaming", "/Residents", "/ResidentProfile" })
         o.Conventions.AddPageApplicationModelConvention(page, m => m.Filters.Add(new ResidentLanguageFilter(welcome: false)));
     // The dashboard's forms post here: a POST to "/" belongs to the port-8001 contract (LegacyRootPolicy).
     o.Conventions.AddPageRoute("/Index", "dashboard");
@@ -294,6 +294,7 @@ builder.Services.AddSingleton<IRobustPasswords>(sp => new RobustPasswords(sp.Get
 builder.Services.AddSingleton<IRobustEmails>(sp => new RobustEmails(sp.GetRequiredService<Func<LauncherSettings>>()));
 builder.Services.AddSingleton<IAccountRemover>(sp => new AccountRemover(sp.GetRequiredService<Func<LauncherSettings>>()));
 builder.Services.AddSingleton<IInventoryStore>(sp => new InventoryStore(sp.GetRequiredService<Func<LauncherSettings>>()));
+builder.Services.AddSingleton<GridGate.Launcher.Core.Search.IMaturityPrefs>(sp => new GridGate.Launcher.Core.Search.MaturityPrefs(sp.GetRequiredService<Func<LauncherSettings>>()));
 builder.Services.AddSingleton<IAppearanceStore>(sp => new AppearanceStore(sp.GetRequiredService<Func<LauncherSettings>>()));
 // Starter avatars (spec 2026-11-11-starter-avatars-design): the list, and the check of each sign-up's copy.
 builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Starter.StarterAvatarList(Path.Combine(paths.StarterAvatars, "avatars.json"),
@@ -453,6 +454,17 @@ builder.Services.AddSingleton<SetupProgress>();
 builder.Services.AddSingleton<SetupRunner>();
 builder.Services.AddSingleton<RegionJob>();
 builder.Services.AddSingleton<OarLibrary>();
+// Search: the in-memory index and the regions' stored copies (search design); the feed endpoint writes to both.
+builder.Services.AddSingleton<GridGate.Launcher.Core.Search.SearchIndex>();
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<GridGate.Launcher.Core.Search.ISearchStore>(sp => sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchStore>());
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Search.SearchFeedStats(sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.SearchRateLimiter(sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.ClassifiedsReader(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Core.Search.EventStore(sp.GetRequiredService<Func<LauncherSettings>>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<GridGate.Launcher.Core.Search.IEventStore>(sp => sp.GetRequiredService<GridGate.Launcher.Core.Search.EventStore>());
+builder.Services.AddSingleton(sp => new GridGate.Launcher.Search.EventReloads(sp.GetRequiredService<GridGate.Launcher.Core.Search.IEventStore>(),
+    sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<UploadPartFiles>();
 // The add-region form's memory advice; tests swap it.
 builder.Services.AddSingleton<Func<long?>>(_ => SystemMemory.AvailableBytes);
@@ -500,12 +512,17 @@ builder.Services.AddSingleton(sp =>
     var current = sp.GetRequiredService<Func<LauncherSettings>>();
     var time = sp.GetRequiredService<TimeProvider>();
     return new MoneyServiceHost(sp.GetRequiredService<MoneyLedger>(), sp.GetRequiredService<PresenceCheck>(), current,
-        sp.GetRequiredService<MoneyGate>().ServiceMode,
+        sp.GetRequiredService<MoneyGate>().ServiceMode, () => sp.GetRequiredService<MoneyGate>().LinkHere,
         () => MoneyCertificate.LoadOrCreate(Path.Combine(paths.Security, MoneyCertificate.FileName), time),
         sp.GetRequiredService<MoneyAuthFailures>(), sp.GetRequiredService<ILoggerFactory>(), sp.GetRequiredService<MoneyStatus>(),
         sp.GetRequiredService<MoneyPairing>(), change => sp.GetRequiredService<IGridController>().UpdateSettings(change, writeConfig: false),
         sp.GetRequiredService<RegionPins>(), sp.GetRequiredService<RegionVerification>(), sp.GetRequiredService<MoneyLocations>(),
-        sp.GetRequiredService<MoneyAlerts>());
+        sp.GetRequiredService<MoneyAlerts>(),
+        // Search's feed for regions on paired Region Servers, over the same pinned HTTPS (search plan 2).
+        extra: link => GridGate.Launcher.Search.SearchFeedApi.MapLink(link, current, sp.GetRequiredService<RegionPins>(), sp.GetRequiredService<MoneyAuthFailures>(),
+            sp.GetRequiredService<GridGate.Launcher.Core.Search.ISearchStore>(), sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(),
+            sp.GetRequiredService<GridGate.Launcher.Search.SearchFeedStats>(),
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("GridGate.Launcher.Search.SearchFeedApi")));
 });
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MoneyServiceHost>());
 builder.Services.AddHostedService(sp => new MoneyMaintenance(sp.GetRequiredService<MoneyLedger>(), sp.GetRequiredService<MoneyGate>().ServiceMode,
@@ -514,6 +531,11 @@ builder.Services.AddHostedService(sp => new MoneyMaintenance(sp.GetRequiredServi
 builder.Services.AddHostedService<GridHostedService>();
 // Moves regions into their owner's estate and back while they run; registered after GridHostedService, so it stops first.
 builder.Services.AddHostedService<RegionEstateSync>();
+// Search upkeep: restores the index at start, hides regions that left the map, refreshes classifieds (only where Robust runs).
+builder.Services.AddHostedService(sp => new GridGate.Launcher.Search.SearchMaintenance(sp.GetRequiredService<GridGate.Launcher.Core.Search.ISearchStore>(),
+    sp.GetRequiredService<GridGate.Launcher.Core.Search.SearchIndex>(), sp.GetRequiredService<IGridRegions>(), sp.GetRequiredService<GridGate.Launcher.Core.Search.ClassifiedsReader>(),
+    sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<GridGate.Launcher.Search.SearchMaintenance>>(), sp.GetRequiredService<Func<LauncherSettings>>(),
+    sp.GetRequiredService<GridGate.Launcher.Search.EventReloads>(), sp.GetRequiredService<GridGate.Launcher.Core.Search.IEventStore>()));
 // Deletes sign-ups nobody confirmed; after GridHostedService too.
 builder.Services.AddSingleton<SignUpCleanup>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SignUpCleanup>());
@@ -580,6 +602,8 @@ FeaturedApi.Map(app);
 ResidentsApi.Map(app);
 AvatarPictureApi.Map(app);
 EconomyApi.Map(app);
+GridGate.Launcher.Search.SearchFeedApi.Map(app);
+GridGate.Launcher.Search.SearchQueryApi.Map(app);
 app.MapRazorPages();
 
 app.Lifetime.ApplicationStarted.Register(() =>

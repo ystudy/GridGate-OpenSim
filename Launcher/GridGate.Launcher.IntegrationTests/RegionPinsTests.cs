@@ -253,6 +253,36 @@ public sealed class RegionPinsTests(MoneyMariaDb maria) : IClassFixture<MoneyMar
     }
 
     [Fact]
+    public async Task Covered_with_waiting_includes_waiting_pins()
+    {
+        var (db, pins) = await StartAsync(maria);
+        var (a, b, first, moved) = (Server(HostA), Server(HostB), Guid.NewGuid(), Guid.NewGuid());
+        await db.AddRegion(first, HostA);
+        await db.AddRegion(moved, HostB);
+        await pins.CoveredAsync(b, b.FirstPort, 65536, NoOwn, Ct);
+        await db.AddRegion(moved, HostA);
+
+        // First sight pins it waiting, and the waiting pin counts at once; one pinned to another server never does.
+        Assert.Equal(new HashSet<Guid> { first }, (await pins.CoveredAsync(a, a.FirstPort, 65536, NoOwn, Ct, includeWaiting: true)).ToHashSet());
+        Assert.Equal(1, await db.Scalar($"SELECT COUNT(*) FROM `money`.`region_pins` WHERE region_id = '{first}' AND waiting = 1 AND server_id = '{a.Id:N}'"));
+        // The same waiting pin the owner confirms for money.
+        Assert.Equal(1, await pins.ConfirmAllAsync(a, Ct));
+        Assert.Equal(new HashSet<Guid> { first }, (await Covered(pins, a)).ToHashSet());
+    }
+
+    [Fact]
+    public async Task Covered_without_waiting_is_unchanged()
+    {
+        var (db, pins) = await StartAsync(maria);
+        var (a, region) = (Server(HostA), Guid.NewGuid());
+        await db.AddRegion(region, HostA);
+
+        Assert.NotEmpty(await pins.CoveredAsync(a, a.FirstPort, 65536, NoOwn, Ct, includeWaiting: true));
+        Assert.Empty(await Covered(pins, a));
+        Assert.Empty(await pins.CoveredAsync(a, a.FirstPort, 65536, NoOwn, Ct, includeWaiting: false));
+    }
+
+    [Fact]
     public async Task A_region_that_appears_after_pairing_is_pinned_waiting_at_first_sight_with_its_time()
     {
         var (db, pins) = await StartAsync(maria);

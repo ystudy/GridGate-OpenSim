@@ -823,9 +823,17 @@ internal sealed class FakePeopleDirectory(FakeRobustAccounts robust) : IPeopleDi
         return Task.FromResult(new PeoplePage(rows, all.Count, page, PeopleDirectory.PageSize));
     }
 
-    public Task<PersonRow?> GetAsync(Guid principal, CancellationToken ct) =>
-        Down ? throw new PeopleDirectoryUnavailableException("The database isn't running.")
+    private int _getCalls;
+
+    /// <summary>How many times <see cref="GetAsync"/> was asked, up or down.</summary>
+    public int GetCalls => Volatile.Read(ref _getCalls);
+
+    public Task<PersonRow?> GetAsync(Guid principal, CancellationToken ct)
+    {
+        Interlocked.Increment(ref _getCalls);
+        return Down ? throw new PeopleDirectoryUnavailableException("The database isn't running.")
             : Task.FromResult(robust.All.FirstOrDefault(a => a.PrincipalId == principal) is { } a ? Row(a) : null);
+    }
 
     private PersonRow Row(RobustAccount a) =>
         new(a, LastLogin.TryGetValue(a.PrincipalId, out var at) ? at : null, null, Online.TryGetValue(a.PrincipalId, out var r) ? r : null);

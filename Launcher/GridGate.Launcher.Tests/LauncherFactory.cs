@@ -60,6 +60,8 @@ internal sealed class LauncherFactory : WebApplicationFactory<Program>
     public FakeGridRegions Regions { get; } = new();
     /// <summary>The parcels residents put in search (the Featured page).</summary>
     public FakeListedParcels Listed { get; } = new();
+    /// <summary>The residents' maturity preferences the /search page reads (no database).</summary>
+    public FakeMaturityPrefs MaturityPrefs { get; } = new();
     /// <summary>The residents' profiles the Residents pages read (no database).</summary>
     public FakePublicProfiles Profiles { get; } = new();
     /// <summary>The staff list the Staff page reads: the fake Robust's accounts.</summary>
@@ -132,6 +134,8 @@ internal sealed class LauncherFactory : WebApplicationFactory<Program>
             services.AddSingleton<GridGate.Launcher.Dashboard.IServiceChecks>(Checks);
             services.RemoveAll<IGridRegions>();
             services.AddSingleton<IGridRegions>(Regions);
+            services.RemoveAll<GridGate.Launcher.Core.Search.IMaturityPrefs>();
+            services.AddSingleton<GridGate.Launcher.Core.Search.IMaturityPrefs>(MaturityPrefs);
             services.RemoveAll<IListedParcels>();
             services.AddSingleton<IListedParcels>(Listed);
             services.RemoveAll<IPublicProfiles>();

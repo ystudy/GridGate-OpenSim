@@ -1,0 +1,103 @@
+@page "/advanced/search"
+@model GridGate.Launcher.Pages.Advanced.SearchModel
+@{
+    ViewData["Title"] = "Search";
+    ViewData["Wide"] = true;
+}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/advanced">Settings</a></li><li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li></ol></nav>
+<h1>Search<help-tip class="help-start">What residents can search for in the viewer and on the website, and which regions send their places and objects to it.</help-tip></h1>
+<error-box text="@Model.Error" />
+<ok-box text="@Model.Notice" />
+<div class="list-columns">
+    <section class="work-panel form-panel" aria-labelledby="search-events-title">
+        <h2 id="search-events-title" class="panel-title">Events</h2>
+        <form id="search-settings-form" method="post" asp-antiforgery="true">
+            <p class="form-text">Each kind a resident can pick for an event, and the viewer's category it is listed under. Changing a kind never changes events already posted: they keep the kind they were saved with, and their poster is asked to pick a kind when they next edit one whose kind is gone. To drop a kind, tick Remove. Blank rows add kinds.</p>
+            <table class="table align-middle">
+                <thead><tr><th scope="col">Kind</th><th scope="col">Viewer category</th><th scope="col">Remove</th></tr></thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        var row = Model.Rows[i];
+                        <tr>
+                            <td>
+                                <input type="hidden" name="Rows[@i].Was" value="@row.Was">
+                                <input class="form-control" type="text" name="Rows[@i].Name" value="@row.Name" maxlength="40" autocomplete="off" aria-label="Kind @(i + 1)">
+                            </td>
+                            <td>
+                                <select class="form-select" name="Rows[@i].Category" aria-label="Viewer category of kind @(i + 1)">
+                                    @foreach (var (id, name) in Model.Categories)
+                                    {
+                                        <option value="@id" selected="@(id == row.Category)">@name</option>
+                                    }
+                                </select>
+                            </td>
+                            <td><input class="form-check-input" type="checkbox" name="Rows[@i].Remove" value="true" checked="@row.Remove" aria-label="Remove kind @(i + 1)"></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <label class="form-label" for="search-limit">Upcoming events one resident may have<help-tip>From 1 to 100. Counted when a resident posts a new event.</help-tip></label>
+            <input class="form-control mb-3 w-auto" type="number" id="search-limit" name="Limit" value="@Model.Limit" min="1" max="100" required>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </form>
+    </section>
+
+    <section class="work-panel" id="search-status" aria-labelledby="search-status-title">
+        <h2 id="search-status-title" class="panel-title">What search holds now</h2>
+        <p class="form-text">Counted as a resident would find them: online, public and not hidden.</p>
+        <dl class="row mb-3">
+            <dt class="col-6">Places</dt><dd class="col-6" data-count="places">@Model.Counts.Places</dd>
+            <dt class="col-6">Land for sale</dt><dd class="col-6" data-count="land">@Model.Counts.Land</dd>
+            <dt class="col-6">Objects</dt><dd class="col-6" data-count="objects">@Model.Counts.Objects</dd>
+            <dt class="col-6">Classifieds</dt><dd class="col-6" data-count="classifieds">@Model.Counts.Classifieds</dd>
+            <dt class="col-6">Events</dt><dd class="col-6" data-count="events">@Model.Counts.Events</dd>
+        </dl>
+
+        <h3 class="h6">Regions sending</h3>
+        <ul id="search-sending" class="mb-3">
+            @foreach (var r in Model.Sending)
+            {
+                <li>@r.Name: @(r.LastSend is { } at ? "last sent " + GridGate.Launcher.Pages.Advanced.SearchModel.GridText(at) : Model.SendTimesKnown ? "no send time stored" : "send time unavailable")</li>
+            }
+            @if (Model.Sending.Count == 0)
+            {
+                <li class="text-body-secondary">None yet.</li>
+            }
+        </ul>
+
+        <h3 class="h6">Not sending</h3>
+        <p class="form-text">Online regions that have never sent a copy.
+            @if (Model.IsGridAsset)
+            {
+                <text>A region on another computer needs pairing on <a href="/region-servers">Region Servers</a>.</text>
+            }
+            else
+            {
+                <text>A region that was started before search was set up needs restarting.</text>
+            }
+        </p>
+        <ul id="search-not-sending" class="mb-3">
+            @foreach (var name in Model.NotSending)
+            {
+                <li>@name</li>
+            }
+            @if (Model.NotSending.Count == 0)
+            {
+                <li class="text-body-secondary">None.</li>
+            }
+        </ul>
+
+        <h3 class="h6">Refused sends since this program started</h3>
+        <dl class="row mb-0">
+            <dt class="col-6">Wrong or missing key</dt><dd class="col-6" data-refused="key">@Model.Refused.GetValueOrDefault("key")</dd>
+            <dt class="col-6">Region not covered</dt><dd class="col-6" data-refused="region">@Model.Refused.GetValueOrDefault("region")</dd>
+            <dt class="col-6">Copy not valid</dt><dd class="col-6" data-refused="invalid">@Model.Refused.GetValueOrDefault("invalid")</dd>
+            <dt class="col-6">Too large</dt><dd class="col-6" data-refused="too-large">@Model.Refused.GetValueOrDefault("too-large")</dd>
+        </dl>
+        @if (Model.LastRefused is { } last)
+        {
+            <p class="form-text mt-2">The last one: @GridGate.Launcher.Pages.Advanced.SearchModel.GridText(last).</p>
+        }
+    </section>
+</div>

@@ -145,6 +145,60 @@ public sealed class GridGroupsTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Land_groups_need_both_powers()
+    {
+        var paths = RequirePaths(_root);
+        var store = new SettingsStore(paths.SettingsFile);
+        _s = SeedSettings(store);
+        var robust = NewRobustClient(_http, _s);
+        var grid = NewController(paths, store, robust);
+        var ct = TestContext.Current.CancellationToken;
+        var groups = new GridGroups(store.LoadOrCreate);
+        try
+        {
+            await grid.StartAsync(ct); // MariaDB, then Robust, which creates its tables
+            var owner = await grid.CreateOwnerAsync("Test", "Owner", "pass-word1", null, ct);
+            var ann = await grid.CreateResidentAsync("Ann", "Smith", null, 0, ct);
+            var bob = await grid.CreateResidentAsync("Bob", "Jones", null, 0, ct);
+            var pending = await grid.CreateResidentAsync("Pat", "Waiting", null, -1, ct);
+
+            // Land groups: a group counts when one role of the person holds both powers; a plain member, and a person whose
+            // powers are split over two roles, do not.
+            const ulong ChangeIdentity = GroupPowerBits.LandChangeIdentity, FindPlaces = GroupPowerBits.FindPlaces;
+            var landlords = await SeedGroup("Landlords", owner.PrincipalId, open: false, ct);
+            string both = Guid.NewGuid().ToString(), identityOnly = Guid.NewGuid().ToString(), searchOnly = Guid.NewGuid().ToString();
+            await Exec("INSERT INTO os_groups_roles (GroupID, RoleID, Name, Title, Powers) VALUES (@g, @a, 'Landlord', 'L', @both), " +
+                       "(@g, @b, 'Namer', 'N', @id), (@g, @c, 'Lister', 'S', @find)", ct,
+                ("@g", landlords.Id), ("@a", both), ("@b", identityOnly), ("@c", searchOnly),
+                ("@both", ChangeIdentity | FindPlaces | 1), ("@id", ChangeIdentity | 1), ("@find", FindPlaces | 1));
+            foreach (var (who, role) in new[] { (ann.PrincipalId, Zero), (bob.PrincipalId, Zero), (bob.PrincipalId, both),
+                         (pending.PrincipalId, identityOnly), (pending.PrincipalId, searchOnly) })
+                await Exec("INSERT INTO os_groups_rolemembership (GroupID, RoleID, PrincipalID) VALUES (@g, @r, @p)", ct,
+                    ("@g", landlords.Id), ("@r", role), ("@p", who.ToString()));
+            Assert.Equal([Guid.Parse(landlords.Id)], await groups.LandGroupsOfAsync(bob.PrincipalId, ct));
+            Assert.Empty(await groups.LandGroupsOfAsync(ann.PrincipalId, ct));
+            Assert.Empty(await groups.LandGroupsOfAsync(pending.PrincipalId, ct));
+            Assert.Empty(await groups.LandGroupsOfAsync(Guid.NewGuid(), ct));
+        }
+        catch (Exception e) when (e is not Xunit.Sdk.XunitException)
+        {
+            throw new Exception(e.Message + Environment.NewLine + LogTail(paths), e);
+        }
+        finally
+        {
+            await grid.DetachAsync();
+        }
+    }
+
+    // The launcher has no OpenMetaverse reference, so GroupPowerBits holds copies of two GroupPowers values; this pins them.
+    [Fact]
+    public void Group_power_bits_match_openmetaverse()
+    {
+        Assert.Equal((ulong)OpenMetaverse.GroupPowers.LandChangeIdentity, GroupPowerBits.LandChangeIdentity);
+        Assert.Equal((ulong)OpenMetaverse.GroupPowers.FindPlaces, GroupPowerBits.FindPlaces);
+    }
+
     private sealed record Seeded(string Id, string OwnerRole);
 
     /// <summary>A group as OpenSim's GroupsService.CreateGroup makes one: the row, Everyone and Owners roles, the founder in both.</summary>

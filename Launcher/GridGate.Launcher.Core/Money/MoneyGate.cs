@@ -25,6 +25,9 @@ public sealed class MoneyGate(Func<LauncherSettings> settings, Func<MoneySetting
     /// <summary>Whether GridGate's ledger and money service run here (<see cref="MoneyPlace.ServiceHere"/>).</summary>
     public bool ServiceHere => MoneyPlace.ServiceHere(settings(), _effective);
 
+    /// <summary>Whether the Region Server link runs here (<see cref="MoneyPlace.LinkHere"/>).</summary>
+    public bool LinkHere => MoneyPlace.LinkHere(settings(), _effective);
+
     /// <summary>The mode the ledger, service and their pages run in here: <see cref="Effective"/>, or Off where they don't run.</summary>
     public MoneyMode ServiceMode() => ServiceHere ? Effective() : MoneyMode.Off;
 

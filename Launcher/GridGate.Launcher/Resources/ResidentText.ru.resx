@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Приблизить</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Отдалить</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>Избранное</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Поиск</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Поиск</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Ищите места, землю на продажу, события, объявления и объекты в этой сети. Телепортируйтесь прямо туда через свой вьюер.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Искать в этой сети</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>Что искать</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Искать</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Места</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Земля на продажу</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>События</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Объявления</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Объекты</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Объекты можно найти только на этой странице, но не в поиске самого вьюера.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Смотреть избранные места с картинками</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Искать по всем местам, земле, событиям, объявлениям и объектам</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Введите выше одно-два слова для поиска.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>Ничего не найдено. Попробуйте другие слова.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(без названия)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} м²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Цена: {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Страница {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Избранные места</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Места, которые жители решили показать. Телепортируйтесь прямо туда через свой вьюер.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Места</value></data>
@@ -762,6 +782,69 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Тату</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Физика</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Универсальный</value></data>
+  <data name="Avatar.TabEvents" xml:space="preserve"><value>События</value></data>
+  <data name="Events.Title" xml:space="preserve"><value>Мои события</value></data>
+  <data name="Events.Intro" xml:space="preserve"><value>События, которые вы публикуете, показываются в поиске программы-просмотрщика, в разделе «События», пока не закончатся. Провести событие можно на своей земле или на земле вашей группы.</value></data>
+  <data name="Events.UpcomingCount" xml:space="preserve"><value>{0} из {1} предстоящих событий</value></data>
+  <data name="Events.PostNew" xml:space="preserve"><value>Опубликовать событие</value></data>
+  <data name="Events.None" xml:space="preserve"><value>Вы ещё не опубликовали ни одного события.</value></data>
+  <data name="Events.ColEvent" xml:space="preserve"><value>Событие</value></data>
+  <data name="Events.ColWhen" xml:space="preserve"><value>Начало</value></data>
+  <data name="Events.ColPlace" xml:space="preserve"><value>Место</value></data>
+  <data name="Events.ColState" xml:space="preserve"><value>Состояние</value></data>
+  <data name="Events.ColActions" xml:space="preserve"><value>Действия</value></data>
+  <data name="Events.GridTime" xml:space="preserve"><value>время сетки</value></data>
+  <data name="Events.YourTime" xml:space="preserve"><value>ваше время</value></data>
+  <data name="Events.StateListed" xml:space="preserve"><value>Опубликовано</value></data>
+  <data name="Events.StateCancelled" xml:space="preserve"><value>Отменено</value></data>
+  <data name="Events.StateTakenDown" xml:space="preserve"><value>Удалено администрацией</value></data>
+  <data name="Events.StateEnded" xml:space="preserve"><value>Завершено</value></data>
+  <data name="Events.Edit" xml:space="preserve"><value>Изменить</value></data>
+  <data name="Events.Cancel" xml:space="preserve"><value>Отменить событие</value></data>
+  <data name="Events.CopyForward" xml:space="preserve"><value>Копировать на следующую неделю</value></data>
+  <data name="Events.Cancelled" xml:space="preserve"><value>Событие «{0}» отменено.</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>Событие «{0}» сохранено. Оно появится в поиске в течение минуты.</value></data>
+  <data name="Events.EditTitle" xml:space="preserve"><value>Изменить событие</value></data>
+  <data name="Events.NewTitle" xml:space="preserve"><value>Опубликовать событие</value></data>
+  <data name="Events.GroupsDown" xml:space="preserve"><value>Сейчас не удалось проверить ваши группы, поэтому показана только ваша собственная земля. Повторите через минуту, чтобы увидеть землю групп.</value></data>
+  <data name="Events.NoLand" xml:space="preserve"><value>У вас нет земли для проведения события. События проводятся на вашей земле или на земле группы, где ваша роль позволяет менять название земли и её настройки поиска.</value></data>
+  <data name="Events.GridTimeNote" xml:space="preserve"><value>Время указывается по времени сетки (тихоокеанское время США). В списке рядом показано ваше местное время.</value></data>
+  <data name="Events.FieldTitle" xml:space="preserve"><value>Название</value></data>
+  <data name="Events.FieldDescription" xml:space="preserve"><value>Описание</value></data>
+  <data name="Events.FieldKind" xml:space="preserve"><value>Тип</value></data>
+  <data name="Events.FieldDate" xml:space="preserve"><value>Дата (время сетки)</value></data>
+  <data name="Events.FieldStart" xml:space="preserve"><value>Время начала (время сетки)</value></data>
+  <data name="Events.FieldHours" xml:space="preserve"><value>Длительность: часы</value></data>
+  <data name="Events.FieldMinutes" xml:space="preserve"><value>Минуты</value></data>
+  <data name="Events.FieldPlace" xml:space="preserve"><value>Место</value></data>
+  <data name="Events.PickPlace" xml:space="preserve"><value>Выберите место</value></data>
+  <data name="EventKind.Community" xml:space="preserve"><value>Сообщество</value></data>
+  <data name="EventKind.Club" xml:space="preserve"><value>Клуб</value></data>
+  <data name="EventKind.Fair" xml:space="preserve"><value>Ярмарка</value></data>
+  <data name="EventKind.Sale" xml:space="preserve"><value>Распродажа</value></data>
+  <data name="EventKind.RPG" xml:space="preserve"><value>Ролевая игра</value></data>
+  <data name="EventKind.Meeting" xml:space="preserve"><value>Встреча</value></data>
+  <data name="EventKind.Open House" xml:space="preserve"><value>День открытых дверей</value></data>
+  <data name="EventKind.Class" xml:space="preserve"><value>Занятие</value></data>
+  <data name="EventKind.Other" xml:space="preserve"><value>Другое</value></data>
+  <data name="Events.PickKind" xml:space="preserve"><value>Выберите тип</value></data>
+  <data name="Events.FilterPlaces" xml:space="preserve"><value>Найти место по региону или названию участка</value></data>
+  <data name="Events.NoPlaceMatch" xml:space="preserve"><value>Подходящих мест нет</value></data>
+  <data name="Events.Save" xml:space="preserve"><value>Сохранить событие</value></data>
+  <data name="Events.BackToList" xml:space="preserve"><value>Назад к моим событиям</value></data>
+  <data name="Events.TitleShort" xml:space="preserve"><value>В названии должно быть не меньше 3 символов.</value></data>
+  <data name="Events.TitleLong" xml:space="preserve"><value>В названии может быть не больше 60 символов.</value></data>
+  <data name="Events.DescriptionLong" xml:space="preserve"><value>В описании может быть не больше 1000 символов.</value></data>
+  <data name="Events.BadCharacters" xml:space="preserve"><value>В названии и описании не должно быть управляющих символов. В описании можно использовать переносы строк.</value></data>
+  <data name="Events.BadKind" xml:space="preserve"><value>Выберите один из типов в списке.</value></data>
+  <data name="Events.BadTime" xml:space="preserve"><value>Укажите дату и время начала, кратное 15 минутам.</value></data>
+  <data name="Events.NoSuchTime" xml:space="preserve"><value>Такого времени по времени сетки не существует (в этот момент часы переводятся вперёд). Выберите другое время начала.</value></data>
+  <data name="Events.LengthRange" xml:space="preserve"><value>Событие длится от 15 минут до 7 дней.</value></data>
+  <data name="Events.StartPast" xml:space="preserve"><value>Событие должно начинаться в будущем.</value></data>
+  <data name="Events.StartTooFar" xml:space="preserve"><value>Событие может начаться не позже чем через год.</value></data>
+  <data name="Events.PlaceGone" xml:space="preserve"><value>Вы больше не можете проводить события на этом участке. Выберите другое место.</value></data>
+  <data name="Events.LimitReached" xml:space="preserve"><value>У вас уже {0} предстоящих событий. Отмените одно или дождитесь окончания одного из них.</value></data>
+  <data name="Events.Unavailable" xml:space="preserve"><value>События сейчас недоступны. Повторите через минуту.</value></data>
   <data name="Layout.MenuStreaming" xml:space="preserve"><value>Музыкальные потоки</value></data>
   <data name="Streaming.Title" xml:space="preserve"><value>Музыка и потоки</value></data>
   <data name="Streaming.Intro" xml:space="preserve"><value>Клубы, диджеи и радиостанции играют здесь живую музыку. Вот как слушать и как транслировать свою.</value></data>

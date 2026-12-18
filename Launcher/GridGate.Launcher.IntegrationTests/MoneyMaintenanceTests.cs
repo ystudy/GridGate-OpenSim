@@ -208,6 +208,30 @@ public sealed class MoneyMaintenanceTests(MoneyMariaDb maria) : IClassFixture<Mo
     }
 
     [Fact]
+    public async Task Money_database_is_prepared_on_grid_asset_with_money_off()
+    {
+        // The Region Server link keeps its pins in the money database, so a Grid Asset Server has it whatever its money mode.
+        var db = await maria.FreshAsync();
+        await db.Sql("DROP DATABASE `money`");
+        var saved = db.Settings with { Plan = OwnerPlan.GridAsset, Db = db.Settings.Db with { MoneyPassword = "" } };
+        LauncherSettings Update(Func<LauncherSettings, LauncherSettings> change) => saved = change(saved);
+
+        try
+        {
+            var after = await MoneyStartup.PrepareAsync(saved, Update, MoneyMode.Off, Ct);
+
+            Assert.Equal(48, after.Db.MoneyPassword.Length);
+            Assert.Equal(1, await db.Scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'money' AND TABLE_NAME = 'region_pins'"));
+            Assert.Equal(3, await new MoneyTestDatabase(after).Scalar("SELECT COUNT(*) FROM `money`.`accounts`"));
+        }
+        finally
+        {
+            // The class's other tests use the fixture's moneyuser password.
+            await new Core.Database.DatabaseProvisioner(db.Settings).EnsureAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
     public async Task Start_leaves_money_alone_when_off()
     {
         var db = await maria.FreshAsync();

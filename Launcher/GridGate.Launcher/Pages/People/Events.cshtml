@@ -1,0 +1,57 @@
+@page "/people/events"
+@model GridGate.Launcher.Pages.People.EventsModel
+@{
+    ViewData["Title"] = "Events";
+    ViewData["Wide"] = true;
+}
+<p class="back-link"><a href="/people">‹ People</a></p>
+<div class="page-head">
+    <h1>Events<help-tip class="help-start">Events residents have posted that have not ended yet. Owner and Admin can take one down with a reason: it leaves search at once, the poster sees that staff took it down, and it is written to the audit log.</help-tip></h1>
+</div>
+@if (Model.Notice is not null)
+{
+    <div class="ok-box alert alert-success" role="status">@Model.Notice</div>
+}
+<error-box text="@Model.Error" />
+@if (Model.Unavailable)
+{
+    <div id="events-unavailable" class="error-box error alert alert-danger" role="alert">The search database can't be reached, so the events can't be shown or taken down now. Check that the database is running, then try again.</div>
+}
+else if (Model.Lines.Count == 0)
+{
+    <p class="text-body-secondary">No events are posted or coming up.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table id="staff-events" class="table align-middle">
+            <thead><tr><th>Event</th><th>Posted by</th><th>Place</th><th>Grid time</th><th>State</th>@if (Model.MayTakeDown) {<th>Take down</th>}</tr></thead>
+            <tbody>
+                @foreach (var e in Model.Lines)
+                {
+                    <tr>
+                        <td>@e.Title</td>
+                        <td>@e.Poster</td>
+                        <td>@e.Place</td>
+                        <td>@e.When</td>
+                        <td>@e.State</td>
+                        @if (Model.MayTakeDown)
+                        {
+                            <td>
+                                @if (e.CanTakeDown)
+                                {
+                                    <form id="takedown-@e.Id" method="post" asp-antiforgery="true" class="d-flex gap-2">
+                                        <input type="hidden" name="Id" value="@e.Id">
+                                        <label class="visually-hidden" for="reason-@e.Id">Reason</label>
+                                        <input class="form-control form-control-sm" id="reason-@e.Id" name="Reason" maxlength="@EventsModel.ReasonMax" required placeholder="Reason">
+                                        <button type="submit" class="btn btn-sm btn-danger">Take down</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

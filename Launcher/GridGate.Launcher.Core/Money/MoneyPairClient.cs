@@ -26,7 +26,7 @@ public interface IMoneyPairClient
 }
 
 /// <summary>
-/// Pairs this Region Server with its Grid Asset Server's money service (money design §7.7, money plan 3). It reads the
+/// Pairs this Region Server with its Grid Asset Server's link, whatever the grid's money mode (money design §7.7, money plan 3). It reads the
 /// grid info fresh, then talks to the service over HTTPS pinned to the published fingerprint, sends a proof of the code
 /// (never the code), and saves the key only if the service proves back that it made the code. Nothing secret is logged.
 /// </summary>
@@ -59,7 +59,7 @@ public sealed class MoneyPairClient(IGridJoinClient join, TimeProvider time) : I
         if (PairingCode.Normalize(typedCode) is not { } code)
             return new(null, "That isn't a pairing code. It has 16 letters and numbers, like 7K2M-9QXD-4HTB-ZW3R.");
         if (s.Plan != OwnerPlan.RegionServer || s.Join is not { } joined)
-            return new(null, "Only a Region Server pairs with its grid's money.");
+            return new(null, "Only a Region Server pairs with a grid.");
 
         JoinedGrid grid;
         try
@@ -69,13 +69,6 @@ public sealed class MoneyPairClient(IGridJoinClient join, TimeProvider time) : I
         catch (GridJoinException e)
         {
             return new(null, e.Message);
-        }
-        switch (grid.Money)
-        {
-            case null or MoneyMode.Off:
-                return new(null, "The grid's money is off, so there's nothing to pair.");
-            case MoneyMode.Gloebit:
-                return new(null, "The grid uses Gloebit. Gloebit is set up on each computer; there's nothing to pair.");
         }
         if (grid.MoneyPort is not { } port || grid.MoneyFingerprint is not { } fingerprint)
             return new(null, "The Grid Asset Server's GridGate is too old to pair. Update it first.");

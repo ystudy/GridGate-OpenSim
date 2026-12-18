@@ -117,6 +117,17 @@ internal sealed class FakeGridGroups(FakeRobustAccounts robust) : IGridGroups
     public Task<IReadOnlyList<Guid>> ActiveResidentsAsync(CancellationToken ct) => Run<IReadOnlyList<Guid>>(() =>
         robust.All.Where(a => a.UserLevel >= 0).Select(a => a.PrincipalId).ToList());
 
+    private readonly Dictionary<Guid, List<Guid>> _landGroups = [];
+
+    /// <summary>The groups in which one of the person's roles may change land identity and search settings.</summary>
+    public void SetLandGroups(Guid principal, params Guid[] groups)
+    {
+        lock (_gate) _landGroups[principal] = [.. groups];
+    }
+
+    public Task<IReadOnlyList<Guid>> LandGroupsOfAsync(Guid principal, CancellationToken ct) => Run<IReadOnlyList<Guid>>(() =>
+        _landGroups.TryGetValue(principal, out var g) ? [.. g] : []);
+
     private string NameOf(string principalId)
     {
         if (!GroupRules.IsLocal(principalId, out var id)) return GroupRules.DisplayName(principalId, null, null);

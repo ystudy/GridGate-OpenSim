@@ -17,6 +17,10 @@ The whole data directory is secret, not only `settings.json`. `<data>/settings.j
 - On Linux the launcher creates `<data>` with mode 0700 and narrows an existing one to 0700 at every start; `settings.json` itself is written with mode 0600.
 - On Windows it is `%ProgramData%\GridGate`. The installer (plan 3) must restrict the ACL of the whole `%ProgramData%\GridGate` tree, not only `settings.json`, to SYSTEM, Administrators and the grid's service account.
 
+## The link port on a Grid Asset Server
+
+The money port (`MoneyPort`, HTTPS) is open on a Grid Asset Server in every money mode, including Off and Gloebit. Pairing a Region Server and its regions' search copies use it. Only computers on this computer's own networks, and this computer itself, can reach it; every other address is refused. The certificate is made by the launcher and each Region Server pins its fingerprint when it pairs, so a key never crosses the network over plain HTTP or to a server that is not the one that paired. With money Off or Gloebit, nothing on that port moves coins: payments, charges, holds and balances are refused as they are with money Off. Pairing, the health check and search's feed are served, and so are the calls that track where people are and the ones that finish or return a purchase already paid before money was turned off. Pairing codes work once and for 15 minutes. A paired server's key can send search data only for regions the grid lists at that server's address and ports, never for the grid's own regions.
+
 ## The website is plain HTTP
 
 The website uses plain HTTP, not HTTPS. HTTPS is on the later list (the owner's decision, 2026-10-30). Until then, passwords and two-factor codes cross the network unencrypted. On a LAN that is a small risk. On a public grid it is a real one: anyone on the path can read them. Two-factor stops a stolen password from being enough, but it does not hide the code from someone watching at that moment. Use the allowed networks list (below) to keep the staff side of the website to places you trust. The list does not cover the guest side, which is reachable from any address; see "The guest side".

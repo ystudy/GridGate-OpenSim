@@ -4,6 +4,7 @@ using GridGate.Launcher.Core.Grid;
 using GridGate.Launcher.Core.Ini;
 using GridGate.Launcher.Core.Money;
 using GridGate.Launcher.Core.Plans;
+using GridGate.Launcher.Core.Search;
 using GridGate.Launcher.Core.Security;
 using GridGate.Launcher.Core.Settings;
 
@@ -90,6 +91,8 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
             // must accept them first is shown the public Terms page in its Terms window.
             robust.Set("LoginService", "TermsCheckURL", $"http://127.0.0.1:{s.WebPort}/gridgate/terms");
             robust.Set("LoginService", "TermsPageURL", $"http://{host}:{s.WebPort}/terms");
+            // The viewer's web search tab: the grid's /search page. The viewer swaps [QUERY] for the typed words.
+            robust.Set("LoginService", "SearchURL", $"http://{host}:{s.WebPort}/search?q=[QUERY]");
         }
         // Where people land when their home or last region can't take them (2.14). A Region Server's grid decides that.
         if (PlanCatalog.RunsRobust(s))
@@ -101,16 +104,23 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
         robust.Set("GridInfoService", GridInfoKeys.Hypergrid, Bool(hypergrid));
         robust.Set("GridInfoService", GridInfoKeys.RegionPorts, RegionPorts(s));
         robust.Set("GridInfoService", GridInfoKeys.Plan, s.Plan is { } plan ? PlanCatalog.Get(plan).Id : "");
+        // Where a Region Server's regions ask this grid's search (search plan 2).
+        if (s.Plan == OwnerPlan.GridAsset)
+            robust.Set("GridInfoService", GridInfoKeys.WebPort, s.WebPort.ToString(CultureInfo.InvariantCulture));
         // The economy helper, in every mode: with money Off it still tells Firestorm free land costs nothing (money design §8.4).
         if (moneyHere) robust.Set("GridInfoService", "economy", WebsiteAddress.Economy(s));
         // What a Region Server's regions need to follow this grid's money and to pair with it (money plan 3). No secret.
+        // The link's port and fingerprint wherever it runs: with money on, and on a Grid Asset Server whatever its money
+        // mode (search plan 2).
         if (moneyHere)
         {
             robust.Set("GridInfoService", GridInfoKeys.Money, MoneyPlace.GridMode(s, gate).ToString().ToLowerInvariant());
-            if (money is { Fingerprint: not null })
+            var linkFingerprint = money is { Fingerprint: not null } ? money.Fingerprint
+                : MoneyPlace.LinkHere(s, gate) ? LinkFingerprint() : null;
+            if (linkFingerprint is not null)
             {
                 robust.Set("GridInfoService", GridInfoKeys.MoneyPort, s.MoneyPort.ToString(CultureInfo.InvariantCulture));
-                robust.Set("GridInfoService", GridInfoKeys.MoneyFingerprint, money.Fingerprint);
+                robust.Set("GridInfoService", GridInfoKeys.MoneyFingerprint, linkFingerprint);
             }
         }
         // Re-checked here as well as on the Money page: a hand-edited settings file must not break Robust's INI line.
@@ -180,10 +190,14 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
         }
     }
 
-    private MoneyIni MoneyFor(LauncherSettings s)
+    private MoneyIni MoneyFor(LauncherSettings s) =>
+        new($"https://127.0.0.1:{s.MoneyPort}/money/v1/", LinkFingerprint(), WebsiteAddress.Economy(s));
+
+    /// <summary>The fingerprint of the link's certificate (money's), made the first time it is needed.</summary>
+    private string LinkFingerprint()
     {
         using var cert = MoneyCertificate.LoadOrCreate(Path.Combine(paths.Security, MoneyCertificate.FileName), TimeProvider.System);
-        return new MoneyIni($"https://127.0.0.1:{s.MoneyPort}/money/v1/", MoneyCertificate.Fingerprint(cert), WebsiteAddress.Economy(s));
+        return MoneyCertificate.Fingerprint(cert);
     }
 
     /// <summary>The file Gloebit's module merges from its config directory (money plan 4).</summary>
@@ -231,11 +245,21 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
     {
         if (s.Plan != OwnerPlan.RegionServer || s.Join is not { } join || JoinedHelper(s) is not { } helper) return null;
         if (MoneyPlace.GridMode(s, gate) is not (MoneyMode.Play or MoneyMode.Real)) return null;
-        return s.Money.Pairing is { } p && p.Key.Length > 0 && string.Equals(p.GridHost, join.Host, StringComparison.OrdinalIgnoreCase)
-               && join.MoneyPort is { } port && join.MoneyFingerprint is { } published && string.Equals(p.Fingerprint, published, StringComparison.OrdinalIgnoreCase)
+        return PairedWith(s, join) is { } p && join.MoneyPort is { } port
             ? new MoneyIni($"https://{join.Host}:{port}/money/v1/", p.Fingerprint, helper, p.Key)
             : new MoneyIni(null, null, helper, Paired: false);
     }
+
+    /// <summary>
+    /// A Region Server's pairing, when it counts for the grid it joined (money and search alike): it has a key, it is for
+    /// that Grid Asset Server, and that server still publishes its link with the certificate the pairing pinned. Null
+    /// otherwise.
+    /// </summary>
+    private static ServerPairing? PairedWith(LauncherSettings s, JoinedGrid join) =>
+        s.Money.Pairing is { } p && p.Key.Length > 0 && string.Equals(p.GridHost, join.Host, StringComparison.OrdinalIgnoreCase)
+        && join.MoneyPort is not null && join.MoneyFingerprint is { } published && string.Equals(p.Fingerprint, published, StringComparison.OrdinalIgnoreCase)
+            ? p
+            : null;
 
     /// <summary>
     /// The program's money settings (money plan 2, task 2), written last so the economymodule blanking and the owner's
@@ -260,6 +284,47 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
             doc.Set("GridGateMoney", "RegionKey", key);
             doc.Set("GridGateMoney", "ServiceFingerprint", money.Fingerprint);
             doc.Set("GridGateMoney", "HelperURI", money.HelperUri);
+        };
+    }
+
+    /// <summary>
+    /// The program's search settings: OpenSimSearch pointed at the launcher's search service, with this program's key.
+    /// Only for a grid that runs Robust and isn't a preset grid, whose own <c>[Search]</c> stays as it is. A Region Server
+    /// points its regions at the grid it joined (search plan 2): viewers' searches at the grid's web port, once the grid
+    /// publishes it, and, while paired, the regions' copies over the pinned link with the pairing's key. Unpaired, its
+    /// regions send nothing.
+    /// </summary>
+    private static Action<IniDocument>? SearchSection(LauncherSettings s, string instance)
+    {
+        if (s.Plan == OwnerPlan.RegionServer)
+        {
+            if (s.Join is not { } join) return null;
+            var paired = PairedWith(s, join);
+            return doc =>
+            {
+                if (join.WebPort is { } webPort)
+                {
+                    doc.Set("Search", "Module", "OpenSimSearch");
+                    doc.Set("Search", "SearchURL", $"http://{join.Host}:{webPort}/search/v1/query");
+                }
+                if (paired is not null && join.MoneyPort is { } linkPort)
+                {
+                    doc.Set("GridGateSearch", "ServiceURI", $"https://{join.Host}:{linkPort}/search/v1/");
+                    doc.Set("GridGateSearch", "RegionKey", paired.Key);
+                    doc.Set("GridGateSearch", "ServiceFingerprint", paired.Fingerprint);
+                }
+                doc.Set("DataSnapshot", "index_sims", "false");
+            };
+        }
+        if (!PlanCatalog.RunsRobust(s) || GridEndpoints.Preset(s) is not null) return null;
+        if (!s.Search.Keys.TryGetValue(instance, out var key) || string.IsNullOrEmpty(key)) return null;
+        return doc =>
+        {
+            doc.Set("Search", "Module", "OpenSimSearch");
+            doc.Set("Search", "SearchURL", $"http://127.0.0.1:{s.WebPort}/search/v1/query");
+            doc.Set("GridGateSearch", "ServiceURI", $"http://127.0.0.1:{s.WebPort}/search/v1/");
+            doc.Set("GridGateSearch", "RegionKey", key);
+            doc.Set("DataSnapshot", "index_sims", "false");
         };
     }
 
@@ -323,6 +388,7 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
         SetSmartStart(os, s);
         os.Set("YEngine", "ScriptEnginesPath", Fwd(paths.ScriptEngines));
         var moneySection = MoneySection(s, instance, money);
+        var searchSection = SearchSection(s, instance);
         // Gloebit's module merges <ConfigDirectory>/Gloebit.ini over the program's settings before it reads them, and
         // when there is none it copies its example there and stops the program. Every program has its own file, in every
         // mode: a Gloebit.dll left in the runtime outside Gloebit mode reads it too.
@@ -335,11 +401,16 @@ public sealed class GridConfigWriter(LauncherPaths paths, Func<MoneySettings, Mo
             : "; Gloebit isn't this grid's money now. GridGate keeps its module off, should its DLL still be here." + nl +
               "[Gloebit]" + nl + "Enabled=false" + nl);
         Finish(os, "region", extra, Path.Combine(regionDir, "OpenSim.ini"),
-            last: gloebit is not null ? GloebitSection(gloebit, regionDir) : doc =>
+            last: doc =>
             {
-                moneySection?.Invoke(doc);
-                GloebitOff(doc);
-                doc.Set("Startup", "ConfigDirectory", Fwd(regionDir));
+                if (gloebit is not null) GloebitSection(gloebit, regionDir)(doc);
+                else
+                {
+                    moneySection?.Invoke(doc);
+                    GloebitOff(doc);
+                    doc.Set("Startup", "ConfigDirectory", Fwd(regionDir));
+                }
+                searchSection?.Invoke(doc);
             });
 
         // 5. region definition files. Every other region file goes off first, by its exact name: after a rename that

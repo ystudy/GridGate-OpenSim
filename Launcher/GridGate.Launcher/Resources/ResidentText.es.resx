@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Acercar</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Alejar</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>Destacados</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Buscar</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Búsqueda</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Busca lugares, terrenos en venta, eventos, anuncios y objetos en esta red. Teletranspórtate directamente con tu visor.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Buscar en esta red</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>Qué buscar</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Buscar</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Lugares</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Terrenos en venta</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>Eventos</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Anuncios</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Objetos</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Los objetos solo se encuentran en esta página, no en la búsqueda del visor.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Ver los lugares destacados con imágenes</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Buscar en todos los lugares, terrenos, eventos, anuncios y objetos</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Escribe una o dos palabras arriba para buscar.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>No se encontró nada. Prueba con otras palabras.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(sin nombre)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} m²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Precio: {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Página {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Lugares destacados</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Lugares que los residentes eligieron mostrar. Teletranspórtate directamente con tu visor.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Lugares</value></data>
@@ -762,6 +782,69 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Tatuaje</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Física</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Universal</value></data>
+  <data name="Avatar.TabEvents" xml:space="preserve"><value>Eventos</value></data>
+  <data name="Events.Title" xml:space="preserve"><value>Mis eventos</value></data>
+  <data name="Events.Intro" xml:space="preserve"><value>Los eventos que publique aparecen en la búsqueda del visor, en Eventos, hasta que terminan. Puede celebrar un evento en un terreno suyo o en el terreno de su grupo.</value></data>
+  <data name="Events.UpcomingCount" xml:space="preserve"><value>{0} de {1} eventos próximos</value></data>
+  <data name="Events.PostNew" xml:space="preserve"><value>Publicar un evento</value></data>
+  <data name="Events.None" xml:space="preserve"><value>No ha publicado ningún evento.</value></data>
+  <data name="Events.ColEvent" xml:space="preserve"><value>Evento</value></data>
+  <data name="Events.ColWhen" xml:space="preserve"><value>Comienza</value></data>
+  <data name="Events.ColPlace" xml:space="preserve"><value>Lugar</value></data>
+  <data name="Events.ColState" xml:space="preserve"><value>Estado</value></data>
+  <data name="Events.ColActions" xml:space="preserve"><value>Acciones</value></data>
+  <data name="Events.GridTime" xml:space="preserve"><value>hora de la red</value></data>
+  <data name="Events.YourTime" xml:space="preserve"><value>su hora</value></data>
+  <data name="Events.StateListed" xml:space="preserve"><value>Publicado</value></data>
+  <data name="Events.StateCancelled" xml:space="preserve"><value>Cancelado</value></data>
+  <data name="Events.StateTakenDown" xml:space="preserve"><value>Retirado por el personal</value></data>
+  <data name="Events.StateEnded" xml:space="preserve"><value>Terminado</value></data>
+  <data name="Events.Edit" xml:space="preserve"><value>Editar</value></data>
+  <data name="Events.Cancel" xml:space="preserve"><value>Cancelar evento</value></data>
+  <data name="Events.CopyForward" xml:space="preserve"><value>Copiar a la semana siguiente</value></data>
+  <data name="Events.Cancelled" xml:space="preserve"><value>Se canceló «{0}».</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>Se guardó «{0}». Aparece en la búsqueda en menos de un minuto.</value></data>
+  <data name="Events.EditTitle" xml:space="preserve"><value>Editar evento</value></data>
+  <data name="Events.NewTitle" xml:space="preserve"><value>Publicar un evento</value></data>
+  <data name="Events.GroupsDown" xml:space="preserve"><value>No se pudieron comprobar sus grupos en este momento, así que solo se muestran los terrenos suyos. Inténtelo de nuevo en un minuto para ver los terrenos de grupo.</value></data>
+  <data name="Events.NoLand" xml:space="preserve"><value>No tiene terrenos donde celebrar un evento. Los eventos se celebran en terrenos suyos o en terrenos de un grupo donde su rol pueda cambiar el nombre y los ajustes de búsqueda del terreno.</value></data>
+  <data name="Events.GridTimeNote" xml:space="preserve"><value>Las horas son de la red (hora del Pacífico de EE. UU.). En la lista verá su propia hora al lado.</value></data>
+  <data name="Events.FieldTitle" xml:space="preserve"><value>Título</value></data>
+  <data name="Events.FieldDescription" xml:space="preserve"><value>Descripción</value></data>
+  <data name="Events.FieldKind" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Events.FieldDate" xml:space="preserve"><value>Fecha (hora de la red)</value></data>
+  <data name="Events.FieldStart" xml:space="preserve"><value>Hora de inicio (hora de la red)</value></data>
+  <data name="Events.FieldHours" xml:space="preserve"><value>Duración: horas</value></data>
+  <data name="Events.FieldMinutes" xml:space="preserve"><value>Minutos</value></data>
+  <data name="Events.FieldPlace" xml:space="preserve"><value>Lugar</value></data>
+  <data name="Events.PickPlace" xml:space="preserve"><value>Elija un lugar</value></data>
+  <data name="EventKind.Community" xml:space="preserve"><value>Comunidad</value></data>
+  <data name="EventKind.Club" xml:space="preserve"><value>Club</value></data>
+  <data name="EventKind.Fair" xml:space="preserve"><value>Feria</value></data>
+  <data name="EventKind.Sale" xml:space="preserve"><value>Venta</value></data>
+  <data name="EventKind.RPG" xml:space="preserve"><value>Rol</value></data>
+  <data name="EventKind.Meeting" xml:space="preserve"><value>Reunión</value></data>
+  <data name="EventKind.Open House" xml:space="preserve"><value>Casa abierta</value></data>
+  <data name="EventKind.Class" xml:space="preserve"><value>Clase</value></data>
+  <data name="EventKind.Other" xml:space="preserve"><value>Otro</value></data>
+  <data name="Events.PickKind" xml:space="preserve"><value>Elija un tipo</value></data>
+  <data name="Events.FilterPlaces" xml:space="preserve"><value>Buscar un lugar por región o nombre de parcela</value></data>
+  <data name="Events.NoPlaceMatch" xml:space="preserve"><value>Ningún lugar coincide</value></data>
+  <data name="Events.Save" xml:space="preserve"><value>Guardar evento</value></data>
+  <data name="Events.BackToList" xml:space="preserve"><value>Volver a mis eventos</value></data>
+  <data name="Events.TitleShort" xml:space="preserve"><value>El título necesita al menos 3 caracteres.</value></data>
+  <data name="Events.TitleLong" xml:space="preserve"><value>El título puede tener como máximo 60 caracteres.</value></data>
+  <data name="Events.DescriptionLong" xml:space="preserve"><value>La descripción puede tener como máximo 1000 caracteres.</value></data>
+  <data name="Events.BadCharacters" xml:space="preserve"><value>El título y la descripción no pueden contener caracteres de control. La descripción puede tener saltos de línea.</value></data>
+  <data name="Events.BadKind" xml:space="preserve"><value>Elija uno de los tipos de la lista.</value></data>
+  <data name="Events.BadTime" xml:space="preserve"><value>Escriba la fecha y una hora de inicio en cuartos de hora.</value></data>
+  <data name="Events.NoSuchTime" xml:space="preserve"><value>Esa hora no existe en la hora de la red (los relojes se adelantan entonces). Elija otra hora de inicio.</value></data>
+  <data name="Events.LengthRange" xml:space="preserve"><value>Un evento dura desde 15 minutos hasta 7 días.</value></data>
+  <data name="Events.StartPast" xml:space="preserve"><value>El evento debe empezar en el futuro.</value></data>
+  <data name="Events.StartTooFar" xml:space="preserve"><value>El evento puede empezar como máximo dentro de un año.</value></data>
+  <data name="Events.PlaceGone" xml:space="preserve"><value>Ya no puede celebrar eventos en esa parcela. Elija otro lugar.</value></data>
+  <data name="Events.LimitReached" xml:space="preserve"><value>Ya tiene {0} eventos próximos. Cancele uno o espere a que termine alguno.</value></data>
+  <data name="Events.Unavailable" xml:space="preserve"><value>Los eventos no están disponibles en este momento. Inténtelo de nuevo en un minuto.</value></data>
   <data name="Layout.MenuStreaming" xml:space="preserve"><value>Streams de música</value></data>
   <data name="Streaming.Title" xml:space="preserve"><value>Música y streams</value></data>
   <data name="Streaming.Intro" xml:space="preserve"><value>Clubes, DJ y emisoras ponen música en directo aquí. Así puedes escuchar y así puedes emitir la tuya.</value></data>

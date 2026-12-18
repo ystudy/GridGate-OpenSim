@@ -145,6 +145,20 @@ public sealed class XmlRpcTests
         Assert.Equal("<&> \"quoted\"", XDocument.Parse(xml).Descendants("string").Single().Value);
     }
 
+    /// <summary>
+    /// A name typed in the viewer may hold a character XML 1.0 can't carry; one would break the whole answer, so it is left
+    /// out. Tab, new lines, accents and emoji stay.
+    /// </summary>
+    [Fact]
+    public void Characters_xml_cannot_hold_are_left_out()
+    {
+        var text = "a\u0001b\u001Fc\uFFFEd\uFFFFe\uD800f\uDC00g\th\ni\u00E9j\U0001F600k";
+
+        var xml = XmlRpc.Response([("name", text)]);
+
+        Assert.Equal("abcdefg\th\ni\u00E9j\U0001F600k", XDocument.Parse(xml).Descendants("string").Single().Value);
+    }
+
     [Fact]
     public void Response_shape_is_exact()
     {

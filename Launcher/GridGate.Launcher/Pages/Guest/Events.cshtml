@@ -1,0 +1,71 @@
+@page "/guest/events"
+@model GridGate.Launcher.Pages.Guest.MyEventsModel
+@{
+    ViewData["Title"] = T["Events.Title"].Value;
+    ViewData["AvatarTab"] = "events";
+}
+@section Scripts {
+    <script src="/js/local-time.js" asp-append-version="true"></script>
+}
+<h1>@T["Events.Title"]</h1>
+<notice-box text="@Model.Notice" />
+<error-box text="@Model.Problem" />
+<p>@T["Events.Intro"]</p>
+@if (Model.Unavailable)
+{
+    <div id="events-unavailable" class="error-box error alert alert-danger" role="alert">@T["Events.Unavailable"]</div>
+}
+else
+{
+<p id="events-count">@T["Events.UpcomingCount", Model.UpcomingCount, Model.Limit]</p>
+<p><a class="btn btn-primary" id="event-new" href="/guest/events/edit">@T["Events.PostNew"]</a></p>
+@if (Model.Upcoming.Count == 0 && Model.Ended.Count == 0)
+{
+    <p>@T["Events.None"]</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table id="my-events" class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Events.ColEvent"]</th>
+                    <th scope="col">@T["Events.ColWhen"]</th>
+                    <th scope="col">@T["Events.ColPlace"]</th>
+                    <th scope="col">@T["Events.ColState"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Events.ColActions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model.Upcoming.Concat(Model.Ended))
+                {
+                    <tr id="event-@e.Id">
+                        <td><span class="event-title">@e.Title</span><br><small class="text-body-secondary">@GridGate.Launcher.Guests.EventKindText.KindLabel(T, e.Kind)</small></td>
+                        <td><partial name="_EventTime" model="e.Start" /></td>
+                        <td>@e.Place</td>
+                        <td class="event-state">@e.State</td>
+                        <td class="text-nowrap">
+                            @if (e.Editable)
+                            {
+                                <a class="btn btn-sm btn-outline-primary event-edit" href="/guest/events/edit/@e.Id">@T["Events.Edit"]</a>
+                                <form class="d-inline" method="post" action="/guest/events?handler=cancel" asp-antiforgery="true">
+                                    <input type="hidden" name="id" value="@e.Id">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">@T["Events.Cancel"]</button>
+                                </form>
+                            }
+                            @if (e.Copyable)
+                            {
+                                <form class="d-inline" method="post" action="/guest/events?handler=copy" asp-antiforgery="true">
+                                    <input type="hidden" name="id" value="@e.Id">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Events.CopyForward"]</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+}
+<p><a href="/guest">@T["Common.BackToAccount"]</a></p>

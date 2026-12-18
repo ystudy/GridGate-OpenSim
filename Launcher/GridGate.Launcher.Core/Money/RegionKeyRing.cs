@@ -33,10 +33,27 @@ public sealed class RegionKeyRing
             .Where(k => k.Value.Length > 0)
             .Select(k => (Hash(k.Value), new RegionKeyGrant(k.Key,
                 s.Regions.Where(r => r.Instance == k.Key && r.DeletedAt is null).Select(r => r.Uuid).ToHashSet())))
-            .Concat((s.Money.PairedServers ?? [])
-                .Where(p => p.KeyHash.Length == 64)
-                .Select(p => (Convert.FromHexString(p.KeyHash), new RegionKeyGrant("server:" + p.Id.ToString("N"), NoRegions, p.Host,
-                    p.FirstPort, NextFirstPort(s.Money.PairedServers!, p)))))
+            .Concat(PairedServerKeys(s))
+            .ToList());
+
+    /// <summary>
+    /// One grant per paired Region Server, from its stored hash, as in <see cref="FromSettings"/>, and no program keys: what
+    /// search takes on the Region Server link.
+    /// </summary>
+    public static RegionKeyRing ForPairedServers(LauncherSettings s) => new(PairedServerKeys(s).ToList());
+
+    private static IEnumerable<(byte[] Hash, RegionKeyGrant Grant)> PairedServerKeys(LauncherSettings s) =>
+        (s.Money.PairedServers ?? [])
+            .Where(p => p.KeyHash.Length == 64)
+            .Select(p => (Convert.FromHexString(p.KeyHash), new RegionKeyGrant("server:" + p.Id.ToString("N"), NoRegions, p.Host,
+                p.FirstPort, NextFirstPort(s.Money.PairedServers!, p))));
+
+    /// <summary>One grant per search program key, covering that program's regions that aren't deleted.</summary>
+    public static RegionKeyRing ForSearch(LauncherSettings s) =>
+        new(s.Search.Keys
+            .Where(k => k.Value.Length > 0)
+            .Select(k => (Hash(k.Value), new RegionKeyGrant(k.Key,
+                s.Regions.Where(r => r.Instance == k.Key && r.DeletedAt is null).Select(r => r.Uuid).ToHashSet())))
             .ToList());
 
     /// <summary>

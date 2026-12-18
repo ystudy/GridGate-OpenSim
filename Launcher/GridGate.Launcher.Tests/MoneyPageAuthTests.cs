@@ -7,6 +7,7 @@ using AngleSharp.Html.Parser;
 using GridGate.Launcher.Core;
 using GridGate.Launcher.Core.Money;
 using GridGate.Launcher.Core.Settings;
+using GridGate.Launcher.Money;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
@@ -14,7 +15,7 @@ using Xunit;
 namespace GridGate.Launcher.Tests;
 
 /// <summary>
-/// Who may post to the money pages (<c>/money</c>, <c>/money/person</c>, <c>/guest/coins</c>, a Region Server's
+/// Who may post to the money pages (<c>/money</c>, <c>/money/person</c>, <c>/guest/coins</c>, the grid's <c>/region-servers</c>, a Region Server's
 /// <c>/advanced/money</c>): every POST handler, for every caller who mustn't use it, is refused before it touches the ledger
 /// or the settings; a POST without its antiforgery token is a 400; and the staff and guest cookies open only their own
 /// side (money review 2026-11-15, H-8).
@@ -65,9 +66,9 @@ public sealed class MoneyPageAuthTests
         {
             ["Environment"] = "sandbox", ["Key"] = GKey, ["Secret"] = GSecret, ["OwnerName"] = "Grid Owner", ["OwnerEmail"] = "owner@example.org",
         }, Effect.Settings),
-        new("/money", "PairingCode", Site.GridAsset, [], Effect.Pending),
-        new("/money", "PairingCancel", Site.GridAsset, [], Effect.Pending, CodePending: true),
-        new("/money", "RemoveServer", Site.GridAsset, new() { ["Server"] = Server.ToString() }, Effect.Settings),
+        new("/region-servers", "PairingCode", Site.GridAsset, [], Effect.Pending),
+        new("/region-servers", "PairingCancel", Site.GridAsset, [], Effect.Pending, CodePending: true),
+        new("/region-servers", "RemoveServer", Site.GridAsset, new() { ["Server"] = Server.ToString() }, Effect.Settings),
         new("/money", "Check", Site.GridAsset, [], Effect.Books, "self-check"),
         new("/money", "Freeze", Site.GridAsset, Why(), Effect.Books, "freeze True"),
         new("/money", "Unfreeze", Site.GridAsset, Why(), Effect.Books, "freeze False"),
@@ -77,9 +78,9 @@ public sealed class MoneyPageAuthTests
         new("/money", "AddGrid", Site.GridAsset, new() { ["Address"] = "http://new.example:8002/" }, Effect.Settings),
         new("/money", "RemoveGrid", Site.GridAsset, new() { ["Address"] = ListedGrid }, Effect.Settings),
         new("/money", "KeyLimits", Site.GridAsset, Why(new() { ["KeyId"] = ServerKey, ["DailySpend"] = "5" }), Effect.Books, "set-limits", OwnerOnly: true),
-        new("/money", "ApproveMove", Site.GridAsset, new() { ["Region"] = Moved.ToString(), ["Server"] = Server.ToString() }, Effect.Regions, OwnerOnly: true),
-        new("/money", "ConfirmRegions", Site.GridAsset, new() { ["Server"] = Server.ToString() }, Effect.Confirms, OwnerOnly: true),
-        new("/money", "KeepOff", Site.GridAsset, new() { ["Region"] = Moved.ToString() }, Effect.Alerts, OwnerOnly: true),
+        new("/region-servers", "ApproveMove", Site.GridAsset, new() { ["Region"] = Moved.ToString(), ["Server"] = Server.ToString() }, Effect.Regions, OwnerOnly: true),
+        new("/region-servers", "ConfirmRegions", Site.GridAsset, new() { ["Server"] = Server.ToString() }, Effect.Confirms, OwnerOnly: true),
+        new("/region-servers", "KeepOff", Site.GridAsset, new() { ["Region"] = Moved.ToString() }, Effect.Alerts, OwnerOnly: true),
         new("/money", "ClearAlert", Site.GridAsset, new() { ["Id"] = "5" }, Effect.Alerts),
         new(AnnPage, "Give", Site.GridAsset, Why(new() { ["Amount"] = "5" }), Effect.Books, "give"),
         new(AnnPage, "Take", Site.GridAsset, Why(new() { ["Amount"] = "5" }), Effect.Books, "take"),
@@ -90,9 +91,9 @@ public sealed class MoneyPageAuthTests
         new(AnnPage, "RefundFee", Site.GridAsset, Why(new() { ["EntryId"] = "77" }), Effect.Books, "refund-fee", OwnerOnly: true),
         new(HopePage, "Merge", Site.GridAsset, Why(new() { ["NewHome"] = "http://new.example:8002/" }), Effect.Books, "merge"),
         new("/guest/coins", "Payouts", Site.GridAsset, new() { ["On"] = "true" }, Effect.Books, "payouts"),
-        new("/advanced/money", "Pair", Site.RegionCoins, new() { ["Code"] = "7K2M-9QXD-4HTB-ZW3R" }, Effect.PairClient),
-        new("/advanced/money", "Check", Site.RegionCoins, [], Effect.PairClient),
-        new("/advanced/money", "Unpair", Site.RegionCoins, [], Effect.Settings),
+        new("/advanced/pairing", "Pair", Site.RegionCoins, new() { ["Code"] = "7K2M-9QXD-4HTB-ZW3R" }, Effect.PairClient),
+        new("/advanced/pairing", "Check", Site.RegionCoins, [], Effect.PairClient),
+        new("/advanced/pairing", "Unpair", Site.RegionCoins, [], Effect.Settings),
         new("/advanced/money", "Gloebit", Site.RegionGloebit, new()
         {
             ["Environment"] = "sandbox", ["Key"] = GKey, ["Secret"] = GSecret, ["OwnerName"] = "RS Owner", ["OwnerEmail"] = "",
@@ -193,6 +194,8 @@ public sealed class MoneyPageAuthTests
         };
         TestAuth.AddStaff(f.Robust);
         f.Robust.Add("Ann", "Smith", 0, "pw", Ann);
+        // The link to Region Servers runs on a Grid Asset Server: its pages work only then.
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
         // Market Square is pinned to another server but now registers from the paired one: waiting for the owner.
         f.MoneyRegions.States.Add(new RegionState(Moved, "Market Square", "192.168.1.20", 9000, ServerKey, RegionStatus.Moved, "server:" + Guid.NewGuid().ToString("N")));
         f.MoneyRegions.States.Add(new RegionState(Guid.NewGuid(), "Cove", "192.168.1.20", 9001, ServerKey, RegionStatus.Waiting));
@@ -393,9 +396,11 @@ public sealed class MoneyPageAuthTests
         static IEnumerable<string> Listed(Func<string, bool> page) => Handlers.Where(c => page(c.Page)).Select(c => c.Handler).Order();
 
         Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Money.IndexModel)), Listed(p => p == "/money"));
+        Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.RegionServers.IndexModel)), Listed(p => p == "/region-servers"));
         Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Money.PersonModel)), Listed(p => p.StartsWith("/money/person", StringComparison.Ordinal)));
         Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Guest.CoinsModel)), Listed(p => p == "/guest/coins"));
         Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Advanced.MoneyModel)), Listed(p => p == "/advanced/money"));
+        Assert.Equal(Posts(typeof(GridGate.Launcher.Pages.Advanced.PairingModel)), Listed(p => p == "/advanced/pairing"));
     }
 
     // ---- antiforgery ----
@@ -408,8 +413,10 @@ public sealed class MoneyPageAuthTests
         { AnnPage, "Give", "foreign" },
         { "/guest/coins", "Payouts", "missing" },
         { "/guest/coins", "Payouts", "foreign" },
-        { "/advanced/money", "Unpair", "missing" },
-        { "/advanced/money", "Unpair", "foreign" },
+        { "/advanced/pairing", "Unpair", "missing" },
+        { "/advanced/pairing", "Unpair", "foreign" },
+        { "/region-servers", "RemoveServer", "missing" },
+        { "/region-servers", "RemoveServer", "foreign" },
     };
 
     /// <summary>

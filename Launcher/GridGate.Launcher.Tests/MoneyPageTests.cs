@@ -805,67 +805,6 @@ public sealed class MoneyPageTests
         Assert.Contains(Audit(f), a => a.GetProperty("action").GetString() == "money-give" && a.GetProperty("result").GetString() == "ok 25");
     }
 
-    [Fact]
-    public async Task Pairing_code_shown_once_and_audited_without_it()
-    {
-        await using var f = Make(new FakeBooks(), plan: OwnerPlan.GridAsset);
-        var c = await SignedInAsync(f);
-
-        using var made = await PostAsync(c, "/money", "PairingCode", []);
-        var code = (await ParseAsync(made)).QuerySelector("#money-pairing-code code")?.TextContent.Trim();
-
-        Assert.NotNull(code);
-        Assert.Matches("^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$", code);
-        var line = Assert.Single(Audit(f), a => a.GetProperty("action").GetString() == "money-pairing-code");
-        Assert.DoesNotContain(code!.Replace("-", ""), line.GetRawText().Replace("-", ""));
-        var again = await PageAsync(c, "/money");
-        Assert.Null(again.QuerySelector("#money-pairing-code"));
-        Assert.NotNull(again.QuerySelector("#money-pairing-waiting"));
-        Assert.DoesNotContain(code, again.DocumentElement.OuterHtml);
-    }
-
-    [Fact]
-    public async Task Region_servers_section_only_on_grid_asset()
-    {
-        await using var local = Make(new FakeBooks());
-        Assert.Null((await PageAsync(await SignedInAsync(local), "/money")).QuerySelector("#money-servers"));
-
-        await using var gas = Make(new FakeBooks(), plan: OwnerPlan.GridAsset);
-        Assert.NotNull((await PageAsync(await SignedInAsync(gas), "/money")).QuerySelector("#money-servers"));
-
-        await using var closed = Make(new FakeBooks(), open: false, plan: OwnerPlan.GridAsset);
-        Assert.Null((await PageAsync(await SignedInAsync(closed), "/money")).QuerySelector("#money-servers"));
-    }
-
-    [Fact]
-    public async Task Pairing_code_refused_off_grid_asset()
-    {
-        await using var f = Make(new FakeBooks());
-
-        using var r = await PostAsync(await SignedInAsync(f), "/money", "PairingCode", []);
-
-        Assert.Null((await ParseAsync(r)).QuerySelector("#money-pairing-code"));
-        Assert.Null(f.Services.GetRequiredService<MoneyPairing>().PendingUntil);
-    }
-
-    [Fact]
-    public async Task Remove_paired_server_is_admin_only_and_audited()
-    {
-        var id = Guid.NewGuid();
-        await using var f = Make(new FakeBooks(), plan: OwnerPlan.GridAsset,
-            money: m => m with { PairedServers = [new PairedServer(id, "192.168.1.20", new string('A', 64), DateTimeOffset.UtcNow)] });
-        var c = await SignedInAsync(f);
-        Assert.Contains("192.168.1.20", (await PageAsync(c, "/money")).QuerySelector("#money-paired")!.TextContent);
-
-        var supervisor = await SignedInAsync(f, "supervisor");
-        Assert.Empty((await PageAsync(supervisor, "/money")).QuerySelectorAll("#money-servers form"));
-
-        using var r = await PostAsync(c, "/money", "RemoveServer", new() { ["Server"] = id.ToString() });
-
-        Assert.Empty(f.Grid.CurrentSettings().Money.PairedServers ?? []);
-        Assert.Contains(Audit(f), a => a.GetProperty("action").GetString() == "money-pairing-remove" && a.GetProperty("target").GetString() == "192.168.1.20");
-    }
-
     // ---- Gloebit (money plan 4, task 1) ----
 
     private const string GKey = "0b9e3c2a-1111-4c5d-8e9f-0123456789ab";
@@ -1278,7 +1217,7 @@ public sealed class MoneyPageTests
     public async Task Database_down_says_so()
     {
         await using var f = Make(new FakeBooks { Down = true });
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/money");
 
@@ -1313,7 +1252,7 @@ public sealed class MoneyPageTests
     public async Task Dashboard_shows_frozen_notice()
     {
         await using var f = Make(new FakeBooks { Frozen = (true, "test") });
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/dashboard");
 
@@ -1335,7 +1274,7 @@ public sealed class MoneyPageTests
         alerts.Open.Add(new MoneyAlert(9, AlertKind.RegionMoved, AlertLevel.Notice, "p1", region, null, 1, at, at));
         alerts.Open.Add(new MoneyAlert(10, AlertKind.UnhandedArrival, AlertLevel.Warning, "p2", region, Ann, 1, at, at, OtherKeyId: "p1"));
         await using var f = Make(new FakeBooks(), alerts: alerts);
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/dashboard");
 
@@ -1368,7 +1307,7 @@ public sealed class MoneyPageTests
         var at = new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc);
         alerts.Open.Add(new MoneyAlert(10, AlertKind.UnhandedArrival, AlertLevel.Warning, "p2", region, Ann, 1, at, at, OtherKeyId: "p1"));
         await using var f = Make(new FakeBooks(), alerts: alerts);
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
         var c = await SignedInAsync(f);
         f.Robust.OnFindAccountById = () => throw new IOException("The connection was reset.");
 
@@ -1388,6 +1327,24 @@ public sealed class MoneyPageTests
 
         Assert.Contains("The money service couldn't start, so payments are refused until GridGate restarts. The launcher log has the details.",
             doc.QuerySelector("#money-service")!.TextContent);
+    }
+
+    [Fact]
+    public async Task Link_started_with_money_off_says_money_starts_on_restart()
+    {
+        // A Grid Asset Server's link runs with money Off; Play chosen since then still waits for a restart.
+        var books = new FakeBooks { Down = true };
+        await using var f = Make(books);
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Off);
+        var client = await SignedInAsync(f);
+
+        foreach (var page in new[] { "/money", "/dashboard" })
+        {
+            var notice = (await PageAsync(client, page)).QuerySelector("#money-restart");
+            Assert.NotNull(notice);
+            Assert.DoesNotContain("alert-danger", notice!.ClassName);
+        }
+        Assert.Empty(books.Calls);
     }
 
     [Fact]
@@ -1415,7 +1372,7 @@ public sealed class MoneyPageTests
     public async Task Dashboard_shows_database_down()
     {
         await using var f = Make(new FakeBooks { Down = true });
-        f.Services.GetRequiredService<MoneyStatus>().ServiceRunning = true;
+        f.Services.GetRequiredService<MoneyStatus>().Started(MoneyMode.Play);
 
         var doc = await PageAsync(await SignedInAsync(f), "/dashboard");
 
@@ -1528,156 +1485,9 @@ public sealed class MoneyPageTests
             if (id != Welcome && id != NeonPier) Assert.NotNull(row.QuerySelector("a[href*='money-verification.md#']"));
         }
         Assert.NotNull(doc.QuerySelector("#money-regions-title .help-tip"));
-
-        // Region Servers: each one's status and the money protocol its module speaks.
-        Assert.Contains("Verified", doc.QuerySelector($"#money-server-{Sam}")!.TextContent);
-        Assert.Contains("money protocol 2", doc.QuerySelector($"#money-server-{Sam}")!.TextContent);
-        Assert.Contains("Needs an update", doc.QuerySelector($"#money-server-{Jo}")!.TextContent);
-        Assert.Contains("money protocol 1", doc.QuerySelector($"#money-server-{Jo}")!.TextContent);
-    }
-
-    [Fact]
-    public async Task Moved_region_shows_approve_and_keep_off_to_the_owner_only()
-    {
-        var alerts = new FakeAlerts();
-        var at = DateTime.UtcNow;
-        alerts.Open.Add(new MoneyAlert(4, AlertKind.RegionMoved, AlertLevel.Notice, KeyOf(Sam), Market, null, 1, at, at));
-        await using var f = MakeGrid(alerts: alerts);
-        var owner = await SignedInAsync(f);
-
-        var row = (await PageAsync(owner, "/money")).QuerySelector($"#money-region-{Market}")!;
-        var approve = row.QuerySelector("form[action*='handler=ApproveMove']");
-        Assert.NotNull(approve);
-        Assert.Equal(Market.ToString(), approve.QuerySelector("input[name=Region]")?.GetAttribute("value"));
-        Assert.Equal(Sam.ToString(), approve.QuerySelector("input[name=Server]")?.GetAttribute("value"));
-        Assert.NotNull(row.QuerySelector("form[action*='handler=KeepOff']"));
-
-        foreach (var role in new[] { "admin", "supervisor" })
-        {
-            var c = await SignedInAsync(f, role);
-            Assert.Empty((await PageAsync(c, "/money")).QuerySelector($"#money-region-{Market}")!.QuerySelectorAll("form"));
-            using var a = await PostAsync(c, "/money", "ApproveMove", new() { ["Region"] = Market.ToString(), ["Server"] = Sam.ToString() });
-            using var k = await PostAsync(c, "/money", "KeepOff", new() { ["Region"] = Market.ToString() });
-            Assert.Equal(HttpStatusCode.Forbidden, a.StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, k.StatusCode);
-        }
-        Assert.DoesNotContain(f.MoneyRegions.Calls, x => x.StartsWith("approve"));
-        Assert.Single(alerts.Open);
-
-        // Keeping it off changes no pin: it only clears the notice and is audited.
-        using (var kept = await PostAsync(owner, "/money", "KeepOff", new() { ["Region"] = Market.ToString() }))
-            Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
-        Assert.DoesNotContain(f.MoneyRegions.Calls, x => x.StartsWith("approve"));
-        Assert.Contains("clear 4 Test Owner", alerts.Calls);
-
-        // A region that isn't waiting for a move can't be approved.
-        using (var stale = await PostAsync(owner, "/money", "ApproveMove", new() { ["Region"] = Welcome.ToString(), ["Server"] = Sam.ToString() }))
-            Assert.NotNull(ErrorText(await ParseAsync(stale)));
-        Assert.DoesNotContain(f.MoneyRegions.Calls, x => x.StartsWith("approve"));
-
-        using var ok = await PostAsync(owner, "/money", "ApproveMove", new() { ["Region"] = Market.ToString(), ["Server"] = Sam.ToString() });
-
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        Assert.Contains($"approve {Market} {Sam}", f.MoneyRegions.Calls);
-        Assert.Equal(["kept off", "approved"], Results(f, "money-region-move"));
-        Assert.All(Targets(f, "money-region-move"), t => Assert.Equal("Market Square", t));
     }
 
     private static readonly Guid Cove = Guid.Parse("e0000000-0000-0000-0000-000000000011");
-    private static readonly Guid Reef = Guid.Parse("e0000000-0000-0000-0000-000000000012");
-    private static readonly Guid Lagoon = Guid.Parse("e0000000-0000-0000-0000-000000000013");
-
-    private static LauncherFactory MakeGridWithWaiting()
-    {
-        var f = MakeGrid();
-        f.MoneyRegions.States.AddRange(
-        [
-            new RegionState(Cove, "Cove", "10.0.0.5", 9002, KeyOf(Sam), RegionStatus.Waiting, FirstSeen: new DateTime(2026, 11, 17, 9, 30, 0, DateTimeKind.Utc)),
-            new RegionState(Reef, "Reef", "10.0.0.5", 9003, KeyOf(Sam), RegionStatus.Waiting),
-            new RegionState(Lagoon, "Lagoon", "10.0.0.6", 9002, KeyOf(Jo), RegionStatus.Waiting),
-        ]);
-        return f;
-    }
-
-    [Fact]
-    public async Task Waiting_regions_show_a_confirm_button_to_the_owner_only()
-    {
-        await using var f = MakeGridWithWaiting();
-
-        var doc = await PageAsync(await SignedInAsync(f), "/money");
-
-        var sam = doc.QuerySelector($"#money-server-{Sam} form[action*='handler=ConfirmRegions']")!;
-        Assert.Equal(Sam.ToString(), sam.QuerySelector("input[name=Server]")?.GetAttribute("value"));
-        Assert.Equal("Confirm its 2 regions", sam.QuerySelector("button")!.TextContent.Trim());
-        Assert.Equal("Confirm its region", doc.QuerySelector($"#money-server-{Jo} form[action*='handler=ConfirmRegions'] button")!.TextContent.Trim());
-        // A server with nothing waiting has no button.
-        await using var clear = MakeGrid();
-        Assert.Null((await PageAsync(await SignedInAsync(clear), "/money")).QuerySelector("form[action*='handler=ConfirmRegions']"));
-        // The region rows say what they wait for, and offer no keep-off.
-        var row = doc.QuerySelector($"#money-region-{Cove}")!;
-        Assert.Contains("Cove", row.TextContent);
-        Assert.Contains("Waiting for you to confirm: first seen at Region Server at 10.0.0.5 on 2026-11-17 09:30 UTC", row.TextContent);
-        Assert.Empty(row.QuerySelectorAll("form"));
-        // A region whose first sight isn't known still says where it waits.
-        Assert.Contains("Waiting for you to confirm: first seen at Region Server at 10.0.0.5", doc.QuerySelector($"#money-region-{Reef}")!.TextContent);
-        Assert.DoesNotContain(" on 20", doc.QuerySelector($"#money-region-{Reef}")!.TextContent);
-
-        foreach (var role in new[] { "admin", "supervisor" })
-            Assert.Empty((await PageAsync(await SignedInAsync(f, role), "/money")).QuerySelectorAll("form[action*='handler=ConfirmRegions']"));
-    }
-
-    [Fact]
-    public async Task Confirming_one_region_is_audited_as_one_region()
-    {
-        await using var f = MakeGridWithWaiting();
-
-        using var ok = await PostAsync(await SignedInAsync(f), "/money", "ConfirmRegions", new() { ["Server"] = Jo.ToString() });
-
-        Assert.Equal(["1 region"], Results(f, "money-region-confirm"));
-    }
-
-    [Fact]
-    public async Task Confirming_regions_is_audited_and_refused_to_admins()
-    {
-        await using var f = MakeGridWithWaiting();
-        foreach (var role in new[] { "admin", "supervisor" })
-        {
-            using var denied = await PostAsync(await SignedInAsync(f, role), "/money", "ConfirmRegions", new() { ["Server"] = Sam.ToString() });
-            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
-        }
-        Assert.DoesNotContain(f.MoneyRegions.Calls, x => x.StartsWith("confirm"));
-        var owner = await SignedInAsync(f);
-
-        // A server that isn't paired, or has nothing waiting, confirms nothing.
-        using (var gone = await PostAsync(owner, "/money", "ConfirmRegions", new() { ["Server"] = Guid.NewGuid().ToString() }))
-            Assert.NotNull(ErrorText(await ParseAsync(gone)));
-        f.MoneyRegions.States.RemoveAll(r => r.Status == RegionStatus.Waiting && r.KeyId == KeyOf(Jo));
-        using (var none = await PostAsync(owner, "/money", "ConfirmRegions", new() { ["Server"] = Jo.ToString() }))
-            Assert.NotNull(ErrorText(await ParseAsync(none)));
-        Assert.DoesNotContain(f.MoneyRegions.Calls, x => x.StartsWith("confirm"));
-
-        using var ok = await PostAsync(owner, "/money", "ConfirmRegions", new() { ["Server"] = Sam.ToString() });
-
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        Assert.Contains($"confirm {Sam}", f.MoneyRegions.Calls);
-        Assert.Equal(["2 regions"], Results(f, "money-region-confirm"));
-        Assert.Equal(["10.0.0.5"], Targets(f, "money-region-confirm"));
-    }
-
-    [Fact]
-    public async Task Removing_a_server_no_longer_touches_the_money_database()
-    {
-        await using var f = MakeGrid();
-        f.MoneyRegions.Down = true; // every money call fails; the page's own region list reads fail too, so removal must not need them
-        var owner = await SignedInAsync(f);
-        f.MoneyRegions.Calls.Clear();
-
-        using var r = await PostAsync(owner, "/money", "RemoveServer", new() { ["Server"] = Sam.ToString() });
-
-        Assert.DoesNotContain(f.Grid.CurrentSettings().Money.PairedServers!, p => p.Id == Sam);
-        Assert.DoesNotContain("pins were kept", await r.Content.ReadAsStringAsync(Ct));
-        Assert.Contains(Audit(f), a => a.GetProperty("action").GetString() == "money-pairing-remove");
-    }
 
     [Fact]
     public async Task Admin_cannot_set_key_or_person_limits()
@@ -1989,7 +1799,7 @@ public sealed class MoneyPageTests
         var uncovered = doc.QuerySelector("#money-alert-22")!;
         Assert.Contains("doesn't cover", uncovered.TextContent);
         Assert.Contains("4 times in a day", uncovered.TextContent);
-        Assert.NotNull(uncovered.QuerySelector("a[href='#money-regions']"));
+        Assert.NotNull(uncovered.QuerySelector("a[href='/region-servers']"));
         Assert.Null(uncovered.QuerySelector("form[action*='handler=RemoveServer']"));
     }
 
@@ -2029,23 +1839,6 @@ public sealed class MoneyPageTests
 
         Assert.NotNull(doc.QuerySelector("form[action*='handler=Freeze']"));
         Assert.Contains($"avatar {Ann}", doc.QuerySelector("#money-alert-7")!.TextContent);
-    }
-
-    [Fact]
-    public async Task Approved_move_is_audited_even_when_its_notice_cant_be_cleared()
-    {
-        var alerts = new FakeAlerts { ClearDown = true };
-        var at = DateTime.UtcNow;
-        alerts.Open.Add(new MoneyAlert(4, AlertKind.RegionMoved, AlertLevel.Notice, KeyOf(Sam), Market, null, 1, at, at));
-        await using var f = MakeGrid(alerts: alerts);
-
-        using var r = await PostAsync(await SignedInAsync(f), "/money", "ApproveMove", new() { ["Region"] = Market.ToString(), ["Server"] = Sam.ToString() });
-
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Contains($"approve {Market} {Sam}", f.MoneyRegions.Calls);
-        Assert.Contains("clear 4 Test Owner", alerts.Calls);
-        Assert.Equal(["approved"], Results(f, "money-region-move"));
-        Assert.Contains("couldn't be cleared", MainText(await ParseAsync(r)));
     }
 
     [Fact]

@@ -96,6 +96,7 @@ public sealed class AvatarPageTests
     [Theory]
     [InlineData("/guest", "avatar")]
     [InlineData("/map", "map")]
+    [InlineData("/guest/events", "events")]
     [InlineData("/guest/account", "profile")]
     [InlineData("/guest/connect", "download")]
     [InlineData("/guest/regions", "avatar")] // the coins, upload and two-factor pages: in their own tests, which turn them on
@@ -105,7 +106,7 @@ public sealed class AvatarPageTests
         var page = await PageAsync(await WorldMapApiTests.ResidentAsync(f), url);
 
         var tabs = page.QuerySelectorAll("#avatar-tabs a").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal(["/guest", "/map", "/guest/account", "/guest/connect"], tabs); // no inventory backups here
+        Assert.Equal(["/guest", "/map", "/guest/events", "/guest/account", "/guest/connect"], tabs); // no inventory backups here
         var active = page.QuerySelector("#avatar-tabs a[aria-current=page]")!;
         Assert.Equal("avatar-tab-" + current, active.Id);
     }

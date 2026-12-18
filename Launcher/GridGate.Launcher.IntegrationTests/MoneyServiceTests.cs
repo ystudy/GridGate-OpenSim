@@ -83,7 +83,7 @@ public sealed class MoneyServiceTests(MoneyMariaDb maria) : IClassFixture<MoneyM
         var verification = new RegionVerification(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings),
             new RegionPins(MoneyConnections.Money(() => dbSettings), new RegionHosts(MoneyConnections.Robust(() => dbSettings)), time), time);
         var locations = new MoneyLocations(MoneyConnections.Money(() => dbSettings), MoneyConnections.Robust(() => dbSettings), verification, presence, time);
-        _host = new MoneyServiceHost(ledger, presence, () => settings, () => _mode, certificate ?? (() => cert), new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, _status,
+        _host = new MoneyServiceHost(ledger, presence, () => settings, () => _mode, () => MoneyPlace.LinkHere(settings, MoneyGate.Open), certificate ?? (() => cert), new MoneyAuthFailures(time, loggers.CreateLogger<MoneyAuthFailures>()), loggers, _status,
             verification: verification, locations: locations);
         if (port is not null) await _host.StartAsync(Ct); // a test that names the port wants that one, taken or not
         else _port = await MoneyServiceStart.StartAsync(_host, _status, _port, p => settings = settings with { MoneyPort = p }, Ct);
@@ -698,6 +698,50 @@ public sealed class MoneyServiceTests(MoneyMariaDb maria) : IClassFixture<MoneyM
 
         using var tcp = new TcpClient();
         await Assert.ThrowsAnyAsync<SocketException>(async () => await tcp.ConnectAsync(IPAddress.Loopback, _port, Ct));
+    }
+
+    [Theory]
+    [InlineData(MoneyMode.Off)]
+    [InlineData(MoneyMode.Gloebit)]
+    public async Task Payment_with_money_off_answers_off(MoneyMode mode)
+    {
+        // A Grid Asset Server runs the link for its Region Servers whatever its money mode; money itself stays off.
+        await StartAsync(mode, plan: OwnerPlan.GridAsset);
+        Assert.True(_status.ServiceRunning);
+
+        var (status, answer, _) = await Post("transfer", new { txnId = Guid.NewGuid(), type = "pay_avatar", from = WhoA(), to = new { agentId = B, home = "" }, amount = 10, regionId = Here });
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("unavailable", (string?)answer!["code"]);
+        Assert.True((bool?)(await Post("health", new { }))!.Body!["ok"]);
+    }
+
+    [Fact]
+    public async Task Money_turned_on_after_the_link_started_waits_for_a_restart()
+    {
+        // The link started with money Off on a Grid Asset Server; Play chosen since then waits for the next start.
+        await StartAsync(MoneyMode.Off, plan: OwnerPlan.GridAsset);
+        _mode = MoneyMode.Play;
+
+        var (status, answer, _) = await Post("transfer", new { txnId = Guid.NewGuid(), type = "pay_avatar", from = WhoA(), to = new { agentId = B, home = "" }, amount = 10, regionId = Here });
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("unavailable", (string?)answer!["code"]);
+        Assert.Equal("unavailable", (string?)(await Post("balance", WhoA())).Body!["code"]);
+        Assert.Equal(MoneyMode.Off, _status.StartedMode);
+        Assert.True(_status.WaitingForRestart(MoneyMode.Play));
+    }
+
+    [Fact]
+    public async Task Money_turned_off_on_the_link_stops_payments_at_once()
+    {
+        await StartAsync(MoneyMode.Play, plan: OwnerPlan.GridAsset);
+        _mode = MoneyMode.Off;
+
+        var (_, answer, _) = await Post("transfer", new { txnId = Guid.NewGuid(), type = "pay_avatar", from = WhoA(), to = new { agentId = B, home = "" }, amount = 10, regionId = Here });
+
+        Assert.Equal("unavailable", (string?)answer!["code"]);
+        Assert.False(_status.WaitingForRestart(MoneyMode.Off));
     }
 
     [Fact]

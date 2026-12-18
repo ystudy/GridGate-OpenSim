@@ -49,6 +49,7 @@
            menu only. The menu keeps the rest on a wide screen and hides these there. No Home: the grid's name is that link. *@
         <nav id="site-links" class="site-links" aria-label="@gridName">
             <a id="links-featured" href="/featured" aria-current="@Current("/featured")">@T["Layout.MenuFeatured"]</a>
+            <a id="links-search" href="/search" aria-current="@Current("/search")">@T["Layout.MenuSearch"]</a>
             <a id="links-map" href="/map" aria-current="@Current("/map")">@T["Layout.MenuMap"]</a>
             <a id="links-residents" href="/residents" aria-current="@Current("/residents")">@T["Layout.MenuResidents"]</a>
             <a id="links-connect" href="/guest/connect" aria-current="@Current("/guest/connect")">@T["Layout.MenuConnect"]</a>
@@ -91,6 +92,7 @@
                         <a id="menu-home" href="/home">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("flag"))@T["Layout.MenuHome"]</a>
                         <a id="menu-map" href="/map">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("map-pin"))@T["Layout.MenuMap"]</a>
                         <a id="menu-featured" href="/featured">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("star"))@T["Layout.MenuFeatured"]</a>
+                        <a id="menu-search" href="/search">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("search"))@T["Layout.MenuSearch"]</a>
                         <a id="menu-streaming" href="/streaming">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("music"))@T["Layout.MenuStreaming"]</a>
                         <a id="menu-residents" href="/residents">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("person"))@T["Layout.MenuResidents"]</a>
                         <a id="menu-avatar" href="/guest">@Html.Raw(GridGate.Launcher.Navigation.ButtonIcons.Svg("id-card"))@T["Layout.MenuAvatar"]</a>

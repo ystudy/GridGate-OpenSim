@@ -658,6 +658,26 @@
   <data name="Map.ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
   <data name="Map.ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
   <data name="Layout.MenuFeatured" xml:space="preserve"><value>Featured</value></data>
+  <data name="Layout.MenuSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="Search.Title" xml:space="preserve"><value>Search</value></data>
+  <data name="Search.Intro" xml:space="preserve"><value>Look for places, land for sale, events, classifieds and objects on this grid. Teleport straight in with your viewer.</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Search this grid</value></data>
+  <data name="Search.Kind" xml:space="preserve"><value>What to search for</value></data>
+  <data name="Search.Go" xml:space="preserve"><value>Search</value></data>
+  <data name="Search.KindPlaces" xml:space="preserve"><value>Places</value></data>
+  <data name="Search.KindLand" xml:space="preserve"><value>Land for sale</value></data>
+  <data name="Search.KindEvents" xml:space="preserve"><value>Events</value></data>
+  <data name="Search.KindClassifieds" xml:space="preserve"><value>Classifieds</value></data>
+  <data name="Search.KindObjects" xml:space="preserve"><value>Objects</value></data>
+  <data name="Search.ObjectsNote" xml:space="preserve"><value>Objects can only be found on this page, not in the viewer's own search.</value></data>
+  <data name="Search.SeeFeatured" xml:space="preserve"><value>Browse the featured places with pictures</value></data>
+  <data name="Search.FromFeatured" xml:space="preserve"><value>Search all places, land, events, classifieds and objects</value></data>
+  <data name="Search.Prompt" xml:space="preserve"><value>Type a word or two above to search.</value></data>
+  <data name="Search.None" xml:space="preserve"><value>Nothing found. Try other words.</value></data>
+  <data name="Search.Unnamed" xml:space="preserve"><value>(unnamed)</value></data>
+  <data name="Search.Area" xml:space="preserve"><value>{0} m²</value></data>
+  <data name="Search.Price" xml:space="preserve"><value>Price: {0}</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Page {0}</value></data>
   <data name="Featured.Title" xml:space="preserve"><value>Featured places</value></data>
   <data name="Featured.Intro" xml:space="preserve"><value>Places residents chose to show. Teleport straight in with your viewer.</value></data>
   <data name="Featured.StatPlaces" xml:space="preserve"><value>Places</value></data>
@@ -762,6 +782,69 @@
   <data name="Avatar.WearTattoo" xml:space="preserve"><value>Tattoo</value></data>
   <data name="Avatar.WearPhysics" xml:space="preserve"><value>Physics</value></data>
   <data name="Avatar.WearUniversal" xml:space="preserve"><value>Universal</value></data>
+  <data name="Avatar.TabEvents" xml:space="preserve"><value>Events</value></data>
+  <data name="Events.Title" xml:space="preserve"><value>My events</value></data>
+  <data name="Events.Intro" xml:space="preserve"><value>Events you post are listed in the viewer's search, under Events, until they end. You can hold an event on land you own or on your group's land.</value></data>
+  <data name="Events.UpcomingCount" xml:space="preserve"><value>{0} of {1} upcoming events</value></data>
+  <data name="Events.PostNew" xml:space="preserve"><value>Post an event</value></data>
+  <data name="Events.None" xml:space="preserve"><value>You have not posted any events.</value></data>
+  <data name="Events.ColEvent" xml:space="preserve"><value>Event</value></data>
+  <data name="Events.ColWhen" xml:space="preserve"><value>Starts</value></data>
+  <data name="Events.ColPlace" xml:space="preserve"><value>Place</value></data>
+  <data name="Events.ColState" xml:space="preserve"><value>State</value></data>
+  <data name="Events.ColActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Events.GridTime" xml:space="preserve"><value>grid time</value></data>
+  <data name="Events.YourTime" xml:space="preserve"><value>your time</value></data>
+  <data name="Events.StateListed" xml:space="preserve"><value>Listed</value></data>
+  <data name="Events.StateCancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Events.StateTakenDown" xml:space="preserve"><value>Taken down by staff</value></data>
+  <data name="Events.StateEnded" xml:space="preserve"><value>Ended</value></data>
+  <data name="Events.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Events.Cancel" xml:space="preserve"><value>Cancel event</value></data>
+  <data name="Events.CopyForward" xml:space="preserve"><value>Copy to next week</value></data>
+  <data name="Events.Cancelled" xml:space="preserve"><value>Cancelled "{0}".</value></data>
+  <data name="Events.Saved" xml:space="preserve"><value>Saved "{0}". It shows in search within a minute.</value></data>
+  <data name="Events.EditTitle" xml:space="preserve"><value>Edit event</value></data>
+  <data name="Events.NewTitle" xml:space="preserve"><value>Post an event</value></data>
+  <data name="Events.GroupsDown" xml:space="preserve"><value>Your groups could not be checked just now, so only land you own is listed. Try again in a minute for group land.</value></data>
+  <data name="Events.NoLand" xml:space="preserve"><value>You have no land to hold an event on. Events are held on land you own, or on land of a group where your role may change the land's name and search settings.</value></data>
+  <data name="Events.GridTimeNote" xml:space="preserve"><value>Times are in grid time (US Pacific time). Your own time is shown beside them in the list.</value></data>
+  <data name="Events.FieldTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="Events.FieldDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="Events.FieldKind" xml:space="preserve"><value>Kind</value></data>
+  <data name="Events.FieldDate" xml:space="preserve"><value>Date (grid time)</value></data>
+  <data name="Events.FieldStart" xml:space="preserve"><value>Start time (grid time)</value></data>
+  <data name="Events.FieldHours" xml:space="preserve"><value>Length: hours</value></data>
+  <data name="Events.FieldMinutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Events.FieldPlace" xml:space="preserve"><value>Place</value></data>
+  <data name="Events.PickPlace" xml:space="preserve"><value>Pick a place</value></data>
+  <data name="EventKind.Community" xml:space="preserve"><value>Community</value></data>
+  <data name="EventKind.Club" xml:space="preserve"><value>Club</value></data>
+  <data name="EventKind.Fair" xml:space="preserve"><value>Fair</value></data>
+  <data name="EventKind.Sale" xml:space="preserve"><value>Sale</value></data>
+  <data name="EventKind.RPG" xml:space="preserve"><value>RPG</value></data>
+  <data name="EventKind.Meeting" xml:space="preserve"><value>Meeting</value></data>
+  <data name="EventKind.Open House" xml:space="preserve"><value>Open House</value></data>
+  <data name="EventKind.Class" xml:space="preserve"><value>Class</value></data>
+  <data name="EventKind.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Events.PickKind" xml:space="preserve"><value>Pick a kind</value></data>
+  <data name="Events.FilterPlaces" xml:space="preserve"><value>Find a place by region or parcel name</value></data>
+  <data name="Events.NoPlaceMatch" xml:space="preserve"><value>No place matches</value></data>
+  <data name="Events.Save" xml:space="preserve"><value>Save event</value></data>
+  <data name="Events.BackToList" xml:space="preserve"><value>Back to my events</value></data>
+  <data name="Events.TitleShort" xml:space="preserve"><value>The title needs at least 3 characters.</value></data>
+  <data name="Events.TitleLong" xml:space="preserve"><value>The title can have at most 60 characters.</value></data>
+  <data name="Events.DescriptionLong" xml:space="preserve"><value>The description can have at most 1000 characters.</value></data>
+  <data name="Events.BadCharacters" xml:space="preserve"><value>The title and description can't contain control characters. The description may have line breaks.</value></data>
+  <data name="Events.BadKind" xml:space="preserve"><value>Pick one of the kinds in the list.</value></data>
+  <data name="Events.BadTime" xml:space="preserve"><value>Enter the date and a start time on a quarter hour.</value></data>
+  <data name="Events.NoSuchTime" xml:space="preserve"><value>That time does not exist in grid time (the clocks go forward then). Pick another start time.</value></data>
+  <data name="Events.LengthRange" xml:space="preserve"><value>An event lasts from 15 minutes up to 7 days.</value></data>
+  <data name="Events.StartPast" xml:space="preserve"><value>The event must start in the future.</value></data>
+  <data name="Events.StartTooFar" xml:space="preserve"><value>The event can start at most one year from now.</value></data>
+  <data name="Events.PlaceGone" xml:space="preserve"><value>You can no longer hold events on that parcel. Pick another place.</value></data>
+  <data name="Events.LimitReached" xml:space="preserve"><value>You already have {0} upcoming events. Cancel one or wait for one to end.</value></data>
+  <data name="Events.Unavailable" xml:space="preserve"><value>Events can't be reached right now. Try again in a minute.</value></data>
   <data name="Layout.MenuStreaming" xml:space="preserve"><value>Music streams</value></data>
   <data name="Streaming.Title" xml:space="preserve"><value>Music and streams</value></data>
   <data name="Streaming.Intro" xml:space="preserve"><value>Clubs, DJs and radio stations play live music here. This is how to listen, and how to stream your own.</value></data>

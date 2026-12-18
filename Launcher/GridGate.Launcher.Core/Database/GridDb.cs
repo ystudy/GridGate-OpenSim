@@ -35,6 +35,14 @@ internal static class GridDb
     public static Task<MySqlConnection> OpenMoneyAsync(LauncherSettings s, uint timeoutSeconds, CancellationToken ct) =>
         OpenAsync(MariaDbServer.ConnectionString(s, "money", "moneyuser", s.Db.MoneyPassword, timeoutSeconds), ct);
 
+    /// <summary>Opens a connection to the search database as searchuser.</summary>
+    public static Task<MySqlConnection> OpenSearchAsync(LauncherSettings s, uint timeoutSeconds, CancellationToken ct) =>
+        OpenAsync(MariaDbServer.ConnectionString(s, "search", "searchuser", s.Db.SearchPassword, timeoutSeconds), ct);
+
+    /// <summary>Opens the search database as root, for its schema and searchuser's grants only.</summary>
+    public static Task<MySqlConnection> OpenSearchAsRootAsync(LauncherSettings s, uint timeoutSeconds, CancellationToken ct) =>
+        OpenAsync(MariaDbServer.ConnectionString(s, "search", "root", s.Db.RootPassword, timeoutSeconds), ct);
+
     /// <summary>
     /// Opens the money database as root, for its schema and moneyuser's grants only (money review 2026-11-15, L-9): moneyuser
     /// itself may not change tables or triggers.

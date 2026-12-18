@@ -12,6 +12,7 @@ using GridGate.Launcher.Core.OpenSim;
 using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Processes;
 using GridGate.Launcher.Core.Runtime;
+using GridGate.Launcher.Core.Search;
 using GridGate.Launcher.Core.Settings;
 using GridGate.Launcher.Core.Setup;
 using Microsoft.Extensions.Logging;
@@ -1692,6 +1693,13 @@ public sealed partial class GridController(
             _settings = keyed;
             s = keyed;
         }
+        // Search keys depend on nothing but this computer running Robust, not on money.
+        if (SearchKeys.EnsureProgramKeys(s) is var searchKeyed && !ReferenceEquals(searchKeyed, s))
+        {
+            store.Save(searchKeyed);
+            _settings = searchKeyed;
+            s = searchKeyed;
+        }
         new GridConfigWriter(paths, _money).Write(s, _modules.Cast<IIniContributor>().ToList(), _held);
         _writtenGridName = s.GridName;
         _gloebitWritten = MoneyPlace.GloebitHere(s, _money);
@@ -1777,10 +1785,14 @@ public sealed partial class GridController(
             await new MariaDbServer(mariaBin, paths, s).InitializeAsync(ct);
         await StartComponentAsync(_db!, ct);
         await new DatabaseProvisioner(s).EnsureAsync(ct);
-        // The money database, once money is approved and turned on (money design §7.1); nothing while it is Off.
-        // Only where the ledger runs: a Region Server's leftover money settings never make a money database (money plan 3).
+        // The money database, once money is approved and turned on (money design §7.1), and on a Grid Asset Server whatever
+        // its money mode, for the Region Server link (MoneyStartup decides from the plan). Never on a Region Server: its
+        // leftover money settings never make a money database (money plan 3).
         await MoneyStartup.TryPrepareAsync(s, change => UpdateSettings(change, writeConfig: false),
             MoneyPlace.ServiceHere(s, _money) ? MoneyPlace.GridMode(s, _money) : MoneyMode.Off,
+            _log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct);
+        // The search database, on any plan that runs Robust; it needs neither money nor its password.
+        await SearchStartup.TryPrepareAsync(s, change => UpdateSettings(change, writeConfig: false),
             _log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct);
     }
 

@@ -1,11 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using GridGate.Launcher.Core.Money;
+using GridGate.Launcher.Core.Search;
 
 namespace GridGate.Launcher.Core.Settings;
 
-/// <summary><paramref name="MoneyPassword"/> is empty until money is first turned on (money design §7.1).</summary>
-public sealed record DatabaseSecrets(string RootPassword, string RobustPassword, string OpensimPassword, string MoneyPassword = "")
+/// <summary><paramref name="MoneyPassword"/> is empty until money is first turned on (money design §7.1); <paramref name="SearchPassword"/> likewise until a plan that runs Robust first starts.</summary>
+public sealed record DatabaseSecrets(string RootPassword, string RobustPassword, string OpensimPassword, string MoneyPassword = "", string SearchPassword = "")
 {
     // What this record holds is never printed, so a log line or an exception that shows it can't leak it.
     private bool PrintMembers(System.Text.StringBuilder sb)
@@ -149,12 +150,13 @@ public sealed record IniOverride(string Target, string Section, string Key, stri
 /// The Grid Asset Server a Region Server has joined: its address, the grid service's ports, the grid's name and
 /// version, whether hypergrid is on, and the region ports it publishes (null when none). Money plan 3 adds what it
 /// publishes about money: its mode, the money service's port and certificate fingerprint, and the economy helper's
-/// address (all null from an older Grid Asset Server). Never holds a password.
+/// address (all null from an older Grid Asset Server). Search plan 2 adds its launcher's web port, where its regions'
+/// search is asked (null from an older Grid Asset Server). Never holds a password.
 /// </summary>
 public sealed record JoinedGrid(
     string Host, int PublicPort, int PrivatePort, string GridName, string LoginUri, string Version, bool Hypergrid,
     int? RegionPortsFrom, int? RegionPortsTo,
-    MoneyMode? Money = null, int? MoneyPort = null, string? MoneyFingerprint = null, string? Economy = null);
+    MoneyMode? Money = null, int? MoneyPort = null, string? MoneyFingerprint = null, string? Economy = null, int? WebPort = null);
 
 /// <summary>
 /// The grid a Connected Server's regions are on: a preset's id (null for another grid), where this computer reaches its
@@ -404,6 +406,12 @@ public sealed record LauncherSettings
     /// <summary>The grid's money settings; a missing or null value reads as the defaults (money Off).</summary>
     [AllowNull]
     public MoneySettings Money { get => _money; init => _money = value ?? new(); }
+
+    private readonly SearchSettings _search = new();
+
+    /// <summary>The grid's search settings; a missing or null value reads as the defaults.</summary>
+    [AllowNull]
+    public SearchSettings Search { get => _search; init => _search = value ?? new(); }
 
     public Dictionary<string, Dictionary<string, string>> Modules { get; init; } = new();
     public List<IniOverride> Overrides { get; init; } = new();

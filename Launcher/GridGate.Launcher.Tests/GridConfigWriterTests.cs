@@ -2,6 +2,7 @@ using System.Net;
 using GridGate.Launcher.Core;
 using GridGate.Launcher.Core.Config;
 using GridGate.Launcher.Core.Ini;
+using GridGate.Launcher.Core.Money;
 using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Settings;
 using Xunit;
@@ -181,6 +182,22 @@ public sealed class GridConfigWriterTests : IDisposable
         Assert.Equal("http://127.0.0.1:8001/gridgate/terms", r.Get("LoginService", "TermsCheckURL"));
         // Firestorm loads the reply as a page only when it contains "http://".
         Assert.Equal("http://203.0.113.7:8001/terms", r.Get("LoginService", "TermsPageURL"));
+    }
+
+    [Fact]
+    public void Robust_login_search_url_points_at_the_search_page()
+    {
+        Write(Make(plan: OwnerPlan.SimplePublic, hostname: "203.0.113.7"));
+        // The viewer replaces [QUERY] with the typed words, so the brackets stay unencoded.
+        Assert.Equal("http://203.0.113.7:8001/search?q=[QUERY]", Robust().Get("LoginService", "SearchURL"));
+    }
+
+    [Fact]
+    public void No_login_search_url_without_a_guest_side()
+    {
+        // A Region Server has no staff pages, so the proto's third-party SearchURL stays commented out.
+        Write(Make(plan: OwnerPlan.RegionServer, hostname: "203.0.113.7"));
+        Assert.Null(Robust().Get("LoginService", "SearchURL"));
     }
 
     [Fact]
@@ -815,6 +832,28 @@ public sealed class GridConfigWriterTests : IDisposable
         Assert.Equal("192.168.1.20", IniDocument.Load(RegionFile("Region1", "Welcome Area")).Get("Welcome Area", "ExternalHostName"));
     }
 
+    [Theory]
+    [InlineData(MoneyMode.Off)]
+    [InlineData(MoneyMode.Gloebit)]
+    public void Paired_region_server_writes_no_money_service_when_the_grids_money_is_not_play_or_real(MoneyMode gridMoney)
+    {
+        // The pairing serves the grid's search too, so it stays saved; but a grid with money off (or on Gloebit) takes no
+        // payments from this server, and nothing may point its regions' money module at the grid's link.
+        var fingerprint = new string('A', 64);
+        var s = RegionServer(hypergrid: false);
+        Write(s with
+        {
+            Join = s.Join! with { Money = gridMoney, MoneyPort = 8000, MoneyFingerprint = fingerprint, Economy = "http://192.168.1.5:8001/economy/" },
+            Money = new MoneySettings(Pairing: new ServerPairing("192.168.1.5", fingerprint, "the-key", DateTimeOffset.UtcNow)),
+        });
+
+        var r = Region();
+        Assert.DoesNotContain(r.ActiveEntries(), e => e is { Section: "GridGateMoney", Key: "ServiceURI" or "RegionKey" or "ServiceFingerprint" });
+        // The key goes only to search, which this pairing serves in every money mode.
+        Assert.DoesNotContain(r.ActiveEntries(), e => e.Section != "GridGateSearch" && e.Value.Contains("the-key", StringComparison.Ordinal));
+        Assert.Equal("the-key", r.Get("GridGateSearch", "RegionKey"));
+    }
+
     [Fact]
     public void Region_server_advertises_the_port_of_the_grids_login_address()
     {
@@ -969,6 +1008,148 @@ public sealed class GridConfigWriterTests : IDisposable
         Assert.Equal("http://search.osgrid.org/v2/query.php", r.Get("Search", "SearchURL"));
     }
 
+    [Fact]
+    public void Search_section_points_at_the_launcher()
+    {
+        var s = Make() with { Search = new Core.Search.SearchSettings(new() { ["Region1"] = "search-key-region-one" }) };
+        Write(s);
+
+        var r = Region();
+        Assert.Equal("OpenSimSearch", r.Get("Search", "Module"));
+        Assert.Equal("http://127.0.0.1:8001/search/v1/query", r.Get("Search", "SearchURL"));
+        Assert.Equal("http://127.0.0.1:8001/search/v1/", r.Get("GridGateSearch", "ServiceURI"));
+        Assert.Equal("search-key-region-one", r.Get("GridGateSearch", "RegionKey"));
+        Assert.Equal("false", r.Get("DataSnapshot", "index_sims"));
+    }
+
+    [Theory]
+    [InlineData(MoneyMode.Off, "off")]
+    [InlineData(MoneyMode.Gloebit, "gloebit")]
+    public void Grid_info_publishes_the_link_with_money_off_or_gloebit(MoneyMode mode, string published)
+    {
+        // A Grid Asset Server's Region Servers pair and send over the link whatever its money mode.
+        Write(Make(plan: OwnerPlan.GridAsset) with { MoneyPort = 8123, Money = new MoneySettings(Mode: mode) });
+
+        var r = Robust();
+        Assert.Equal(published, r.Get("GridInfoService", "gridgate_money"));
+        Assert.Equal("8123", r.Get("GridInfoService", "gridgate_money_port"));
+        using var cert = Core.Money.MoneyCertificate.LoadOrCreate(Path.Combine(_paths.Security, Core.Money.MoneyCertificate.FileName), TimeProvider.System);
+        Assert.Equal(Core.Money.MoneyCertificate.Fingerprint(cert), r.Get("GridInfoService", "gridgate_money_fingerprint"));
+        // The regions' own money stays as it is with money Off.
+        if (mode == MoneyMode.Off)
+            Assert.DoesNotContain(Region().ActiveEntries(), e => e.Section == "GridGateMoney");
+
+        // A Simple public grid has no Region Servers: nothing about the link.
+        Write(Make(plan: OwnerPlan.SimplePublic, hostname: "203.0.113.7"));
+
+        Assert.DoesNotContain(Robust().ActiveEntries(), e => e.Key is "gridgate_money_port" or "gridgate_money_fingerprint");
+    }
+
+    [Fact]
+    public void Grid_info_publishes_the_web_port_on_a_grid_asset_server()
+    {
+        Write(Make(plan: OwnerPlan.GridAsset) with { WebPort = 8101 });
+
+        Assert.Equal("8101", Robust().Get("GridInfoService", "gridgate_web_port"));
+
+        // Only a Grid Asset Server has Region Servers to tell.
+        Write(Make(plan: OwnerPlan.SimplePublic, hostname: "203.0.113.7"));
+
+        Assert.DoesNotContain(Robust().ActiveEntries(), e => e.Key == "gridgate_web_port");
+    }
+
+    [Theory]
+    [InlineData(MoneyMode.Off)]
+    [InlineData(MoneyMode.Gloebit)]
+    [InlineData(MoneyMode.Play)]
+    public void Region_server_search_section_when_paired(MoneyMode gridMoney)
+    {
+        // One pairing serves money and search: search follows it whatever the grid's money mode.
+        var fingerprint = new string('B', 64);
+        var s = RegionServer(hypergrid: false);
+        Write(s with
+        {
+            Join = s.Join! with { Money = gridMoney, MoneyPort = 8000, MoneyFingerprint = fingerprint, WebPort = 8101 },
+            Money = new MoneySettings(Pairing: new ServerPairing("192.168.1.5", fingerprint, "the-pairing-key", DateTimeOffset.UtcNow)),
+        });
+
+        var r = Region();
+        Assert.Equal("OpenSimSearch", r.Get("Search", "Module"));
+        Assert.Equal("http://192.168.1.5:8101/search/v1/query", r.Get("Search", "SearchURL"));
+        Assert.Equal("https://192.168.1.5:8000/search/v1/", r.Get("GridGateSearch", "ServiceURI"));
+        Assert.Equal("the-pairing-key", r.Get("GridGateSearch", "RegionKey"));
+        Assert.Equal(fingerprint, r.Get("GridGateSearch", "ServiceFingerprint"));
+        Assert.Equal("false", r.Get("DataSnapshot", "index_sims"));
+    }
+
+    [Theory]
+    [InlineData(null, "192.168.1.5", 8000)]          // never paired
+    [InlineData("the-pairing-key", "192.168.1.9", 8000)] // paired with another grid
+    [InlineData("the-pairing-key", "192.168.1.5", null)] // the grid no longer publishes its link
+    [InlineData("", "192.168.1.5", 8000)]             // no key
+    public void Region_server_search_section_when_not_paired(string? key, string pairedHost, int? linkPort)
+    {
+        var fingerprint = new string('B', 64);
+        var s = RegionServer(hypergrid: false);
+        Write(s with
+        {
+            Join = s.Join! with { MoneyPort = linkPort, MoneyFingerprint = linkPort is null ? null : fingerprint, WebPort = 8101 },
+            Money = key is null ? new MoneySettings() : new MoneySettings(Pairing: new ServerPairing(pairedHost, fingerprint, key, DateTimeOffset.UtcNow)),
+        });
+
+        var r = Region();
+        Assert.Equal("OpenSimSearch", r.Get("Search", "Module"));
+        Assert.Equal("http://192.168.1.5:8101/search/v1/query", r.Get("Search", "SearchURL"));
+        Assert.Equal("false", r.Get("DataSnapshot", "index_sims"));
+        Assert.DoesNotContain(r.ActiveEntries(), e => e.Section == "GridGateSearch");
+        Assert.DoesNotContain(r.ActiveEntries(), e => e.Value.Contains("the-pairing-key", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Region_server_search_section_when_the_published_certificate_changed()
+    {
+        var s = RegionServer(hypergrid: false);
+        Write(s with
+        {
+            Join = s.Join! with { MoneyPort = 8000, MoneyFingerprint = new string('C', 64), WebPort = 8101 },
+            Money = new MoneySettings(Pairing: new ServerPairing("192.168.1.5", new string('B', 64), "the-pairing-key", DateTimeOffset.UtcNow)),
+        });
+
+        Assert.DoesNotContain(Region().ActiveEntries(), e => e.Section == "GridGateSearch");
+    }
+
+    [Fact]
+    public void Region_server_without_web_port_leaves_search_url()
+    {
+        // An older Grid Asset Server doesn't publish its web port: the regions' search address stays as it was (the
+        // prototype's third-party one is already off).
+        var fingerprint = new string('B', 64);
+        var s = RegionServer(hypergrid: false);
+        Write(s with
+        {
+            Join = s.Join! with { MoneyPort = 8000, MoneyFingerprint = fingerprint },
+            Money = new MoneySettings(Pairing: new ServerPairing("192.168.1.5", fingerprint, "the-pairing-key", DateTimeOffset.UtcNow)),
+        });
+
+        var r = Region();
+        Assert.Null(r.Get("Search", "SearchURL"));
+        Assert.Null(r.Get("Search", "Module"));
+        Assert.Equal("https://192.168.1.5:8000/search/v1/", r.Get("GridGateSearch", "ServiceURI"));
+        Assert.Equal("false", r.Get("DataSnapshot", "index_sims"));
+    }
+
+    [Fact]
+    public void Connected_server_keeps_the_presets_search()
+    {
+        var s = Connected(OsGrid) with { Search = new Core.Search.SearchSettings(new() { ["Region1"] = "search-key-region-one" }) };
+        Write(s);
+
+        var r = Region();
+        Assert.Equal("http://search.osgrid.org/v2/query.php", r.Get("Search", "SearchURL"));
+        Assert.Null(r.Get("GridGateSearch", "ServiceURI"));
+        Assert.Null(r.Get("GridGateSearch", "RegionKey"));
+    }
+
     public static TheoryData<string, OwnerPlan, string, bool> SnapshotCases => new()
     {
         { "local", OwnerPlan.Local, "192.168.1.50", false },
@@ -984,7 +1165,11 @@ public sealed class GridConfigWriterTests : IDisposable
     [MemberData(nameof(SnapshotCases))]
     public void Single_machine_plans_write_what_they_did_before(string name, OwnerPlan plan, string host, bool hypergrid)
     {
-        Write(Make(plan: plan, hypergrid: hypergrid, hostname: host, owner: true));
+        // The launcher gives every program a search key before it writes; a fixed one keeps the snapshot stable.
+        Write(Make(plan: plan, hypergrid: hypergrid, hostname: host, owner: true) with
+        {
+            Search = new Core.Search.SearchSettings(new() { ["Region1"] = "snapshot-search-key" }),
+        });
 
         var files = new Dictionary<string, string>
         {

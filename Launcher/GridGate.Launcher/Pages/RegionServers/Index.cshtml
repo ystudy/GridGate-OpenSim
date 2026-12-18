@@ -1,0 +1,94 @@
+@page "/region-servers"
+@model GridGate.Launcher.Pages.RegionServers.IndexModel
+@using GridGate.Launcher.Core.Money
+@using GridGate.Launcher.Money
+@using RegionStatus = GridGate.Launcher.Core.Money.RegionStatus
+@{
+    ViewData["Title"] = "Region Servers";
+    ViewData["Wide"] = true;
+}
+<div class="page-head">
+    <h1>Region Servers<help-tip class="help-start">Other computers that run regions for this grid. Pair one here: its regions are listed in the grid's search, and take payments when the grid's money is on.</help-tip></h1>
+</div>
+<error-box text="@Model.Error" />
+<ok-box text="@Model.Notice" />
+@if (Model.LinkRunning)
+{
+    <div class="list-columns">
+        <section class="work-panel" id="money-servers" aria-labelledby="money-servers-title">
+            <h2 id="money-servers-title" class="panel-title">Paired servers<help-tip>A Region Server's regions are in this grid's search as soon as it is paired, and take payments once you confirm them, when the grid's money is on. Make a code here and type it on the Region Server's Pairing page.</help-tip></h2>
+            <p>A Region Server's key works only for its own regions, never for this computer's.</p>
+            <p id="link-port">Region Servers reach this computer on port @Model.Current.MoneyPort (HTTPS). Open it in the firewall for your own network only.</p>
+            @if (Model.NewCode is { } code)
+            {
+                <div id="money-pairing-code" class="alert alert-info" role="status">
+                    <p class="fs-4 mb-1"><code>@code</code></p>
+                    <p class="mb-0">Type this on the Region Server's Pairing page within 15 minutes. It works once.</p>
+                </div>
+            }
+            else if (Model.PairingUntil is { } until)
+            {
+                <p id="money-pairing-waiting">A pairing code is waiting until @until.ToString("HH:mm") UTC.</p>
+            }
+            @if (Model.CanChange)
+            {
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <form method="post" action="/region-servers?handler=PairingCode" asp-antiforgery="true">
+                        <button type="submit" class="btn btn-outline-secondary">Make a pairing code</button>
+                    </form>
+                    @if (Model.PairingUntil is not null && Model.NewCode is null)
+                    {
+                        <form method="post" action="/region-servers?handler=PairingCancel" asp-antiforgery="true">
+                            <button type="submit" class="btn btn-outline-secondary">Cancel the code</button>
+                        </form>
+                    }
+                </div>
+            }
+            @if (Model.Servers.Count == 0)
+            {
+                <p class="mb-0">No Region Server is paired.</p>
+            }
+            else
+            {
+                <ul id="money-paired" class="mb-0">
+                    @foreach (var server in Model.Servers)
+                    {
+                        var heard = Model.KeysHeard.GetValueOrDefault(MoneyVerifyText.KeyOf(server));
+                        var serverStatus = heard?.Status ?? RegionStatus.NoGridGateMoney;
+                        <li id="money-server-@server.Id">
+                            @server.Host@(server.FirstPort > 0 ? $", region ports from {server.FirstPort}" : ""), paired @server.PairedAt.ToString("yyyy-MM-dd")
+                            @if (Model.MoneyOn && !Model.RegionsDown)
+                            {
+                                <span class="money-server-status">
+                                    · @MoneyVerifyText.Words(serverStatus)@(heard is null ? "" : $", money protocol {heard.Protocol}")<help-tip>@MoneyVerifyText.ServerHelp(serverStatus)</help-tip>
+                                    @if (serverStatus != RegionStatus.Verified)
+                                    {
+                                        <a href="@MoneyVerifyText.Link(MoneyVerifyText.Anchor(serverStatus))" target="_blank" rel="noopener noreferrer">How to fix</a>
+                                    }
+                                </span>
+                            }
+                            @{
+                                var waiting = Model.RegionsDown ? 0 : Model.Regions.Count(r => r.Status == RegionStatus.Waiting && r.KeyId == MoneyVerifyText.KeyOf(server));
+                            }
+                            @if (Model.IsOwner && waiting > 0)
+                            {
+                                <form method="post" action="/region-servers?handler=ConfirmRegions" asp-antiforgery="true" class="d-inline">
+                                    <input type="hidden" name="Server" value="@server.Id">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">@MoneyVerifyText.ConfirmWords(waiting)</button>
+                                </form>
+                            }
+                            @if (Model.CanChange)
+                            {
+                                <form method="post" action="/region-servers?handler=RemoveServer" asp-antiforgery="true" class="d-inline">
+                                    <input type="hidden" name="Server" value="@server.Id">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        @await Html.PartialAsync("_WaitingRegions", Model)
+    </div>
+}

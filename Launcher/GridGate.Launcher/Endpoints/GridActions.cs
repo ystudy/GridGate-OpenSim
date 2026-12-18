@@ -1,14 +1,17 @@
 using GridGate.Launcher.Core.Grid;
 using GridGate.Launcher.Core.Plans;
 using GridGate.Launcher.Core.Settings;
+using GridGate.Launcher.Money;
 
 namespace GridGate.Launcher.Endpoints;
 
 /// <summary>
 /// The dashboard's controls. A start or restart takes minutes, so each runs in the background (cancelled when
 /// the launcher stops) and the request returns at once; the live status shows the progress and failures are logged.
+/// A start or restart first brings the Region Server link in line with the plan (<see cref="MoneyServiceHost.FollowAsync"/>),
+/// so a plan changed since GridGate started takes effect with the world, as the plan page says.
 /// </summary>
-public sealed class GridActions(IGridController grid, BackgroundWork background, ILogger<GridActions> log)
+public sealed class GridActions(IGridController grid, BackgroundWork background, ILogger<GridActions> log, MoneyServiceHost? link = null)
 {
     /// <summary>What the dashboard tells the person once an action is under way.</summary>
     public static readonly IReadOnlyDictionary<string, string> Notices = new Dictionary<string, string>
@@ -35,12 +38,21 @@ public sealed class GridActions(IGridController grid, BackgroundWork background,
     {
         Func<CancellationToken, Task>? run = action switch
         {
-            "start" => ct => grid.StartWorldAsync(false, ct),
-            "start-everything" => ct => grid.StartWorldAsync(true, ct),
+            "start" => async ct =>
+            {
+                await FollowPlanAsync(ct);
+                await grid.StartWorldAsync(false, ct);
+            },
+            "start-everything" => async ct =>
+            {
+                await FollowPlanAsync(ct);
+                await grid.StartWorldAsync(true, ct);
+            },
             "stop" => grid.StopAllAsync,
             "restart" => async ct =>
             {
                 await grid.StopAllAsync(ct);
+                await FollowPlanAsync(ct);
                 await grid.StartAsync(ct);
             },
             "restart-database" => ct => grid.RestartComponentAsync("database", ct),
@@ -71,5 +83,19 @@ public sealed class GridActions(IGridController grid, BackgroundWork background,
             }
         });
         return true;
+    }
+
+    // The link failing to follow the plan must not stop the world from starting; the host logs its own failures.
+    private async Task FollowPlanAsync(CancellationToken ct)
+    {
+        if (link is null) return;
+        try
+        {
+            await link.FollowAsync(ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogError("The grid link couldn't follow the plan: {Error}: {Message}", e.GetType().Name, e.Message);
+        }
     }
 }

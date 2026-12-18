@@ -253,6 +253,15 @@
 .guest-site .featured-visits { margin: 0; color: var(--gg-muted); }
 .guest-site .featured-teleport { margin-top: auto; align-self: flex-start; text-transform: uppercase; letter-spacing: .03em; }
 .guest-site .featured-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; margin-top: 1.5rem; }
+/* The search page: Featured's head, form and pages; rows are plain cards. */
+.guest-site .search-kinds { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 0 0 .5rem; }
+.guest-site .search-kinds a[aria-current=page] { font-weight: 700; text-decoration: none; }
+.guest-site .search-results { display: grid; gap: .75rem; margin-top: 1.25rem; }
+.guest-site .search-row-body { display: flex; flex-direction: column; gap: .35rem; padding: 1rem; }
+.guest-site .search-name { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.guest-site .search-when, .guest-site .search-facts { margin: 0; }
+.guest-site .search-facts span + span { margin-inline-start: 1rem; }
+.guest-site .search-description { -webkit-line-clamp: 4; line-clamp: 4; }
 
 /* The Residents pages (spec 2026-11-21-resident-profiles-design): the head, numbers, form and pages are Featured's; cards are
    the front page's, each one link. Profile pictures are 4:3, as viewers make them. */
