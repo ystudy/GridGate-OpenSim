@@ -327,6 +327,8 @@ public sealed class AccessTests
             "page featured",
             // The plain text search over places, land, events, classifieds and objects (search plan 4); maturity follows who is signed in.
             "page search",
+            // The Music streams page: how streams work, listening, streaming your own, and links to stream hosts. Fixed text only.
+            "page streaming",
             // The Residents pages: only residents who chose to be shown from their Account page.
             "page residents",
             "page residents/{first}/{last}",

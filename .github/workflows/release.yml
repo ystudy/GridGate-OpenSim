@@ -360,9 +360,11 @@ jobs:
           (cd "$release" && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           releases=https://github.com/ystudy/GridGate-OpenSim/releases
           case "$VERSION" in
-            *-*) one_liner="curl -fsSL $releases/download/$GITHUB_REF_NAME/install.sh | sudo GRIDGATE_RELEASE=$GITHUB_REF_NAME bash"
+            *-*) root_liner="curl -fsSL $releases/download/$GITHUB_REF_NAME/install.sh | GRIDGATE_RELEASE=$GITHUB_REF_NAME bash"
+                 one_liner="curl -fsSL $releases/download/$GITHUB_REF_NAME/install.sh | sudo GRIDGATE_RELEASE=$GITHUB_REF_NAME bash"
                  kind="This is a pre-release for testing." ;;
-            *) one_liner="curl -fsSL $releases/latest/download/install.sh | sudo bash"
+            *) root_liner="curl -fsSL $releases/latest/download/install.sh | bash"
+               one_liner="curl -fsSL $releases/latest/download/install.sh | sudo bash"
                kind="" ;;
           esac
           cat > "$RUNNER_TEMP/notes.md" <<EOF
@@ -372,7 +374,15 @@ jobs:
 
           ## Debian 12 and 13 (amd64)
 
-          Run this as a user who can use sudo:
+          A fresh Debian may have neither \`curl\` nor \`sudo\`. Become root (\`su -\`) and install curl first:
+
+              apt update && apt install -y curl
+
+          Then, as root:
+
+              $root_liner
+
+          or, as a user who can use sudo:
 
               $one_liner
 
@@ -388,6 +398,10 @@ jobs:
 
           SHA256SUMS lists the SHA-256 of every file in this release.
           EOF
+          # What this version brings, written by hand, goes below the install steps when there is one.
+          if [ -f "docs/release-notes/$VERSION.md" ]; then
+            { echo; cat "docs/release-notes/$VERSION.md"; } >> "$RUNNER_TEMP/notes.md"
+          fi
 
       - name: Create the GitHub release
         env:

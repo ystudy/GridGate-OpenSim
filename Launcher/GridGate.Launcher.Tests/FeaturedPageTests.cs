@@ -225,4 +225,17 @@ public sealed class FeaturedPageTests
         Assert.Null(page.QuerySelector("a#featured-previous"));
         Assert.Equal("11", page.QuerySelector("select[name=category] option[selected]")!.GetAttribute("value"));
     }
+
+    [Fact]
+    public async Task Page_two_shows_the_next_places()
+    {
+        await using var f = Factory();
+        List(f, [.. Enumerable.Range(1, 30).Select(i => FeaturedQueryTests.Parcel(i, Bay, $"Shop {i:D2}", category: 11))]);
+
+        var page = await PageAsync(WorldMapApiTests.Client(f), "/featured?q=shop&sort=name&page=2");
+
+        Assert.Equal([.. Enumerable.Range(25, 6).Select(i => $"Shop {i:D2}")], Names(page));
+        Assert.Equal("/featured?q=shop&sort=name", page.QuerySelector("a#featured-previous")!.GetAttribute("href"));
+        Assert.Null(page.QuerySelector("a#featured-next"));
+    }
 }

@@ -8,6 +8,8 @@ using GridGate.Launcher.Core.Processes;
 //   --crash                       exit with code 3 after 200 ms
 //   --serve <port>                answer 200 on /health, exit on /quit, otherwise run until killed;
 //                                 every request writes one line to stdout and one to stderr
+//   --idle [marker]               run until killed, holding no port (a stand-in nothing talks to; the marker, such as
+//                                 a staged OpenSim.dll path, only shows on its command line)
 //   --import-ok <outDir>          copy the shared fixture report.json into outDir and exit 0 (a converter that finished)
 //   --import-hang [pidfile]       write our PID to pidfile (if given), then sleep forever (a converter that never ends)
 //   --launch <port> <pidfile>     start "--serve <port>" through ManagedProcess (as the launcher would), then exit at once
@@ -21,6 +23,10 @@ switch (args[0])
 
     case "--serve" when args.Length >= 2:
         await Serve(int.Parse(args[1]));
+        return 0;
+
+    case "--idle":
+        await Task.Delay(Timeout.Infinite);
         return 0;
 
     case "--import-ok" when args.Length >= 2:

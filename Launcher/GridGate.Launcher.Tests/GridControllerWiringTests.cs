@@ -105,17 +105,11 @@ public sealed class GridControllerWiringTests : IAsyncDisposable
     /// <summary>The second program's ports, free like every other port (a fixed offset from the first is often taken).</summary>
     private readonly int _secondPort, _secondConsole;
 
-    /// <summary>Every port the settings hold; a stand-in's own port must not be one of them, or starting reports a port conflict.</summary>
+    /// <summary>Every port the settings hold.</summary>
     private readonly int[] _ports;
 
     private static int[] FreePorts(int count) => TestPorts.Free(count);
 
-    /// <summary>A free port for a stand-in to serve on, never one the settings already hold (a released port can be handed out again).</summary>
-    private int StandInPort()
-    {
-        while (true)
-            if (FreePorts(1)[0] is var port && !_ports.Contains(port)) return port;
-    }
 
     [Fact]
     public async Task A_failed_operation_frees_the_lock_and_clears_the_activity()
@@ -643,8 +637,7 @@ public sealed class GridControllerWiringTests : IAsyncDisposable
         var oldStamp = File.ReadAllText(stamp);
         // A stand-in Robust whose command line names the staged Robust.dll, so the controller would adopt it.
         var psi = new ProcessStartInfo(FakeChildExe()) { UseShellExecute = false };
-        psi.ArgumentList.Add("--serve");
-        psi.ArgumentList.Add(StandInPort().ToString());
+        psi.ArgumentList.Add("--idle");
         psi.ArgumentList.Add(Path.Combine(_paths.RuntimeOpenSim, "Robust.dll"));
         using var fake = StartStandIn(psi);
         try
@@ -681,8 +674,7 @@ public sealed class GridControllerWiringTests : IAsyncDisposable
         var ct = TestContext.Current.CancellationToken;
         var s = _store.LoadOrCreate();
         var psi = new ProcessStartInfo(FakeChildExe()) { UseShellExecute = false };
-        psi.ArgumentList.Add("--serve");
-        psi.ArgumentList.Add(StandInPort().ToString());
+        psi.ArgumentList.Add("--idle");
         psi.ArgumentList.Add(Path.Combine(_paths.RuntimeOpenSim, "Robust.dll"));
         using var fake = StartStandIn(psi);
         try
@@ -731,7 +723,7 @@ public sealed class GridControllerWiringTests : IAsyncDisposable
     {
         var fake = Process.Start(psi)!;
         var deadline = DateTime.UtcNow.AddSeconds(15);
-        while (!ProcessImage.Matches(fake.Id, "--serve"))
+        while (!ProcessImage.Matches(fake.Id, "--idle"))
         {
             if (fake.HasExited || DateTime.UtcNow > deadline)
                 throw new InvalidOperationException("The stand-in never showed its own command line.");
@@ -740,12 +732,29 @@ public sealed class GridControllerWiringTests : IAsyncDisposable
         return fake;
     }
 
+    [Fact]
+    public void A_stand_in_holds_no_port_and_runs_until_killed()
+    {
+        // A stand-in that listened on a port could find it taken by the time it bound, exit, and leave its region
+        // "Stopped" (a CI flake). Nothing talks to a stand-in, so it holds no port at all.
+        var psi = StandIn();
+        Assert.DoesNotContain(psi.ArgumentList, a => int.TryParse(a, out _));
+        using var fake = StartStandIn(psi);
+        try
+        {
+            Assert.False(fake.WaitForExit(1000), "the stand-in exited by itself");
+        }
+        finally
+        {
+            if (!fake.HasExited) fake.Kill();
+        }
+    }
+
     /// <summary>A region program stand-in: its command line names the staged OpenSim.dll, so the controller takes it for one.</summary>
     private ProcessStartInfo StandIn()
     {
         var psi = new ProcessStartInfo(FakeChildExe()) { UseShellExecute = false };
-        psi.ArgumentList.Add("--serve");
-        psi.ArgumentList.Add(StandInPort().ToString());
+        psi.ArgumentList.Add("--idle");
         psi.ArgumentList.Add(Path.Combine(_paths.RuntimeOpenSim, "OpenSim.dll"));
         return psi;
     }

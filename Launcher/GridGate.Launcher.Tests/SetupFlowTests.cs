@@ -1001,6 +1001,8 @@ public sealed class SetupFlowTests
         var page = new HtmlParser().ParseDocument(html);
         Assert.Contains("http://127.0.0.1:8002", page.QuerySelector("#login-uri")?.TextContent);
         Assert.Contains("Pick Avalon on the login screen", page.Body!.TextContent);
+        Assert.Contains("wait until Avalon shows in the list → OK", page.Body!.TextContent);
+        Assert.Contains("in the Grid list at the bottom", page.Body!.TextContent);
         Assert.Contains("Log in as Test Owner", page.Body!.TextContent);
         Assert.Contains("Install Firestorm", page.Body!.TextContent);
         Assert.Contains("https://www.firestormviewer.org/", page.Body!.TextContent);

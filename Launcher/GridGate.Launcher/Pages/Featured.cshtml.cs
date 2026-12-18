@@ -28,7 +28,7 @@ public sealed class FeaturedModel(Func<LauncherSettings> settings, FeaturedDirec
 
     private string _teleport = "";
 
-    public async Task OnGetAsync(string? q, string? category, string? rating, string? sort, string? page)
+    public async Task OnGetAsync(string? q, string? category, string? rating, string? sort)
     {
         var signedIn = await WorldMapAccess.CheckAsync(HttpContext) == MapAccess.Allowed;
 
@@ -37,9 +37,11 @@ public sealed class FeaturedModel(Func<LauncherSettings> settings, FeaturedDirec
         var guest = await HttpContext.AuthenticateAsync(AuthSchemes.Guest);
         HttpContext.User = guest.Succeeded ? guest.Principal! : new ClaimsPrincipal(new ClaimsIdentity());
 
+        // The page number comes from the query, not a handler parameter: Razor Pages puts its own "page" route value (this
+        // page's path) first, so a parameter named page never sees ?page=2.
         var data = await directory.CurrentAsync(HttpContext.RequestAborted);
         Available = data.Available;
-        View = FeaturedQuery.View(data, FeaturedFilter.Parse(q, category, rating, sort, page), signedIn);
+        View = FeaturedQuery.View(data, FeaturedFilter.Parse(q, category, rating, sort, Request.Query["page"].ToString()), signedIn);
         _teleport = WorldMapApi.TeleportStart(settings());
 
         var culture = CultureInfo.CurrentUICulture;

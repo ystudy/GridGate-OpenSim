@@ -88,3 +88,6 @@ The release workflow checks `Version.txt` before it builds anything:
   without its suffix, so `v0.1.0-rc1` can be tagged while `Version.txt` says `0.1.0`.
 
 The published release notes then start with `GridGate <tag version> (OpenSimulator <base>)`.
+The install steps follow. When `docs/release-notes/<tag version>.md` exists (for example
+`docs/release-notes/0.1.0-alpha.1.md` for the tag `v0.1.0-alpha.1`), its text goes below them: what the release
+brings, and anything to know before installing it. Commit that file before pushing the tag.
