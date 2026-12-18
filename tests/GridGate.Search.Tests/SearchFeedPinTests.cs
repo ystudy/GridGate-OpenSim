@@ -70,7 +70,9 @@ public sealed class SearchFeedPinTests
                     {
                         await using var tls = new SslStream(client.GetStream());
                         await tls.AuthenticateAsServerAsync(_cert);
-                        var head = await ReadHeadAsync(tls);
+                        // On Linux the server side of the handshake can finish before the client checks the certificate;
+                        // the client then closes without a byte. That is no request.
+                        if (await ReadHeadAsync(tls) is not { } head) continue;
                         var length = head.Split("\r\n").Select(l => l.Split(':', 2)).Where(p => p.Length == 2
                             && p[0].Trim().Equals("Content-Length", StringComparison.OrdinalIgnoreCase)).Select(p => int.Parse(p[1].Trim())).FirstOrDefault();
                         var body = new byte[length];
@@ -87,16 +89,18 @@ public sealed class SearchFeedPinTests
             }
         }
 
-        private static async Task<string> ReadHeadAsync(Stream s)
+        /// <summary>The request line and headers, or null when the connection closes before they are complete.</summary>
+        private static async Task<string?> ReadHeadAsync(Stream s)
         {
             var bytes = new List<byte>();
             var one = new byte[1];
             while (await s.ReadAsync(one) == 1)
             {
                 bytes.Add(one[0]);
-                if (bytes.Count >= 4 && bytes[^4] == '\r' && bytes[^3] == '\n' && bytes[^2] == '\r' && bytes[^1] == '\n') break;
+                if (bytes.Count >= 4 && bytes[^4] == '\r' && bytes[^3] == '\n' && bytes[^2] == '\r' && bytes[^1] == '\n')
+                    return Encoding.ASCII.GetString(bytes.ToArray());
             }
-            return Encoding.ASCII.GetString(bytes.ToArray());
+            return null;
         }
 
         public async ValueTask DisposeAsync()
